@@ -16,7 +16,7 @@
 * 负荷组在 ``elements`` 里分摊到多个负荷元件时，失电元件的份额按 ``onElementLoss`` 处理：
   ``redistribute``（双路供电，转移到其余元件）或 ``shed``（默认，失去）；
 * 并网时功率缺额由电网平衡，定功率运行的电源分担后超过额定容量的部分按限幅处理（记入 curtailedMaxMW）；
-  孤网时由参考源平衡；
+  孤网时有功缺额由全部在线构网源按额定容量比例分担（下垂的稳态近似），网损由参考源承担；
 * 绑定给出 ``contingencyResponse.shedOnSourceLoss`` 时，孤网失去电源后联切所列负荷组（快速减载）；参考源退出时改由其余在线构网源担任，没有则记为 COLLAPSE；
 * 与主网断开的电源一律按跳闸处理，不形成第二个岛。
 
@@ -257,7 +257,34 @@ def _inject(b: Bound, pl: _Plan, inj: dict) -> tuple[float, float]:
         elif k != 1.0:
             net.load.at[i, "p_mw"] *= k
             net.load.at[i, "q_mvar"] *= k
+    if pl.meta["slack"] != "grid":
+        _share_by_rating(b, pl)
     return sum(inj["loads"].get(gid, 0.0) * share for gid, share in pl.lost_share.items()), curtailed
+
+
+def _share_by_rating(b: Bound, pl: _Plan) -> None:
+    """孤网事故后：有功缺额由全部在线构网源按额定容量比例分担（一次调频/下垂的稳态近似），
+    不再沿用事故前的调度出力，否则缺额会全部落在参考源一台上。网损仍由参考源承担。"""
+    net, meta = pl.net, pl.meta
+
+    def sn(sid: str) -> float:
+        spec = b.sources[sid]["element"]
+        return float(b.net[spec["table"]].at[b.index(spec["table"], spec["name"]), "sn_mva"])
+
+    gf = [sid for sid in meta["_el"] if b.sources[sid].get("gridForming")]
+    other = sum(float(net[tab].at[idx, "p_mw"]) for sid, (tab, idx) in meta["_el"].items() if sid not in gf)
+    load = float(net.load.loc[net.load["in_service"], "p_mw"].sum())
+    total_sn = sn(meta["slack"]) + sum(sn(s) for s in gf)
+    need = load - other
+    for sid in gf:
+        tab, idx = meta["_el"][sid]
+        p = need * sn(sid) / total_sn
+        net[tab].at[idx, "p_mw"] = p
+        meta["pq"][sid]["pMW"] = p
+        if tab == "sgen":
+            q = p * math.tan(math.acos(max(min(float(b.sources[sid].get("pf", {}).get("cosPhi", 1.0)), 1.0), 1e-6)))
+            net.sgen.at[idx, "q_mvar"] = q
+            meta["pq"][sid]["qMVar"] = q
 
 
 def _check(b: Bound, pl: _Plan, limits: dict) -> dict:

@@ -149,3 +149,11 @@ def test_parallel_member_limit_by_fsm_mode(bound):
     b2.binding["aggregates"]["DG"]["membersByFsmMode"] = {"G": ["DG9"]}
     with pytest.raises(Exception, match="membersByFsmMode"):
         topology.validate(b2)
+
+
+def test_island_deficit_is_shared_by_rating_among_grid_forming_sources(bound):
+    """孤网柴发带载、储能近零出力时失去柴发出线：缺额由两套储能平分，不是全落在参考源上。"""
+    rep = n1(bound, [island_iv(0, load=12.0, ess=0.0, dg=12.0)], classes=["branch"])
+    o = by(rep, "island", "line:L-DG")
+    # 12 MW、cosφ 0.95 → 12.63 MVA，两套 PCS 共 17.6 MVA：约 72%（另加升压变无功损耗），远低于单台承担时的 144%
+    assert o["status"] == "ok" and o["worstLoadingElement"].startswith("source:ESS-") and 65 < o["worstLoadingPct"] < 85
