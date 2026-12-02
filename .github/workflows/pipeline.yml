@@ -159,6 +159,7 @@ jobs:
             out/synth-dualbus/50-network.report.json
             out/synth-dualbus/55-network.qsts.json
             out/synth-dualbus/55-network.qsts.csv
+            out/synth-dualbus/56-network.n1.json
           if-no-files-found: warn
 
       - uses: actions/upload-artifact@v6

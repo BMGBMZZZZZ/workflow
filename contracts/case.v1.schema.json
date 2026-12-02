@@ -129,6 +129,107 @@
           "minimum": 1
         }
       }
+    },
+    "n1": {
+      "type": "object",
+      "description": "N-1 叠加（wf/contingency.py）",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "infeed",
+              "branch",
+              "source"
+            ]
+          }
+        },
+        "sample": {
+          "enum": [
+            "screen",
+            "all"
+          ],
+          "description": "screen 只算按极值筛出的时刻，all 算全部区间"
+        },
+        "topK": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "selfStartFactor": {
+          "type": "number",
+          "minimum": 1,
+          "description": "自启动系数：统一乘在各支路最大负荷电流上，得到整定用负荷电流基础值"
+        },
+        "maxIntervals": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "remedy": {
+      "type": "object",
+      "description": "越限处置闭环的候选措施表（wf/remedy.py）",
+      "properties": {
+        "measures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "tier",
+              "targets",
+              "changes"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "tier": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ],
+                "description": "1 控制，2 运行方式，3 一次设备"
+              },
+              "title": {
+                "type": "string"
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "description": "针对的越限类别前缀"
+              },
+              "changes": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "file"
+                  ],
+                  "properties": {
+                    "file": {
+                      "enum": [
+                        "binding",
+                        "case",
+                        "dispatch",
+                        "network"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

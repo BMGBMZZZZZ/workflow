@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import balance, binding, contracts, descriptor, feedback, front, fsm, modes, qsts, sections, solve, topology
+from . import contingency, balance, binding, contracts, descriptor, feedback, front, fsm, modes, qsts, sections, solve, topology
 from .util import read_json, sha256_file, write_json
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -299,6 +299,17 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
         qsts.write_csv(qsts_rows, out_dir / "55-network.qsts.csv")
         lap("network.qsts", s)
 
+    # ---- n1：在各运行状态上叠加单一元件退出（可选）--------------------------------
+    n1_report = None
+    if case.get("n1", {}).get("enabled"):
+        s = time.time()
+        n1_report = contingency.run(b, r2, mapper, engine=engine, blackstart_ref=bs_ref,
+                                    qsts_rows=qsts_rows if qsts_report is not None else None,
+                                    qsts_report=qsts_report, config=case["n1"])
+        n1_report |= {"caseId": case["id"], "islandId": scenario["islandId"], "solver": label}
+        write_json(out_dir / "56-network.n1.json", n1_report)
+        lap("network.n1", s)
+
     # ---- feedback + fsm pass 3：闭环 --------------------------------------------
     s = time.time()
     if case.get("feedback", True):
@@ -378,6 +389,8 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
     checked = {"50-network.report.json": "network-report.v1", "80-balance.report.json": "balance-report.v1"}
     if qsts_report is not None:
         checked["55-network.qsts.json"] = "qsts-report.v1"
+    if n1_report is not None:
+        checked["56-network.n1.json"] = "n1-report.v1"
     manifest["contracts"] = {f: {"schema": n, "errors": contracts.errors(read_json(out_dir / f), n)} for f, n in checked.items()}
 
     # ---- front（front-mg 参考实现或外部命令）-----------------------------------

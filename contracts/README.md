@@ -39,3 +39,12 @@ fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`）
 | `network-binding.v1` 新增字段 | `elements.pcc[].switches`（多回进线）、`aggregates`（成组电源）、`topology`（方式表）、`islandGridFormingAsPV` |
 
 新增字段都是可选的，原有算例不用改。
+
+## v0.4 新增
+
+| 契约 | 用途 |
+|---|---|
+| `n1-report.v1` | N-1 叠加结果（`56-network.n1.json`） |
+| `remedy-report.v1` | 越限处置闭环结果（`remedy-report.json`） |
+| `case.v1` 新增字段 | `n1`（事故类别、筛选方式、自启动系数）、`remedy.measures`（候选措施表） |
+| `network-binding.v1` 新增字段 | `topology.transfers`（进线失去后的转供）、`aggregates.*.membersByFsmMode`（某主模式下并列的成员）、`elements.loads[].onElementLoss`、`contingencyResponse.shedOnSourceLoss`、`limits.n1` |

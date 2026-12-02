@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "remedy-report.v1",
+  "title": "越限处置闭环结果",
+  "type": "object",
+  "required": [
+    "schema",
+    "caseId",
+    "status",
+    "requiresDesignChange",
+    "baseline",
+    "final",
+    "acceptedMeasures",
+    "steps",
+    "residual",
+    "residualCount"
+  ],
+  "properties": {
+    "schema": {
+      "const": "remedy-report.v1"
+    },
+    "status": {
+      "enum": [
+        "FEASIBLE",
+        "FEASIBLE_WITH_MARGIN",
+        "INFEASIBLE"
+      ]
+    },
+    "requiresDesignChange": {
+      "type": "boolean"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "measure",
+          "tier",
+          "decision",
+          "reason"
+        ],
+        "properties": {
+          "decision": {
+            "enum": [
+              "accepted",
+              "rejected",
+              "skipped"
+            ]
+          },
+          "tier": {
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          }
+        }
+      }
+    },
+    "residual": {
+      "type": "array"
+    },
+    "residualCount": {
+      "type": "integer"
+    }
+  }
+}

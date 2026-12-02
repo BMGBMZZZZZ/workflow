@@ -29,7 +29,26 @@ def main(argv: list[str] | None = None) -> int:
                    help="临时改用别的提交或分支，例如 --ref fsm-mg=main（可重复）")
     mo = sub.add_parser("modes", help="枚举合法运行方式并核对绑定里的方式表")
     mo.add_argument("--case", required=True, type=Path)
+    rm = sub.add_parser("remedy", help="越限处置闭环：按 控制 → 运行方式 → 一次设备 逐项试用 case.json 的 remedy.measures")
+    rm.add_argument("--case", required=True, type=Path)
+    rm.add_argument("--repos-dir", type=Path, default=Path(os.environ.get("WF_REPOS_DIR", "repos")))
+    rm.add_argument("--out", type=Path, help="输出目录（默认 out/<case id>-remedy）")
     a = ap.parse_args(argv)
+    if a.cmd == "remedy":
+        from . import remedy
+
+        out = a.out or Path("out") / f"{a.case.name}-remedy"
+        try:
+            rep = remedy.run(a.case, out, remedy.pipeline_assess(a.repos_dir.resolve()))
+        except ValueError as ex:
+            print(f"error: {ex}", file=sys.stderr)
+            return 1
+        print()
+        print(remedy.table(rep))
+        print(f"\n结论 {rep['status']}：越限（硬/裕度）{rep['baseline']['hard']}/{rep['baseline']['margin']} → "
+              f"{rep['final']['hard']}/{rep['final']['margin']}，采纳 {len(rep['acceptedMeasures'])} 项措施"
+              f"{'（含一次设备变更，须设计确认）' if rep['requiresDesignChange'] else ''}；报告 {out / 'remedy-report.json'}")
+        return 0 if rep["status"] != "INFEASIBLE" else 3
     if a.cmd == "modes":
         from . import binding, modes
 

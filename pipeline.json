@@ -39,6 +39,8 @@
     {"id": "network.solve",  "repo": "my-project",     "impl": "builtin:wf.solve.solve_sections","out": ["50-network.report.json"]},
     {"id": "network.qsts",   "repo": "my-project",     "impl": "builtin:wf.qsts.run",           "out": ["55-network.qsts.json", "55-network.qsts.csv"],
      "note": "可选：算例的 qsts.enabled 为真时，对每个已核区间算一次潮流"},
+    {"id": "network.n1",     "repo": "my-project",     "impl": "builtin:wf.contingency.run",    "out": ["56-network.n1.json"],
+     "note": "可选：算例的 n1.enabled 为真时，在各运行状态上叠加单一元件退出，给出事故后越限和整定用负荷电流基础值"},
     {"id": "network.feedback","repo": "workflow",      "impl": "builtin:wf.feedback.inject",    "out": ["60-scenario.feedback.json"]},
     {"id": "fsm.pass3",      "repo": "fsm-mg",         "impl": "builtin:wf.fsm.replay",         "out": ["70-fsm.pass3.result.json"]},
     {"id": "balance",        "repo": "el-banlance-mg", "impl": "builtin:wf.balance.account",    "out": ["80-balance.report.json", "80-balance.hourly.csv"],

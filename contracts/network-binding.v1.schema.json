@@ -239,6 +239,13 @@
                 "type": "number",
                 "exclusiveMinimum": 0,
                 "maximum": 1
+              },
+              "onElementLoss": {
+                "enum": [
+                  "redistribute",
+                  "shed"
+                ],
+                "description": "N-1 后失电元件的份额：转移到其余元件（双路供电）或失去（默认）"
               }
             },
             "oneOf": [
@@ -343,6 +350,55 @@
               "type": "number"
             }
           }
+        },
+        "n1": {
+          "type": "object",
+          "description": "事故后限值；缺省沿用正常限值",
+          "properties": {
+            "voltagePu": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "vnKvMin",
+                  "vnKvMax",
+                  "min",
+                  "max"
+                ],
+                "properties": {
+                  "vnKvMin": {
+                    "type": "number"
+                  },
+                  "vnKvMax": {
+                    "type": "number"
+                  },
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  },
+                  "basis": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "loadingPct": {
+              "type": "object",
+              "properties": {
+                "line": {
+                  "type": "number"
+                },
+                "trafo": {
+                  "type": "number"
+                },
+                "source": {
+                  "type": "number"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -442,6 +498,17 @@
           "reference": {
             "type": "string",
             "description": "孤网作参考（平衡节点）的成员，默认第一个"
+          },
+          "membersByFsmMode": {
+            "type": "object",
+            "description": "某个 fsm-mg 主模式下实际并列的成员；其余成员在该模式下视为停运",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
           }
         }
       }
@@ -468,12 +535,35 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "transfers": {
+          "type": "object",
+          "description": "进线失去后的转供（备自投）：方式名 → 失去的进线开关 → 转入的方式",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
         }
       }
     },
     "islandGridFormingAsPV": {
       "type": "boolean",
       "description": "孤网中非参考的构网型电源按 PV 节点（定有功、定电压）处理，无功由各构网源分担；缺省按 PQ 注入"
+    },
+    "contingencyResponse": {
+      "type": "object",
+      "description": "N-1 后的自动响应",
+      "properties": {
+        "shedOnSourceLoss": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "孤网失去电源后联切的负荷组"
+        }
+      }
     }
   }
 }

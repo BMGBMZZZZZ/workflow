@@ -227,7 +227,8 @@
       "name": "IT-II-02",
       "share": 0.25
      }
-    ]
+    ],
+    "onElementLoss": "redistribute"
    },
    {
     "id": "LOAD_FLEX",
@@ -253,7 +254,8 @@
       "name": "IT-II-04",
       "share": 0.25
      }
-    ]
+    ],
+    "onElementLoss": "shed"
    }
   ],
   "motors": []
@@ -310,6 +312,12 @@
    "G": "split",
    "I": "island",
    "B": "island"
+  },
+  "transfers": {
+   "split": {
+    "QF-T1": "T1-out",
+    "QF-T2": "T2-out"
+   }
   }
  },
  "modeProfiles": {

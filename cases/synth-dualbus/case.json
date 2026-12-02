@@ -31,5 +31,109 @@
  ],
  "qsts": {
   "enabled": true
+ },
+ "n1": {
+  "enabled": true,
+  "sample": "screen",
+  "topK": 24,
+  "selfStartFactor": 2.0
+ },
+ "remedy": {
+  "measures": [
+   {
+    "id": "ISLAND-SHED",
+    "tier": 1,
+    "title": "孤网失去电源后联切可中断负荷 LOAD_FLEX",
+    "targets": [
+     "n1.loading",
+     "n1.voltage",
+     "n1.collapse"
+    ],
+    "changes": [
+     {
+      "file": "binding",
+      "path": "contingencyResponse.shedOnSourceLoss",
+      "value": [
+       "LOAD_FLEX"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DG-PARALLEL-3",
+    "tier": 1,
+    "title": "并网期间只留 3 台柴发并列（其余解列）",
+    "targets": [
+     "sc."
+    ],
+    "changes": [
+     {
+      "file": "binding",
+      "path": "aggregates.DG.membersByFsmMode",
+      "value": {
+       "G": [
+        "DG1",
+        "DG2",
+        "DG3"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "TIT-3150-UK6",
+    "tier": 3,
+    "title": "站内变 2.5 → 3.15 MVA，阻抗电压保持 6%",
+    "targets": [
+     "n1.loading",
+     "loading"
+    ],
+    "changes": [
+     {
+      "file": "network",
+      "table": "trafo",
+      "pattern": "^T-IT-.*",
+      "set": {
+       "sn_mva": 3.15
+      }
+     }
+    ]
+   },
+   {
+    "id": "TIT-3150-UK8",
+    "tier": 3,
+    "title": "站内变 2.5 → 3.15 MVA，阻抗电压 6% → 8%",
+    "targets": [
+     "n1.loading",
+     "loading"
+    ],
+    "changes": [
+     {
+      "file": "network",
+      "table": "trafo",
+      "pattern": "^T-IT-.*",
+      "set": {
+       "sn_mva": 3.15,
+       "vk_percent": 8.0
+      }
+     }
+    ]
+   },
+   {
+    "id": "LV-ICU-85",
+    "tier": 3,
+    "title": "0.4 kV 进线断路器 Icu 65 → 85 kA",
+    "targets": [
+     "sc."
+    ],
+    "changes": [
+     {
+      "file": "binding",
+      "path": "shortCircuit.equipment[bus=IT-04-I-01].ratingKA",
+      "value": 85.0
+     }
+    ]
+   }
+  ]
  }
 }

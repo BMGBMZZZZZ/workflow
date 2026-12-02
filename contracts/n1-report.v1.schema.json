@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "n1-report.v1",
+  "title": "N-1 叠加结果",
+  "type": "object",
+  "required": [
+    "schema",
+    "engine",
+    "config",
+    "contingencies",
+    "coverage",
+    "outcomes",
+    "violations",
+    "maxBranchCurrentKA",
+    "loadCurrent",
+    "notConverged"
+  ],
+  "properties": {
+    "schema": {
+      "const": "n1-report.v1"
+    },
+    "engine": {
+      "type": "string"
+    },
+    "config": {
+      "type": "object",
+      "required": [
+        "classes",
+        "sample",
+        "selfStartFactor"
+      ]
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "contingencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "infeed",
+              "branch",
+              "source"
+            ]
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "networkStates",
+        "intervals",
+        "intervalsSelected",
+        "solves",
+        "notConverged"
+      ]
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "topologyMode",
+          "contingency",
+          "status",
+          "exposureHours"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "ok",
+              "violations",
+              "ISLANDING",
+              "COLLAPSE",
+              "ERROR",
+              "notApplicable"
+            ]
+          },
+          "transferTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lostLoadMaxMW": {
+            "type": "number"
+          },
+          "curtailedMaxMW": {
+            "type": "number"
+          },
+          "worstLoadingPct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "vmMin": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "vmMax": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "element",
+          "quantity",
+          "topologyMode",
+          "contingency",
+          "limit",
+          "worst",
+          "worstAtMin"
+        ]
+      }
+    },
+    "maxBranchCurrentKA": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "kA",
+          "contingency",
+          "topologyMode",
+          "timeMin"
+        ]
+      }
+    },
+    "loadCurrent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "branch",
+          "maxKA",
+          "selfStartFactor",
+          "settingBasisKA",
+          "governing"
+        ],
+        "properties": {
+          "governing": {
+            "enum": [
+              "normal",
+              "n1"
+            ]
+          }
+        }
+      }
+    },
+    "notConverged": {
+      "type": "array"
+    }
+  }
+}
