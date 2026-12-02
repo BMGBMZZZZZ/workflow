@@ -108,18 +108,20 @@ python -m wf modes --case cases/synth-dualbus
 python -m wf remedy --case cases/synth-dualbus
 ```
 
-约 14 min。基线（不采取任何措施）下 N-1 有 138 项越限，另有 3 处短路裕度不足：
+约 16 min。基线（不采取任何措施）下 N-1 有 136 项越限，另有 3 处短路裕度不足：
 
 | 问题 | 最严重的值 | 原因 |
 |---|---|---|
-| 孤网失去一套储能或其升压变 | 另一套 PCS 188%，0.4 kV 母线 0.913 p.u. | 两套储能各 8 MW，单套带不动全站 |
+| 孤网失去一套储能或其升压变 | 另一套 PCS 188.6%，0.4 kV 母线 0.913 p.u. | 两套储能各 8 MW，单套带不动全站 |
 | 馈线或站内变 N-1 | 其余站内变 105～107% | 关键负荷按 4 路分摊，失去一路后其余三路各多带 1/3 |
 | 再并网后柴发与电网并列 | MV-II 30.44 kA，是 31.5 kA 的 96.6% | 8 台柴发全部并列 |
 | 0.4 kV 母线 | 62.08 kA，是 65 kA 的 95.5% | 2.5 MVA、6% 的站内变 |
 
-处置后剩 8 项，结论是不可行：联切可中断负荷后，单套 PCS 仍要带到 115.6%。候选表里没有能解决它的措施，要改一次方案。五项措施的取舍过程见 [docs/workflow.md](../../docs/workflow.md) 第 4 节“M2 结果”。
+处置后没有越限，采纳 4 项措施：孤网失源联切可中断负荷、并网期间只留 3 台柴发并列、站内变改 3.15 MVA 且阻抗电压 8%、0.4 kV 断路器 Icu 改 85 kA。后两项是一次设备变更。否决 2 项：三套储能（联切之后它不再消除任何越限）、站内变 3.15 MVA 保持 6%（低压侧短路电流超过 65 kA）。取舍过程见 [docs/workflow.md](../../docs/workflow.md) 第 4 节“M2 结果”。
 
-绑定里与 N-1 有关的设定：`topology.transfers`（分列运行失去一回进线后转入的方式）、负荷组的 `onElementLoss`（关键负荷转移，可中断负荷失去）。措施表在 `case.json` 的 `remedy.measures`。
+本目录的文件是基线，没有包含这些措施。采纳措施后的算例在 `out/synth-dualbus-remedy/final-case/`。
+
+绑定里与 N-1 有关的设定：`topology.transfers`（分列运行失去一回进线后转入的方式）、负荷组的 `onElementLoss`（关键负荷转移，可中断负荷失去）。措施表在 `case.json` 的 `remedy.measures`。`network-ess3.json` 是三套储能措施用的网络，由 `build_network.py --ess-sets 3` 生成。
 
 重建网络文件和曲线：
 
@@ -129,4 +131,8 @@ python cases/synth-dualbus/build_network.py
 
 ```bash
 python cases/synth-dualbus/make_profiles.py
+```
+
+```bash
+python cases/synth-dualbus/build_network.py cases/synth-dualbus/network-ess3.json --ess-sets 3
 ```

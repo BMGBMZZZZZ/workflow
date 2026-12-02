@@ -99,7 +99,7 @@ python -m wf run --case cases/synth-dualbus
 python -m wf modes --case cases/synth-dualbus
 ```
 
-6. 运行越限处置闭环（约 14 min，每项措施重跑一次流水线；结论为不可行时退出码为 3）：
+6. 运行越限处置闭环（约 16 min，每项措施重跑一次流水线；结论为不可行时退出码为 3）：
 
 ```bash
 python -m wf remedy --case cases/synth-dualbus
