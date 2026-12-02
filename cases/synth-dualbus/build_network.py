@@ -30,9 +30,9 @@ MAIN_TRAFO = dict(sn_mva=50.0, vn_hv_kv=110.0, vn_lv_kv=10.5, vk_percent=10.5, v
 MV_CABLE = "NA2XS2Y 1x240 RM/25 12/20 kV"
 IT_FEEDER = dict(length_km=0.3, sn_mva=2.5, vk_percent=6.0, vkr_percent=1.0, pfe_kw=2.5, i0_percent=0.2,
                  p_mw=2.0, cos_phi=0.95)  # 每回：电缆 + 10/0.4 kV 变压器 + IT 负荷（峰值）
-ESS = dict(sn_mva=5.5, p_mw=5.0, k=1.2, trafo_mva=6.3, vn_lv_kv=0.69, vk_percent=7.0)   # 每段一套，PCS 限流倍数 k
+ESS = dict(sn_mva=8.8, p_mw=8.0, k=1.2, trafo_mva=10.0, vn_lv_kv=0.69, vk_percent=7.0)   # 每段一套，PCS 限流倍数 k；两套合计 16 MW 可桥接全站
 PV = dict(sn_mva=6.6, p_mw=6.0, k=1.1, trafo_mva=6.3, vn_lv_kv=0.8, vk_percent=7.0, length_km=1.0)  # 接 I 段
-DG = dict(n=2, sn_mva=2.5, vn_kv=10.5, xdss_pu=0.16, cos_phi=0.8, length_km=0.1)  # 接 II 段，10.5 kV 机端
+DG = dict(n=8, sn_mva=2.5, vn_kv=10.5, xdss_pu=0.16, cos_phi=0.8, length_km=0.1, parallel=4)  # 接 II 段，10.5 kV 机端；8 × 2 MW 可带全站
 DG["rdss_ohm"] = 0.07 * DG["xdss_pu"] * DG["vn_kv"] ** 2 / DG["sn_mva"]  # IEC 60909-0：U_rG>1 kV、S_rG<100 MVA 取 R_Gf=0.07X″d
 
 
@@ -72,10 +72,12 @@ def build(feeders: int = 4):
     _trafo(net, pv10, pv, PV["trafo_mva"], PV["vn_lv_kv"], PV["vk_percent"], "T-PV")
     pp.create_sgen(net, pv, p_mw=0.0, sn_mva=PV["sn_mva"], name="PV1", generator_type="current_source", k=PV["k"], type="PV")
     dg = bus("DG-10", 10.0)
-    pp.create_line(net, mv["II"], dg, DG["length_km"], MV_CABLE, name="L-DG")
+    pp.create_line(net, mv["II"], dg, DG["length_km"], MV_CABLE, name="L-DG", parallel=DG["parallel"])
     for i in range(1, DG["n"] + 1):
         pp.create_gen(net, dg, p_mw=0.0, vm_pu=1.0, name=f"DG{i}", sn_mva=DG["sn_mva"], vn_kv=DG["vn_kv"],
                       xdss_pu=DG["xdss_pu"], rdss_ohm=DG["rdss_ohm"], cos_phi=DG["cos_phi"], in_service=False)
+    # 短路结束时导体温度（min 工况修正电阻用）：XLPE 电缆 250 °C，架空钢芯铝绞线 200 °C（假设）
+    net.line["endtemp_degree"] = [200.0 if str(n).startswith("L-110") else 250.0 for n in net.line["name"]]
     return net
 
 

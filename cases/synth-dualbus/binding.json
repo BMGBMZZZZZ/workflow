@@ -1,0 +1,402 @@
+{
+ "schema": "network-binding.v1",
+ "islandId": "SYNTH-DUALBUS",
+ "network": {
+  "file": "network.json",
+  "format": "pandapower-json",
+  "dataClass": "synthetic"
+ },
+ "islandBuses": [
+  "MV-I",
+  "MV-II",
+  "IT-10-I-01",
+  "IT-10-I-02",
+  "IT-10-I-03",
+  "IT-10-I-04",
+  "IT-10-II-01",
+  "IT-10-II-02",
+  "IT-10-II-03",
+  "IT-10-II-04",
+  "IT-04-I-01",
+  "IT-04-I-02",
+  "IT-04-I-03",
+  "IT-04-I-04",
+  "IT-04-II-01",
+  "IT-04-II-02",
+  "IT-04-II-03",
+  "IT-04-II-04",
+  "ESS-I",
+  "ESS-II",
+  "PV-10",
+  "PV-08",
+  "DG-10"
+ ],
+ "elements": {
+  "pcc": [
+   {
+    "id": "PCC",
+    "switches": [
+     "QF-T1",
+     "QF-T2"
+    ],
+    "extGrid": "GRID",
+    "skLabel": "110 kV 系统（合成）"
+   }
+  ],
+  "switches": [
+   {
+    "id": "QF-T1",
+    "switch": "QF-T1"
+   },
+   {
+    "id": "QF-T2",
+    "switch": "QF-T2"
+   },
+   {
+    "id": "QF-TIE",
+    "switch": "QF-TIE"
+   }
+  ],
+  "sources": [
+   {
+    "id": "ESS-I",
+    "kind": "ess",
+    "bus": "ESS-I",
+    "element": {
+     "table": "sgen",
+     "name": "ESS-I"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "ESS-II",
+    "kind": "ess",
+    "bus": "ESS-II",
+    "element": {
+     "table": "sgen",
+     "name": "ESS-II"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "PV1",
+    "kind": "pv",
+    "bus": "PV-08",
+    "element": {
+     "table": "sgen",
+     "name": "PV1"
+    },
+    "capacityMW": 6.0,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "DG1",
+    "kind": "genset",
+    "bus": "DG-10",
+    "element": {
+     "table": "gen",
+     "name": "DG1"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "DG2",
+    "kind": "genset",
+    "bus": "DG-10",
+    "element": {
+     "table": "gen",
+     "name": "DG2"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "DG3",
+    "kind": "genset",
+    "bus": "DG-10",
+    "element": {
+     "table": "gen",
+     "name": "DG3"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "DG4",
+    "kind": "genset",
+    "bus": "DG-10",
+    "element": {
+     "table": "gen",
+     "name": "DG4"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "DG5",
+    "kind": "genset",
+    "bus": "DG-10",
+    "element": {
+     "table": "gen",
+     "name": "DG5"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "DG6",
+    "kind": "genset",
+    "bus": "DG-10",
+    "element": {
+     "table": "gen",
+     "name": "DG6"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "DG7",
+    "kind": "genset",
+    "bus": "DG-10",
+    "element": {
+     "table": "gen",
+     "name": "DG7"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "DG8",
+    "kind": "genset",
+    "bus": "DG-10",
+    "element": {
+     "table": "gen",
+     "name": "DG8"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   }
+  ],
+  "loads": [
+   {
+    "id": "LOAD_CRIT",
+    "cosPhi": 0.95,
+    "elements": [
+     {
+      "table": "load",
+      "name": "IT-I-01",
+      "share": 0.25
+     },
+     {
+      "table": "load",
+      "name": "IT-I-02",
+      "share": 0.25
+     },
+     {
+      "table": "load",
+      "name": "IT-II-01",
+      "share": 0.25
+     },
+     {
+      "table": "load",
+      "name": "IT-II-02",
+      "share": 0.25
+     }
+    ]
+   },
+   {
+    "id": "LOAD_FLEX",
+    "cosPhi": 0.95,
+    "elements": [
+     {
+      "table": "load",
+      "name": "IT-I-03",
+      "share": 0.25
+     },
+     {
+      "table": "load",
+      "name": "IT-I-04",
+      "share": 0.25
+     },
+     {
+      "table": "load",
+      "name": "IT-II-03",
+      "share": 0.25
+     },
+     {
+      "table": "load",
+      "name": "IT-II-04",
+      "share": 0.25
+     }
+    ]
+   }
+  ],
+  "motors": []
+ },
+ "aggregates": {
+  "ESS": {
+   "members": [
+    "ESS-I",
+    "ESS-II"
+   ],
+   "shares": [
+    0.5,
+    0.5
+   ],
+   "reference": "ESS-I"
+  },
+  "DG": {
+   "members": [
+    "DG1",
+    "DG2",
+    "DG3",
+    "DG4",
+    "DG5",
+    "DG6",
+    "DG7",
+    "DG8"
+   ]
+  }
+ },
+ "topology": {
+  "modes": {
+   "split": {
+    "QF-T1": true,
+    "QF-T2": true,
+    "QF-TIE": false
+   },
+   "T1-out": {
+    "QF-T1": false,
+    "QF-T2": true,
+    "QF-TIE": true
+   },
+   "T2-out": {
+    "QF-T1": true,
+    "QF-T2": false,
+    "QF-TIE": true
+   },
+   "island": {
+    "QF-T1": false,
+    "QF-T2": false,
+    "QF-TIE": true
+   }
+  },
+  "byFsmMode": {
+   "G": "split",
+   "I": "island",
+   "B": "island"
+  }
+ },
+ "modeProfiles": {
+  "G": {
+   "protectionProfile": "PROT-GRID",
+   "groundingPoints": [
+    "T1-T2-110kV-NEUTRAL"
+   ]
+  },
+  "I": {
+   "protectionProfile": "PROT-ISLAND",
+   "groundingPoints": []
+  },
+  "B": {
+   "protectionProfile": "PROT-ISLAND",
+   "groundingPoints": []
+  }
+ },
+ "referenceVoltagePu": 1.0,
+ "loadsAsElements": true,
+ "limits": {
+  "voltagePu": [
+   {
+    "vnKvMin": 0.1,
+    "vnKvMax": 20.0,
+    "min": 0.93,
+    "max": 1.07,
+    "basis": "GB/T 12325-2008 第 4 章：20 kV 及以下三相供电电压偏差为标称电压 ±7%。设备端子母线按同一限值是简化，应按设备技术条件另定"
+   }
+  ],
+  "loadingPct": {
+   "line": 100.0,
+   "trafo": 100.0,
+   "source": 100.0
+  }
+ },
+ "representativePoints": [
+  "maxLoad",
+  "minLoad",
+  "maxImport",
+  "maxExport",
+  "maxRenewable",
+  "maxStorageCharge"
+ ],
+ "shortCircuit": {
+  "cases": [
+   "max",
+   "min"
+  ],
+  "lvTolPercent": 10,
+  "tkS": 1.0,
+  "converterMinK": {
+   "ESS-I": 1.1,
+   "ESS-II": 1.1,
+   "PV1": 1.1
+  },
+  "equipment": [
+   {
+    "bus": "MV-I",
+    "ratingKA": 31.5,
+    "basis": "10 kV 开关柜额定短路开断电流（假设）"
+   },
+   {
+    "bus": "MV-II",
+    "ratingKA": 31.5,
+    "basis": "10 kV 开关柜额定短路开断电流（假设）"
+   },
+   {
+    "bus": "DG-10",
+    "ratingKA": 31.5,
+    "basis": "10 kV 开关柜额定短路开断电流（假设）"
+   },
+   {
+    "bus": "IT-04-I-01",
+    "ratingKA": 65.0,
+    "basis": "0.4 kV 框架断路器 Icu（假设）"
+   }
+  ],
+  "protection": [
+   {
+    "id": "F-IT-I-01-OC",
+    "faultBus": "IT-10-I-01",
+    "pickupA": 250.0,
+    "kSenMin": 1.5,
+    "basis": "IT 馈线过电流保护，一次动作值与灵敏系数门槛均为假设，须按 DL/T 584-2017 及项目整定原则确认"
+   }
+  ]
+ },
+ "islandGridFormingAsPV": true
+}

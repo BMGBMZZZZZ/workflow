@@ -141,6 +141,26 @@ jobs:
             | tee "$RUNNER_TEMP/summary.txt"
           { echo '### demo-ems-day'; echo '```'; cat "$RUNNER_TEMP/summary.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+      # 全年算例：调度宿主编译场景 → 拓扑映射 → 全年逐段潮流。fsm-mg 的回放结果很大，只上传汇总文件。
+      - name: Full-year case synth-dualbus
+        run: |
+          python -m wf run --case cases/synth-dualbus --repos-dir repos --out out/synth-dualbus ${{ steps.refs.outputs.strict }} \
+            | head -n 12 | tee "$RUNNER_TEMP/summary-dualbus.txt"
+          { echo '### synth-dualbus'; echo '```'; cat "$RUNNER_TEMP/summary-dualbus.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: synth-dualbus
+          path: |
+            out/synth-dualbus/run-manifest.json
+            out/synth-dualbus/05-dispatch/dispatch.report.json
+            out/synth-dualbus/32-network.modes.json
+            out/synth-dualbus/50-network.report.json
+            out/synth-dualbus/55-network.qsts.json
+            out/synth-dualbus/55-network.qsts.csv
+          if-no-files-found: warn
+
       - uses: actions/upload-artifact@v6
         if: always()
         with:

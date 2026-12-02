@@ -1,0 +1,147 @@
+{
+ "schema": "dispatch-case.v1",
+ "id": "synth-dualbus-year",
+ "title": "合成算例：双主变分段母线，全年 8760 h，三次全站失网（储能桥接 → 柴发带载 → 再并网）",
+ "dataClass": "synthetic",
+ "horizon": {
+  "hours": 8760,
+  "stepMin": 60
+ },
+ "profiles": {
+  "file": "profiles.csv"
+ },
+ "fsm": {
+  "islandId": "SYNTH-DUALBUS",
+  "init": {
+   "projectType": "grid_tied",
+   "initialMode": "G",
+   "approved": true
+  },
+  "config": {
+   "reference": {
+    "kind": "grid",
+    "id": "PCC"
+   },
+   "pccSwitchId": "PCC",
+   "switches": [
+    {
+     "id": "PCC",
+     "closed": true
+    }
+   ],
+   "sources": [
+    {
+     "id": "ESS",
+     "kind": "ess",
+     "online": true
+    },
+    {
+     "id": "PV1",
+     "kind": "pv",
+     "online": true
+    }
+   ],
+   "storage": [
+    {
+     "id": "ESS",
+     "baseMWh": 20,
+     "energyMWh": 14,
+     "minMWh": 2,
+     "maxMWh": 20,
+     "chargeEfficiency": 0.95,
+     "dischargeEfficiency": 0.95,
+     "chargeMaxMW": 10,
+     "dischargeMaxMW": 16
+    }
+   ],
+   "soc": {
+    "ids": [
+     "ESS"
+    ],
+    "bs": null,
+    "shed": 0.25,
+    "start": 0.5,
+    "delta": 0.01
+   },
+   "startUnit": "DG",
+   "autoStartPermitted": true,
+   "units": [
+    {
+     "id": "DG",
+     "phase": "OFF",
+     "offSinceMs": -1800000,
+     "minOffMs": 1800000,
+     "minOnMs": 900000,
+     "startMs": 120000,
+     "warmMs": 120000,
+     "coolMs": 180000
+    }
+   ],
+   "loads": [
+    {
+     "id": "LOAD_CRIT",
+     "stage": "never",
+     "served": true
+    },
+    {
+     "id": "LOAD_FLEX",
+     "stage": 1,
+     "served": true,
+     "restoreHoldMin": 10
+    }
+   ],
+   "restMs": 300000
+  }
+ },
+ "policy": {
+  "storage": {
+   "chargeHours": [
+    [
+     10,
+     14
+    ]
+   ],
+   "dischargeHours": [
+    [
+     18,
+     22
+    ]
+   ],
+   "gridReserveSoc": 0.7
+  },
+  "pcc": {
+   "maxImportMW": 40.0,
+   "maxExportMW": 0.0
+  },
+  "island": {
+   "unitRangeMW": [
+    4.0,
+    16.0
+   ],
+   "rechargeToSoc": 0.6,
+   "resyncDelayMin": 0.5,
+   "unloadDelayMin": 5,
+   "unloadMin": 1,
+   "closeDelayMin": 0.5,
+   "feedbackGridMin": 0.5,
+   "minGapMin": 120
+  }
+ },
+ "outages": [
+  {
+   "id": "W1",
+   "startMin": 12600,
+   "endMin": 12960
+  },
+  {
+   "id": "W2",
+   "startMin": 200250,
+   "endMin": 200490
+  },
+  {
+   "id": "W3",
+   "startMin": 400000,
+   "endMin": 400020
+  }
+ ]
+}

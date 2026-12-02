@@ -29,3 +29,13 @@ fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`）
 
 - el-banlance-mg 读 `70-fsm.pass3.result.json`（运行轨迹与账本）和 `60-scenario.feedback.json`（储能等配置），写出 `balance-report.v1`。`checks` 里须包含与 fsm-mg `totals` 的逐项核对，编排器把它作为不变量 `balance_rebinning`。
 - front-mg 只读 `front-bundle.v1`，不直接读中间文件。需要新字段时先在这里加可选字段，再在 `wf/front.py` 的 `bundle()` 里填。
+
+## v0.3 新增
+
+| 契约 | 用途 |
+|---|---|
+| `qsts-report.v1` | 全年逐段潮流汇总（`55-network.qsts.json`） |
+| `case.v1` 新增字段 | `scenario.dispatchCase`（由 el-banlance-mg 编译场景）、`topologyWindows`（并网期间的方式窗口）、`qsts` |
+| `network-binding.v1` 新增字段 | `elements.pcc[].switches`（多回进线）、`aggregates`（成组电源）、`topology`（方式表）、`islandGridFormingAsPV` |
+
+新增字段都是可选的，原有算例不用改。

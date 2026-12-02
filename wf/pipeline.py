@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import balance, binding, contracts, descriptor, feedback, front, fsm, sections, solve
+from . import balance, binding, contracts, descriptor, feedback, front, fsm, modes, qsts, sections, solve, topology
 from .util import read_json, sha256_file, write_json
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,6 +87,32 @@ def _external(cmd: list[str], repo: dict, inp: Path, outp: Path, **extra: Path) 
     proc = subprocess.run(args, capture_output=True, text=True)
     if proc.returncode != 0:
         raise PipelineError(f"外部阶段命令失败（{' '.join(args)}）：{proc.stderr.strip()[:2000]}")
+
+
+def _compile_dispatch(repo: dict, case_file: Path, out: Path) -> dict:
+    """调用 el-banlance-mg 的调度宿主：python -m elbalance compile <case> --out <dir>。"""
+    if not repo["present"] or not (Path(repo["path"]) / "elbalance").is_dir():
+        raise PipelineError(f"scenario.dispatchCase 需要 el-banlance-mg 检出（含 elbalance 包）：{repo['path']}")
+    proc = subprocess.run([sys.executable, "-m", "elbalance", "compile", str(case_file), "--out", str(out)],
+                          cwd=repo["path"], capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise PipelineError(f"el-banlance-mg 编译调度算例失败：{proc.stderr.strip()[-1000:]}")
+    return read_json(out / "dispatch.report.json")
+
+
+def _dispatch_vs_ledger(report: dict, result: dict, tol: float = 1e-6) -> dict:
+    t, f = report["totals"], result["totals"]
+    pairs = {
+        "demandMWh": (t["demandMWh"], f["demandMWh"]),
+        "renewableMWh": (t["renewableMWh"], f["pvMWh"] + f.get("windMWh", 0) + f.get("hydroMWh", 0)),
+        "gridNetMWh": (t["gridImportMWh"] - t["gridExportMWh"], f["gridMWh"]),
+        "storageDischargeMWh": (t["storageDischargeMWh"], f["storageDischargeMWh"]),
+        "storageChargeMWh": (t["storageChargeMWh"], f["storageChargeMWh"]),
+        "dieselMWh": (t["dieselMWh"], f["dieselMWh"]),
+    }
+    rows = {k: {"host": a, "fsm": c, "diff": a - c, "ok": abs(a - c) <= tol} for k, (a, c) in pairs.items()}
+    done = result["status"] == "completed" and abs(result["throughMin"] - report["horizon"]["hours"] * 60) < 1e-6
+    return {"rows": rows, "completed": done, "ok": done and all(r["ok"] for r in rows.values())}
 
 
 def _findings(report: dict, mi_missing: list, stale: list, fb_log: dict) -> list[dict]:
@@ -193,12 +219,30 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
     s = time.time()
     repos = resolve_repos(pipeline, repos_dir, strict_pins)
     src = case["scenario"]
-    scen_path = (Path(repos[src["repo"]]["path"]) / src["path"]) if "repo" in src else case_dir / src["path"]
-    scenario, stripped = descriptor.strip_network(read_json(scen_path))
+    dispatch_report = None
+    if "dispatchCase" in src:   # 由 el-banlance-mg 的调度宿主从源荷曲线编译出场景
+        scen_path = case_dir / src["dispatchCase"]
+        dispatch_report = _compile_dispatch(repos["el-banlance-mg"], scen_path, out_dir / "05-dispatch")
+        scenario, stripped = descriptor.strip_network(read_json(out_dir / "05-dispatch" / "scenario.json"))
+    else:
+        scen_path = (Path(repos[src["repo"]]["path"]) / src["path"]) if "repo" in src else case_dir / src["path"]
+        scenario, stripped = descriptor.strip_network(read_json(scen_path))
     write_json(out_dir / "10-scenario.source.json", scenario)
     b = binding.load(case_dir / case["binding"])
     if b.binding["islandId"] != scenario["islandId"]:
         raise PipelineError(f"绑定的 islandId {b.binding['islandId']} 与场景 {scenario['islandId']} 不一致")
+    try:
+        mapper = topology.Mapper(b, case.get("topologyWindows"))
+    except binding.BindingError as ex:
+        raise PipelineError(str(ex)) from None
+    if b.binding.get("topology"):
+        mode_rep = modes.enumerate_modes(b)
+        write_json(out_dir / "32-network.modes.json", mode_rep)
+        if mode_rep["declaredIllegal"]:
+            raise PipelineError(f"绑定的方式表里有违反闭锁的方式：{mode_rep['declaredIllegal']}")
+    gaps = mapper.frame_gaps(scenario)
+    if gaps:
+        raise PipelineError(f"topologyWindows 的起止时刻须落在场景帧上（网络描述只在帧上更新）：{gaps[:4]}")
     engine = engine or case.get("solver", {}).get("engine", "perunit")
     if cross_check == "__case__":
         cross_check = case.get("solver", {}).get("crossCheck")
@@ -214,7 +258,7 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
 
     # ---- bind：签发网络描述并注入 ---------------------------------------------
     s = time.time()
-    bound_scen, bind_log = descriptor.bind(b, scenario, r1)
+    bound_scen, bind_log = descriptor.bind(b, scenario, r1, mapper)
     bind_log["strippedFromSource"] = stripped
     write_json(out_dir / "30-scenario.bound.json", bound_scen)
     lap("network.bind", s)
@@ -223,7 +267,7 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
     s = time.time()
     r2 = fsm.replay(fsm_repo, bound_scen, out_dir / "40-fsm.pass2.scenario.json", out_dir / "40-fsm.pass2.result.json")
     inv12 = fsm.compare_trajectories(r1, r2)
-    stale = descriptor.stale_records(b, r2)
+    stale = descriptor.stale_records(b, r2, mapper)
     bind_log["staleRecords"] = stale
     write_json(out_dir / "31-network.bind-log.json", bind_log)
     lap("fsm.pass2", s)
@@ -231,14 +275,29 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
     # ---- solve：逐断面潮流与短路 ------------------------------------------------
     s = time.time()
     bs_ref = (scenario.get("config", {}).get("blackstart") or {}).get("storageId")
-    points = sections.pf_points(r2, b.binding.get("representativePoints"))
+    points = [mapper.point(p) for p in sections.pf_points(r2, b.binding.get("representativePoints"))]
     cases = sections.sc_cases(r2)
+    for c in cases:
+        if c["actual"] is not None:
+            c["actual"] = mapper.actual(c["actual"], c["mode"], c["firstMin"])
     info = solve.engine_info(engine)
     label = f"{info['name']} {info['version']}" + (
         f" (my-project@{(repos['my-project']['sha'] or '?')[:7]})" if engine == "perunit" else "")
     solved = solve.solve_sections(b, points, cases, engine=engine, cross_check=cross_check,
                                   blackstart_ref=bs_ref, solver_label=label)
     lap("network.solve", s)
+
+    # ---- qsts：全年逐段潮流（可选）-----------------------------------------------
+    qsts_report = None
+    if case.get("qsts", {}).get("enabled"):
+        s = time.time()
+        qsts_report, qsts_rows = qsts.run(b, r2, mapper, engine=engine, blackstart_ref=bs_ref,
+                                          max_intervals=case["qsts"].get("maxIntervals"))
+        qsts_report |= {"caseId": case["id"], "islandId": scenario["islandId"], "solver": label,
+                        "limits": b.binding.get("limits")}
+        write_json(out_dir / "55-network.qsts.json", qsts_report)
+        qsts.write_csv(qsts_rows, out_dir / "55-network.qsts.csv")
+        lap("network.qsts", s)
 
     # ---- feedback + fsm pass 3：闭环 --------------------------------------------
     s = time.time()
@@ -295,6 +354,10 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
                            "meaning": "回传潮流结果不改变运行轨迹（回传未收敛点时 fsm-mg 按设计停算，属预期差异）"},
         "balance_rebinning": {"ok": all(c["ok"] for c in bal.get("checks", [])), "checks": bal.get("checks", [])},
     }
+    if dispatch_report is not None:
+        dv = _dispatch_vs_ledger(dispatch_report, r1)
+        invariants["dispatch_vs_ledger"] = {"ok": dv["ok"], "rows": dv["rows"], "completed": dv["completed"],
+                                            "meaning": "调度宿主的电量汇总与 fsm-mg 账本逐项一致，且回放跑完全程"}
 
     manifest = {
         "schema": "run-manifest.v1", "caseId": case["id"], "title": case.get("title"), "dataClass": case.get("dataClass"),
@@ -313,6 +376,8 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
 
     # ---- 契约校验：网络报告与平衡报告须在交给前端之前通过 --------------------------
     checked = {"50-network.report.json": "network-report.v1", "80-balance.report.json": "balance-report.v1"}
+    if qsts_report is not None:
+        checked["55-network.qsts.json"] = "qsts-report.v1"
     manifest["contracts"] = {f: {"schema": n, "errors": contracts.errors(read_json(out_dir / f), n)} for f, n in checked.items()}
 
     # ---- front（front-mg 参考实现或外部命令）-----------------------------------

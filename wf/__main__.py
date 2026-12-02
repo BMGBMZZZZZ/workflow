@@ -27,7 +27,22 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--repos-dir", type=Path, default=Path(os.environ.get("WF_REPOS_DIR", "repos")))
     f.add_argument("--ref", action="append", default=[], metavar="NAME=REF",
                    help="临时改用别的提交或分支，例如 --ref fsm-mg=main（可重复）")
+    mo = sub.add_parser("modes", help="枚举合法运行方式并核对绑定里的方式表")
+    mo.add_argument("--case", required=True, type=Path)
     a = ap.parse_args(argv)
+    if a.cmd == "modes":
+        from . import binding, modes
+
+        try:
+            b = binding.load(a.case / pipeline.read_json(a.case / "case.json")["binding"])
+        except binding.BindingError as ex:
+            print(f"error: {ex}", file=sys.stderr)
+            return 1
+        rep = modes.enumerate_modes(b)
+        print(modes.table(rep))
+        print(f"\n{rep['combinations']} 个组合，合法 {rep['legal']} 个；声明但不合法 {len(rep['declaredIllegal'])} 个，"
+              f"合法但未声明 {len(rep['legalUndeclared'])} 个")
+        return 3 if rep["declaredIllegal"] else 0
     if a.cmd in ("repos", "fetch"):
         pl = pipeline.read_json(pipeline.ROOT / "pipeline.json")
         if a.cmd == "fetch":

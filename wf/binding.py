@@ -78,6 +78,13 @@ class Bound:
     def pccs(self) -> dict[str, dict]:
         return {p["id"]: p for p in self.binding["elements"]["pcc"]}
 
+    def pcc_switches(self, p: dict) -> list[int]:
+        """并网点对应的 pandapower 开关号；多回进线时任一合位即并网。"""
+        return [self.index("switch", name) for name in (p.get("switches") or [p["switch"]])]
+
+    def pcc_closed(self, p: dict, sw: dict[int, bool]) -> bool:
+        return any(bool(sw.get(i)) for i in self.pcc_switches(p))
+
     def fresh_net(self):
         return copy.deepcopy(self.net)
 
@@ -113,14 +120,27 @@ def validate(b: Bound) -> None:
         if s["kind"] not in ("ess", "pv", "wind", "hydro", "genset"):
             raise BindingError(f"电源 {s['id']} 的 kind 无效：{s['kind']}")
     for g in el["loads"]:
-        b.index("load", g["element"]["name"])
+        els = g.get("elements") or [g["element"]]
+        for e in els:
+            b.index(e.get("table", "load"), e["name"])
+        if g.get("elements") and abs(sum(float(e["share"]) for e in els) - 1.0) > 1e-9:
+            raise BindingError(f"负荷组 {g['id']} 的 share 合计须为 1")
     for s in el["switches"]:
         b.index("switch", s["switch"])
     for p in el["pcc"]:
-        b.index("switch", p["switch"])
+        if not p.get("switch") and not p.get("switches"):
+            raise BindingError(f"并网点 {p['id']} 须给出 switch 或 switches")
+        b.pcc_switches(p)
         b.index("ext_grid", p["extGrid"])
-        if p["id"] not in b.switches:
+        if p.get("switches"):
+            listed = {s["switch"] for s in el["switches"]}
+            if set(p["switches"]) - listed:
+                raise BindingError(f"并网点 {p['id']} 的进线开关也须列入 elements.switches")
+        elif p["id"] not in b.switches:
             raise BindingError(f"并网点 {p['id']} 也须列入 elements.switches（fsm-mg 按开关记录 PCC 位置）")
+    from . import topology
+
+    topology.validate(b)
 
 
 def issue_keys(b: Bound) -> dict[str, Any]:
@@ -150,6 +170,9 @@ def issue_keys(b: Bound) -> dict[str, Any]:
         "loads": [{"id": g["id"], "cosPhi": g.get("cosPhi", 1.0)} for g in bd["elements"]["loads"]],
         "sn_mva": float(net.sn_mva), "f_hz": float(net.f_hz),
     }
+    for extra in ("topology", "aggregates"):   # 只在给出时计入，已有算例的键不变
+        if bd.get(extra):
+            topo[extra] = bd[extra]
     roles = [{"id": s["id"], "kind": s["kind"], "pf": s.get("pf", {}), "gridForming": bool(s.get("gridForming", False))}
              for s in bd["elements"]["sources"]]
     settings = {"referenceVoltagePu": bd.get("referenceVoltagePu", 1.0)}

@@ -4,7 +4,7 @@
 
 **结论**：四个仓库已经按“编排仓库 + 固定提交号 + JSON 契约”串成一条可复算的流水线（pipeline）。演示算例跑通了 24 h 的完整闭环（失网 → 储能桥接 → 柴发带载 → 再并网）：fsm-mg 三遍回放的运行轨迹逐项一致；潮流和短路由 perunit 计算，与 pandapower 对拍，电压差约 1e-15 p.u.，Ik″ 相对差不超过 1.3e-14；电量平衡与 fsm-mg 的能量账本闭合。全流程约 3 s。el-banlance-mg 和 front-mg 目前是空仓库，这两个阶段先由本仓库的参考实现顶上，它们的输入输出契约（JSON Schema）已经定好。
 
-> v0.2 更新：新增目标工作流定义与实施计划 [docs/workflow.md](docs/workflow.md)、双主变分段母线合成网络 [cases/synth-dualbus](cases/synth-dualbus/README.md)、全年时序潮流耗时测试 `tools/bench_qsts.py`；只用 pandapower 求解时不再要求检出 my-project。
+> v0.3 更新：新增全年算例 [cases/synth-dualbus](cases/synth-dualbus/README.md)（双主变分段母线，8760 h）；场景可由 el-banlance-mg 的调度宿主编译；适配层把单岛逻辑映射到多进线、母联和成组电源（`wf/topology.py`）；新增运行方式枚举（`python -m wf modes`）和全年逐段潮流（`wf/qsts.py`）。目标工作流与实施计划见 [docs/workflow.md](docs/workflow.md)。
 
 演示数据全部是合成的（`dataClass: synthetic`），只用于打通流程和暴露失效模式，**不能用于工程结论**。
 
@@ -40,7 +40,7 @@ flowchart LR
 |---|---|---|---|
 | [fsm-mg](https://github.com/BMGBMZZZZZ/fsm-mg) | `ec11035` | 单岛状态机 TR4 V1.8：事件回放、能量账本、断面索引、网络校核回传 | `wf/fsm.py`（调用 `node bin/fsm-mg.cjs`） |
 | [my-project](https://github.com/BMGBMZZZZZ/my-project) | `30f8f0c` | perunit：交流潮流与 IEC 60909-0:2016 三相短路，直接读 pandapower 网络 | `wf/solve.py` |
-| [el-banlance-mg](https://github.com/BMGBMZZZZZ/el-banlance-mg) | `41f8e0d` | 闭环调度宿主（v0.1）：生成 fsm-mg 全年场景；尚未接入本流水线 | 契约 `contracts/balance-report.v1`，参考实现 `wf/balance.py` |
+| [el-banlance-mg](https://github.com/BMGBMZZZZZ/el-banlance-mg) | `41f8e0d` | 闭环调度宿主（v0.1）：把源荷曲线和失网窗口编译成 fsm-mg 全年场景（算例用 `scenario.dispatchCase` 引用） | 契约 `contracts/balance-report.v1`，参考实现 `wf/balance.py` |
 | [front-mg](https://github.com/BMGBMZZZZZ/front-mg) | `4cf74a9` | 前端展示（仓库目前只有 README） | 契约 `contracts/front-bundle.v1`，参考实现 `wf/front.py` |
 
 完整提交号、阶段定义和外部命令模板见 [`pipeline.json`](pipeline.json)。
@@ -89,7 +89,17 @@ python -m wf run --case cases/demo-ems-day --strict-pins
 python -m wf run --case cases/demo-ems-day --engine pandapower --no-cross-check
 ```
 
-5. 实测全年时序潮流耗时（约 10 分钟；加 `--hours 300` 可快速试跑）：
+5. 运行全年算例（约 1.5 min）并查看运行方式枚举：
+
+```bash
+python -m wf run --case cases/synth-dualbus
+```
+
+```bash
+python -m wf modes --case cases/synth-dualbus
+```
+
+6. 实测全年时序潮流耗时（约 10 分钟；加 `--hours 300` 可快速试跑）：
 
 ```bash
 python tools/bench_qsts.py
@@ -107,6 +117,9 @@ python tools/bench_qsts.py
 |---|---|---|
 | `10-scenario.source.json` | prepare | 去掉原有网络描述后的源场景 |
 | `20-fsm.pass1.*.json` | fsm.pass1 | 第一遍回放的输入与结果 |
+| `05-dispatch/` | prepare | 仅当场景由调度宿主编译：fsm-mg 场景、分段表、调度报告 |
+| `32-network.modes.json` | prepare | 仅当绑定有方式表：全部开关组合的合法性判定 |
+| `55-network.qsts.json`、`55-network.qsts.csv` | network.qsts | 仅当算例启用：全年逐段潮流的越限时数、网损、分方式支路最大电流（`qsts-report.v1`）与逐段表 |
 | `30-scenario.bound.json`、`31-network.bind-log.json` | network.bind | 注入网络描述后的场景；注入记录、告警、带电母线自洽检查 |
 | `40-fsm.pass2.*.json` | fsm.pass2 | 带 `modeIndex` 的回放结果 |
 | `50-network.report.json` | network.solve | 代表点潮流、各断面短路（max/min）、设备开断校核、保护灵敏度、对拍、工程发现（`network-report.v1`） |
@@ -145,8 +158,9 @@ python tools/bench_qsts.py
 
 - **只算三相对称工况**：潮流是平衡三相；短路只算三相（两相按 Ik2 ≈ √3/2·Ik3 近似）。单相接地、不对称故障、零序网络和接地方式的影响都没有算。
 - **变流器短路**：IEC 60909-0:2016 只把全功率变流器当作电流源（k·I_r）；构网型（grid-forming）PCS 的故障电流取决于控制和限流策略，标准方法覆盖不到。孤网保护结论必须用厂家数据复核。
-- **代表点潮流，不是时序潮流**：每个断面只算 `representativePoints` 选出的几个时刻（最大/最小负荷、最大购电、最大可再生出力等）。8760 h 级算例的代表点选择和覆盖率还没有验证。
-- **单岛**：fsm-mg 是单岛状态机，绑定文件只描述一个岛。多岛、岛间联络不在范围内。
+- **回传给 fsm-mg 的仍是代表点潮流**：每个断面只回传 `representativePoints` 选出的几个时刻。算例启用 `qsts` 后另算全年逐段潮流，但结果目前只出报告，不回写调度。
+- **全年逐段潮流不含 N-1**：支路最大电流是逐时均值对应的稳态值，不含转供、小时内峰值和电动机自启动，不能直接用于整定。
+- **单岛**：fsm-mg 是单岛状态机，绑定文件只描述一个岛。多回进线和母联由适配层按方式表映射，但两段母线分别孤网（多岛）不在范围内。
 - **限值来源**：电压限值按 GB/T 12325-2008（20 kV 及以下三相 ±7%）。该标准约束的是供电点，用到岛内各母线是偏保守的简化。地区未定，其他标准体系的取值见 [docs/design.md](docs/design.md)。
 - **el-banlance-mg / front-mg 未实现**：当前平衡阶段只做事后核算（accounting），不做调度优化。
 
@@ -176,7 +190,7 @@ cases/demo-ems-day/      演示算例：合成 10 kV 网络、绑定文件、算
 tests/                   手算验算、适配层单元测试、端到端与外部挂钩测试
 docs/design.md           设计说明：问题定义、方案比较、难点、验证、待确认问题
 docs/workflow.md         目标工作流（七步）、实测数据与实施计划
-cases/synth-dualbus/     双主变分段母线合成网络（规模与耗时测试）
+cases/synth-dualbus/     全年算例：双主变分段母线合成网络、调度输入、绑定
 tools/bench_qsts.py      全年时序潮流耗时测试
 .github/workflows/       CI：检出四仓库 → 构建 perunit → 测试 → 演示算例 → 上传产物
 ```

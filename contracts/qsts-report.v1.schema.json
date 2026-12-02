@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "qsts-report.v1",
+  "title": "全年逐段交流潮流汇总",
+  "type": "object",
+  "required": [
+    "schema",
+    "engine",
+    "coverage",
+    "hoursByTopologyMode",
+    "lossMWh",
+    "voltage",
+    "violations",
+    "violationHours",
+    "maxLoadingPct",
+    "maxBranchCurrentKA",
+    "notConverged"
+  ],
+  "properties": {
+    "schema": {
+      "const": "qsts-report.v1"
+    },
+    "engine": {
+      "type": "string"
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "intervals",
+        "solved",
+        "notConverged",
+        "deadSkipped",
+        "hours"
+      ]
+    },
+    "hoursByTopologyMode": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "lossMWh": {
+      "type": "number"
+    },
+    "maxSlackGapMW": {
+      "type": "number"
+    },
+    "voltage": {
+      "type": "object",
+      "required": [
+        "min",
+        "max"
+      ]
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "element",
+          "quantity",
+          "topologyMode",
+          "limit",
+          "hours",
+          "worst"
+        ]
+      }
+    },
+    "violationHours": {
+      "type": "number"
+    },
+    "maxLoadingPct": {
+      "type": "object"
+    },
+    "maxBranchCurrentKA": {
+      "type": "object",
+      "description": "运行方式 → 支路 → {kA, timeMin}；线路取两端较大值，变压器分高、低压侧"
+    },
+    "notConverged": {
+      "type": "array"
+    }
+  }
+}

@@ -144,38 +144,70 @@ def _tan(cos_phi: float) -> float:
 
 
 def build_pf_variant(b: Bound, point: dict, blackstart_ref: str | None = None):
+    """Network for one operating state with one set of injections: returns (net, meta)."""
+    net, meta = build_pf_state(b, point["actual"], point["mode"], blackstart_ref)
+    apply_injections(b, net, meta, point["injections"])
+    return net, meta
+
+
+def build_pf_state(b: Bound, actual: dict, mode: str, blackstart_ref: str | None = None):
+    """结构部分：开关位置、在线电源、平衡节点。功率由 apply_injections 另行写入，
+    同一运行状态的多个时刻可以复用这张网络（全年逐段潮流靠这一点省掉重复建网）。
+
+    孤网中非参考的构网型电源（``gridForming``）：绑定设 ``islandGridFormingAsPV`` 时按 PV 节点
+    （定有功、定电压）处理，无功由各构网源分担；否则按 PQ 注入，无功缺额全部落在参考源上。
+    """
     import pandapower as pp
 
     net = b.fresh_net()
-    actual, mode, inj = point["actual"], point["mode"], point["injections"]
-    for idx, closed in switch_states(b, actual).items():
-        net.switch.at[idx, "closed"] = closed
     sw = switch_states(b, actual)
+    for idx, closed in sw.items():
+        net.switch.at[idx, "closed"] = closed
     online, outaged = _actual_online(actual), _outaged(actual)
     for sid, s in b.sources.items():
         tab = s["element"]["table"]
         net[tab].at[b.index(tab, s["element"]["name"]), "in_service"] = False
     for pid, p in b.pccs.items():
-        net.ext_grid.at[b.index("ext_grid", p["extGrid"]), "in_service"] = bool(sw[b.index("switch", p["switch"])])
-    meta: dict[str, Any] = {"slack": None, "expectedSlackMW": None, "pq": {}}
+        net.ext_grid.at[b.index("ext_grid", p["extGrid"]), "in_service"] = b.pcc_closed(p, sw)
+    meta: dict[str, Any] = {"slack": None, "expectedSlackMW": None, "pq": {}, "online": online, "mode": mode,
+                            "_el": {}}
+    vref = float(b.binding.get("referenceVoltagePu", 1.0))
     if mode == "G":
         meta["slack"] = "grid"
-        meta["expectedSlackMW"] = inj["gridMW"]
     else:
         ref = (actual.get("reference") or {}).get("id") or blackstart_ref
         if ref not in b.sources:
             raise ValueError(f"孤网参考源 {ref!r} 未在绑定中定义")
-        bus = b.bus_index(b.sources[ref]["bus"])
-        pp.create_ext_grid(net, bus, vm_pu=float(b.binding.get("referenceVoltagePu", 1.0)), name=f"REF:{ref}")
+        pp.create_ext_grid(net, b.bus_index(b.sources[ref]["bus"]), vm_pu=vref, name=f"REF:{ref}")
         meta["slack"] = ref
-        meta["expectedSlackMW"] = _source_power(b, ref, inj, online)
+    as_pv = mode != "G" and bool(b.binding.get("islandGridFormingAsPV"))
     for sid, s in b.sources.items():
         if sid == meta["slack"] or not online.get(sid) or sid in outaged:
             continue
+        bus = b.bus_index(s["bus"])
+        if as_pv and s.get("gridForming"):
+            meta["_el"][sid] = ("gen", pp.create_gen(net, bus, p_mw=0.0, vm_pu=vref, name=f"PV:{sid}"))
+        else:
+            meta["_el"][sid] = ("sgen", pp.create_sgen(net, bus, p_mw=0.0, q_mvar=0.0, name=f"PQ:{sid}"))
+    return net, meta
+
+
+def apply_injections(b: Bound, net, meta: dict, inj: dict) -> None:
+    online = meta["online"]
+    if meta["slack"] == "grid":
+        meta["expectedSlackMW"] = inj["gridMW"]
+    else:
+        meta["expectedSlackMW"] = _source_power(b, meta["slack"], inj, online)
+    meta["pq"] = {}
+    for sid, (tab, idx) in meta["_el"].items():
         p = _source_power(b, sid, inj, online)
-        q = p * _tan(s.get("pf", {}).get("cosPhi", 1.0))
-        pp.create_sgen(net, b.bus_index(s["bus"]), p_mw=p, q_mvar=q, name=f"PQ:{sid}")
-        meta["pq"][sid] = {"pMW": p, "qMVar": q}
+        net[tab].at[idx, "p_mw"] = p
+        if tab == "sgen":
+            q = p * _tan(b.sources[sid].get("pf", {}).get("cosPhi", 1.0))
+            net.sgen.at[idx, "q_mvar"] = q
+            meta["pq"][sid] = {"pMW": p, "qMVar": q}
+        else:
+            meta["pq"][sid] = {"pMW": p, "qMVar": None, "gen": idx}
     for gid, g in b.loads.items():
         served = inj["loads"].get(gid, 0.0)
         tan = _tan(g.get("cosPhi", 1.0))
@@ -185,7 +217,6 @@ def build_pf_variant(b: Bound, point: dict, blackstart_ref: str | None = None):
             net.load.at[idx, "in_service"] = served > 0
             if "scaling" in net.load.columns:
                 net.load.at[idx, "scaling"] = 1.0
-    return net, meta
 
 
 def build_sc_variant(b: Bound, actual: dict):
@@ -198,7 +229,7 @@ def build_sc_variant(b: Bound, actual: dict):
         tab = s["element"]["table"]
         net[tab].at[b.index(tab, s["element"]["name"]), "in_service"] = bool(online.get(sid)) and sid not in outaged
     for pid, p in b.pccs.items():
-        net.ext_grid.at[b.index("ext_grid", p["extGrid"]), "in_service"] = bool(sw[b.index("switch", p["switch"])])
+        net.ext_grid.at[b.index("ext_grid", p["extGrid"]), "in_service"] = b.pcc_closed(p, sw)
     return net
 
 
@@ -247,7 +278,8 @@ def pf_checks(b: Bound, net, energized: list[str], meta: dict) -> dict:
     for sid, pq in meta["pq"].items():
         s = b.sources[sid]
         sn = float(b.net[s["element"]["table"]].at[b.index(s["element"]["table"], s["element"]["name"]), "sn_mva"])
-        src_loading[sid] = 100.0 * math.hypot(pq["pMW"], pq["qMVar"]) / sn
+        q = pq["qMVar"] if pq["qMVar"] is not None else float(net.res_gen.at[pq["gen"], "q_mvar"])  # PV 节点取潮流解
+        src_loading[sid] = 100.0 * math.hypot(pq["pMW"], q) / sn
     if "source" in load_lim:
         for sid, x in src_loading.items():
             if x > load_lim["source"]:

@@ -3,17 +3,132 @@
   "$id": "case.v1",
   "title": "算例定义",
   "type": "object",
-  "required": ["schema", "id", "scenario", "binding"],
+  "required": [
+    "schema",
+    "id",
+    "scenario",
+    "binding"
+  ],
   "properties": {
-    "schema": {"const": "case.v1"},
-    "id": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$"},
-    "title": {"type": "string"},
-    "dataClass": {"enum": ["synthetic", "design", "as-built", "field"]},
-    "scenario": {"type": "object", "required": ["path"], "description": "fsm-mg V1.8 场景。带 repo 时从该仓库（按 pipeline.json 固定的提交）读取，否则相对算例目录",
-      "properties": {"repo": {"enum": ["fsm-mg", "el-banlance-mg"]}, "path": {"type": "string"}}},
-    "binding": {"type": "string"},
-    "solver": {"type": "object", "properties": {"engine": {"enum": ["perunit", "pandapower"]}, "crossCheck": {"enum": ["perunit", "pandapower", null]}}},
-    "feedback": {"type": "boolean"},
-    "balance": {"type": "object", "properties": {"resolutionMin": {"type": "integer", "minimum": 1}}}
+    "schema": {
+      "const": "case.v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "dataClass": {
+      "enum": [
+        "synthetic",
+        "design",
+        "as-built",
+        "field"
+      ]
+    },
+    "scenario": {
+      "type": "object",
+      "description": "fsm-mg V1.8 场景的来源，二选一：path（带 repo 时从该仓库按 pipeline.json 固定的提交读取，否则相对算例目录）；或 dispatchCase（el-banlance-mg 的 dispatch-case.v1 文件，相对算例目录，由调度宿主编译出场景）",
+      "oneOf": [
+        {
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "required": [
+            "dispatchCase"
+          ]
+        }
+      ],
+      "properties": {
+        "repo": {
+          "enum": [
+            "fsm-mg",
+            "el-banlance-mg"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "dispatchCase": {
+          "type": "string"
+        }
+      }
+    },
+    "binding": {
+      "type": "string"
+    },
+    "solver": {
+      "type": "object",
+      "properties": {
+        "engine": {
+          "enum": [
+            "perunit",
+            "pandapower"
+          ]
+        },
+        "crossCheck": {
+          "enum": [
+            "perunit",
+            "pandapower",
+            null
+          ]
+        }
+      }
+    },
+    "feedback": {
+      "type": "boolean"
+    },
+    "balance": {
+      "type": "object",
+      "properties": {
+        "resolutionMin": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "topologyWindows": {
+      "type": "array",
+      "description": "并网期间临时改用其他运行方式的时段（如主变检修）；方式名取自绑定的 topology.modes；起止时刻须落在场景帧上",
+      "items": {
+        "type": "object",
+        "required": [
+          "startMin",
+          "endMin",
+          "mode"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "startMin": {
+            "type": "number"
+          },
+          "endMin": {
+            "type": "number"
+          },
+          "mode": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "qsts": {
+      "type": "object",
+      "description": "全年逐段交流潮流",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "maxIntervals": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
   }
 }

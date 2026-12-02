@@ -1,0 +1,35 @@
+{
+ "schema": "case.v1",
+ "id": "synth-dualbus",
+ "title": "合成算例：双主变分段母线，全年 8760 h（调度宿主编译场景 → 拓扑映射 → 全年逐段潮流）",
+ "dataClass": "synthetic",
+ "scenario": {
+  "dispatchCase": "dispatch-case.json"
+ },
+ "binding": "binding.json",
+ "solver": {
+  "engine": "perunit",
+  "crossCheck": "pandapower"
+ },
+ "feedback": true,
+ "balance": {
+  "resolutionMin": 60
+ },
+ "topologyWindows": [
+  {
+   "id": "T1-MAINT",
+   "startMin": 120000,
+   "endMin": 124320,
+   "mode": "T1-out"
+  },
+  {
+   "id": "T2-MAINT",
+   "startMin": 300000,
+   "endMin": 301440,
+   "mode": "T2-out"
+  }
+ ],
+ "qsts": {
+  "enabled": true
+ }
+}
