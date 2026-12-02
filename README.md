@@ -38,9 +38,9 @@ flowchart LR
 
 | 仓库 | 固定提交 | 在流水线中的作用 | 本仓库里的接口 |
 |---|---|---|---|
-| [fsm-mg](https://github.com/BMGBMZZZZZ/fsm-mg) | `b923bf6` | 单岛状态机 TR4 V1.8：事件回放、能量账本、断面索引、网络校核回传 | `wf/fsm.py`（调用 `node bin/fsm-mg.cjs`） |
+| [fsm-mg](https://github.com/BMGBMZZZZZ/fsm-mg) | `ec11035` | 单岛状态机 TR4 V1.8：事件回放、能量账本、断面索引、网络校核回传 | `wf/fsm.py`（调用 `node bin/fsm-mg.cjs`） |
 | [my-project](https://github.com/BMGBMZZZZZ/my-project) | `30f8f0c` | perunit：交流潮流与 IEC 60909-0:2016 三相短路，直接读 pandapower 网络 | `wf/solve.py` |
-| [el-banlance-mg](https://github.com/BMGBMZZZZZ/el-banlance-mg) | `ff292f5` | 闭环调度宿主（v0.1）：生成 fsm-mg 全年场景；尚未接入本流水线 | 契约 `contracts/balance-report.v1`，参考实现 `wf/balance.py` |
+| [el-banlance-mg](https://github.com/BMGBMZZZZZ/el-banlance-mg) | `41f8e0d` | 闭环调度宿主（v0.1）：生成 fsm-mg 全年场景；尚未接入本流水线 | 契约 `contracts/balance-report.v1`，参考实现 `wf/balance.py` |
 | [front-mg](https://github.com/BMGBMZZZZZ/front-mg) | `4cf74a9` | 前端展示（仓库目前只有 README） | 契约 `contracts/front-bundle.v1`，参考实现 `wf/front.py` |
 
 完整提交号、阶段定义和外部命令模板见 [`pipeline.json`](pipeline.json)。
