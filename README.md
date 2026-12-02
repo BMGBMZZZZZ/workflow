@@ -91,7 +91,7 @@ python -m wf run --case cases/demo-ems-day --engine pandapower --no-cross-check
 
 其他命令：`python -m wf repos` 查看各仓库实际检出的提交与固定值是否一致；`python -m wf fetch --ref fsm-mg=main` 临时改用别的分支联调（此时不要加 `--strict-pins`）。
 
-退出码：`0` 正常；`1` 输入、契约或仓库检出有错；`3` 不变量不成立（例如回传后运行轨迹变了）。工程发现（灵敏度不足、IEC 60909 不适用等）**不会**让命令失败，它们写在报告和页面里。
+退出码：`0` 正常；`1` 输入文件（`case.json`、`binding.json`）不合契约、必需仓库缺失、提交号不符（`--strict-pins`）或外部阶段失败；`3` 不变量不成立（回传后运行轨迹变了、平衡与账本不闭合、阶段产物不合契约）。工程发现（灵敏度不足、IEC 60909 不适用等）**不会**让命令失败，它们写在报告和页面里。
 
 ## 产物
 

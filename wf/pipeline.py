@@ -163,6 +163,7 @@ def _findings(report: dict, mi_missing: list, stale: list, fb_log: dict) -> list
         add("warning", "ENERGIZED_BUSES_STALE", f"{len(stale)} 条记录的带电母线与其自身开关状态不符（帧间派生变化）", samples=stale[:5])
     if fb_log.get("skipped"):
         add("info", "FEEDBACK_SKIPPED", f"{len(fb_log['skipped'])} 个潮流代表点未回传 fsm-mg", samples=fb_log["skipped"][:5])
+    f.sort(key=lambda x: {"error": 0, "warning": 1, "info": 2}[x["severity"]])  # 稳定排序：同级保持生成顺序
     return f
 
 
