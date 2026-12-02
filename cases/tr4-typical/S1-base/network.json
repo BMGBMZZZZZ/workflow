@@ -207,7 +207,7 @@
     "switch": {
       "_module": "pandas.core.frame",
       "_class": "DataFrame",
-      "_object": "{\"columns\":[\"bus\",\"element\",\"et\",\"type\",\"closed\",\"name\",\"z_ohm\",\"in_ka\"],\"index\":[0,1,2,3,4,5,6],\"data\":[[0,4,\"b\",null,true,\"BC35\",0.0,null],[1,5,\"b\",null,false,\"BC10\",0.0,null],[0,0,\"l\",\"CB\",true,\"TL1\",0.0,null],[4,1,\"l\",\"CB\",true,\"TL2\",0.0,null],[1,0,\"t\",\"CB\",true,\"T1\",0.0,null],[5,1,\"t\",\"CB\",true,\"T2\",0.0,null],[18,0,\"b\",\"CB\",true,\"PCC\",0.0,null]]}",
+      "_object": "{\"columns\":[\"bus\",\"element\",\"et\",\"type\",\"closed\",\"name\",\"z_ohm\",\"in_ka\"],\"index\":[0,1,2,3,4,5,6],\"data\":[[0,4,\"b\",null,true,\"BC35\",0.0,1.25],[1,5,\"b\",null,false,\"BC10\",0.0,1.25],[0,0,\"l\",\"CB\",true,\"TL1\",0.0,null],[4,1,\"l\",\"CB\",true,\"TL2\",0.0,null],[1,0,\"t\",\"CB\",true,\"T1\",0.0,null],[5,1,\"t\",\"CB\",true,\"T2\",0.0,null],[18,0,\"b\",\"CB\",true,\"PCC\",0.0,1.25]]}",
       "orient": "split",
       "dtype": {
         "bus": "int64",

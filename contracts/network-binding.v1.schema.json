@@ -122,6 +122,11 @@
               "switch": {
                 "type": "string",
                 "description": "pandapower switch.name"
+              },
+              "ratedKA": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "开关额定电流（kA），用于母联/进线开关的负载率校核；网络 switch.in_ka 有值时以网络为准"
               }
             }
           }
@@ -348,6 +353,10 @@
             },
             "source": {
               "type": "number"
+            },
+            "switch": {
+              "type": "number",
+              "description": "有额定电流的母线开关（母联、分段、进线开关）的负载率上限，缺省 100"
             }
           }
         },
@@ -395,6 +404,10 @@
                 },
                 "source": {
                   "type": "number"
+                },
+                "switch": {
+                  "type": "number",
+                  "description": "有额定电流的母线开关（母联、分段、进线开关）的负载率上限，缺省 100"
                 }
               }
             }
@@ -545,13 +558,71 @@
         },
         "transfers": {
           "type": "object",
-          "description": "进线失去后的转供（备自投）：方式名 → 失去的进线开关 → 转入的方式",
+          "description": "声明式转供（备自投、母联转供）：方式名 → 事故号（infeed:/line:/trafo:/tie:/source:，旧写法用进线开关号）→ 转入的方式名，或在事故后开关位置上执行的动作 {close, open}。声明优先于 autoTransfer",
           "additionalProperties": {
             "type": "object",
             "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "close": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "open": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "autoTransfer": {
+          "type": "object",
+          "required": [
+            "close"
+          ],
+          "additionalProperties": false,
+          "description": "自动转供（模拟分段/进线备自投）：事故后有带负荷或电源的母线失电时，按 close 的顺序逐个试合一台断开的开关，取第一台能恢复全部失电负荷母线（其次电源母线）且不合环的开关",
+          "properties": {
+            "close": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              },
+              "description": "备自投或运行人员可合的开关（母联、分段、备用进线），按优先顺序"
+            },
+            "isolateIdle": {
+              "type": "boolean",
+              "default": true,
+              "description": "转供后断开因转供而空充的串联元件"
+            },
+            "reconnectSources": {
+              "type": "boolean",
+              "default": true,
+              "description": "恢复供电母线上的电源重新并网并按事故前设定出力；false 时按跳闸处理"
+            },
+            "description": {
               "type": "string"
             }
           }
+        },
+        "allowLoop": {
+          "type": "boolean",
+          "default": false,
+          "description": "允许电磁环网（并网、孤网都不判 LOOP；自动转供也允许合环）"
         }
       }
     },
@@ -569,6 +640,13 @@
             "type": "string"
           },
           "description": "孤网失去电源后联切的负荷组"
+        },
+        "shedOnTransfer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "转供（备自投、母联转供）动作时联切的负荷组（备自投联切）"
         }
       }
     }

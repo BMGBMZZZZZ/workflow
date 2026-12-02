@@ -153,6 +153,47 @@ def validate(b: Bound) -> None:
             if name not in topo["modes"]:
                 raise BindingError(f"topology.byFsmMode.{m} 引用了未定义的方式 {name!r}")
         for name, row in (topo.get("transfers") or {}).items():
-            for sw_id, target in row.items():
-                if name not in topo["modes"] or target not in topo["modes"] or sw_id not in ids:
-                    raise BindingError(f"topology.transfers.{name}.{sw_id} 引用了未定义的方式或开关")
+            if name not in topo["modes"]:
+                raise BindingError(f"topology.transfers.{name} 引用了未定义的方式")
+            for key, target in row.items():
+                where = f"topology.transfers.{name}.{key}"
+                _check_contingency_key(b, key, ids, where)
+                if isinstance(target, str):
+                    if target not in topo["modes"]:
+                        raise BindingError(f"{where} 转入的方式 {target!r} 未定义")
+                elif isinstance(target, dict):
+                    bad = set(target.get("close", [])) | set(target.get("open", []))
+                    if set(target) - {"close", "open"} or bad - ids:
+                        raise BindingError(f"{where} 的动作只能有 close、open 两项，且须是 elements.switches 里的开关：{sorted(bad - ids)}")
+                else:
+                    raise BindingError(f"{where} 须为方式名或 {{close, open}} 动作")
+        auto = topo.get("autoTransfer")
+        if auto is not None:
+            cand = auto.get("close") or []
+            if not cand or set(cand) - ids or len(set(cand)) != len(cand):
+                raise BindingError(f"topology.autoTransfer.close 须是 elements.switches 里不重复的开关：{sorted(set(cand) - ids)}")
+            if set(auto) - {"close", "isolateIdle", "reconnectSources", "description"}:
+                raise BindingError(f"topology.autoTransfer 有未知字段：{sorted(set(auto) - {'close', 'isolateIdle', 'reconnectSources', 'description'})}")
+
+
+def _check_contingency_key(b: Bound, key: str, ids: set[str], where: str) -> None:
+    """转供表的键：事故号（infeed:/line:/trafo:/tie:/source:）或进线开关号（旧写法）。"""
+    if ":" not in key:
+        if key not in ids:
+            raise BindingError(f"{where}：开关 {key!r} 不在 elements.switches 中")
+        return
+    kind, ident = key.split(":", 1)
+    if kind in ("line", "trafo"):
+        b.index(kind, ident)
+    elif kind == "tie":
+        if ident not in ids:
+            raise BindingError(f"{where}：母联 {ident!r} 不在 elements.switches 中")
+    elif kind == "infeed":
+        names = {n for p in b.binding["elements"]["pcc"] for n in (p.get("switches") or [p.get("switch")]) if n}
+        if ident not in names:
+            raise BindingError(f"{where}：{ident!r} 不是并网点进线开关")
+    elif kind == "source":
+        if ident not in {s["id"] for s in b.binding["elements"]["sources"]}:
+            raise BindingError(f"{where}：电源 {ident!r} 未定义")
+    else:
+        raise BindingError(f"{where}：事故类别 {kind!r} 无效（infeed、line、trafo、tie、source）")

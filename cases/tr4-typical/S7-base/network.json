@@ -207,7 +207,7 @@
     "switch": {
       "_module": "pandas.core.frame",
       "_class": "DataFrame",
-      "_object": "{\"columns\":[\"bus\",\"element\",\"et\",\"type\",\"closed\",\"name\",\"z_ohm\",\"in_ka\"],\"index\":[0,1],\"data\":[[0,3,\"b\",null,true,\"BC10\",0.0,null],[10,0,\"b\",\"CB\",true,\"PCC\",0.0,null]]}",
+      "_object": "{\"columns\":[\"bus\",\"element\",\"et\",\"type\",\"closed\",\"name\",\"z_ohm\",\"in_ka\"],\"index\":[0,1],\"data\":[[0,3,\"b\",null,true,\"BC10\",0.0,1.25],[10,0,\"b\",\"CB\",true,\"PCC\",0.0,1.25]]}",
       "orient": "split",
       "dtype": {
         "bus": "int64",

@@ -148,6 +148,12 @@ def validate(b: Bound) -> None:
             ends = ("from_bus", "to_bus") if tab == "line" else ("hv_bus", "lv_bus")
             if fb not in {int(b.net[tab].at[i, c]) for c in ends}:
                 raise BindingError(f"保护 {pr['id']} 的校核点 {pr['faultBus']} 不是 {pr['branch']} 的端点")
+    for key, groups in (b.binding.get("contingencyResponse") or {}).items():
+        if isinstance(groups, list) and set(groups) - set(b.loads):   # 拼错的组名会被静默忽略，在这里拦下
+            raise BindingError(f"contingencyResponse.{key} 引用了未定义的负荷组：{sorted(set(groups) - set(b.loads))}")
+    for s in el["switches"]:
+        if s.get("ratedKA") is not None and float(s["ratedKA"]) <= 0:
+            raise BindingError(f"开关 {s['id']} 的 ratedKA 须为正数")
     from . import topology
 
     topology.validate(b)

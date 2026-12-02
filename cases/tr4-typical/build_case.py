@@ -47,6 +47,7 @@ from pathlib import Path
 SOURCE_REPO = "BMGBMZZZZZ/cases"
 SOURCE_BRANCH = "claude/serene-franklin-cyl51a"
 SOURCE_PATH = "projects/tr4-typical"
+TIE_RATED_KA = 1.25   # tr4 mgflow/qsts.py：母联、进线间隔额定电流 1250 A
 
 
 def sha256(p: Path) -> str:
@@ -123,6 +124,9 @@ def build_network(M, m, cfg: dict, g01: dict, cap_steps: dict):
     pp.create_ext_grid(net, gb, vm_pu=cfg["station"]["vref_grid_pu"], name="GRID",
                        s_sc_max_mva=g["sk_max_mva"], s_sc_min_mva=g["sk_min_mva"], rx_max=g["rx"], rx_min=g["rx"])
     pp.create_switch(net, gb, s1, et="b", closed=True, type="CB", name="PCC")
+    # 母联与进线间隔的额定电流：tr4 在 mgflow/qsts.py 里对母联、进线（IN1）统一按 1250 A 校核
+    for name in [t[0] for t in m.ties] + ["PCC"]:
+        net.switch.loc[net.switch.name == name, "in_ka"] = TIE_RATED_KA
     # 变流器：全功率变流器按电流源；k 取限流倍数区间上限（tr4 θ_max）
     k_pv = M.interval(cfg["pv_inverter"]["k_limit"])[1]
     k_ess = M.interval(cfg["pcs"]["k_limit"])[1]
@@ -232,7 +236,14 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict]) -> dict
             "ESS": {"members": [s["id"] for s in ess], "shares": [1.0 / len(ess)] * len(ess), "reference": bs[0]},
             "PV": {"members": [s["id"] for s in pv], "shares": [1.0 / len(pv)] * len(pv)},
         },
-        "topology": {"modes": topo_modes, "byFsmMode": by_fsm},
+        "topology": {
+            "modes": topo_modes, "byFsmMode": by_fsm,
+            # tr4 mgflow/modes.py n1_table：元件退出后允许合一台母联或线路开关（kind 为 tie、line，按开关表顺序），
+            # 随主元件退出的串联空充元件一并断开
+            "autoTransfer": {"close": [x["id"] for x in m.switches if x["kind"] in ("tie", "line")],
+                             "isolateIdle": True, "reconnectSources": True,
+                             "description": "按 tr4 n1_table 的后继方式规则：合一台母联或线路开关，空充元件随之退出"},
+        },
         "modeProfiles": {k: {"protectionProfile": f"PROT-{'GRID' if k == 'G' else 'ISLAND'}",
                              "groundingPoints": modes[v]["grounds"]} for k, v in by_fsm.items()},
         "referenceVoltagePu": cfg["station"]["vref_grid_pu"],
@@ -241,7 +252,7 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict]) -> dict
             "voltagePu": [{"vnKvMin": 0.1, "vnKvMax": kv_hi * 1.2, "min": lim["v_min_pu"], "max": lim["v_max_pu"],
                            "basis": f"tr4 schemes/base.json limits：{lim['basis']}"}],
             "loadingPct": {"line": lim["loading_max_pct"], "trafo": lim["loading_max_pct"],
-                           "source": lim["loading_max_pct"]},
+                           "source": lim["loading_max_pct"], "switch": lim["loading_max_pct"]},
         },
         "representativePoints": ["maxLoad", "minLoad", "maxImport", "maxExport", "maxRenewable", "maxStorageCharge"],
         "shortCircuit": {

@@ -49,6 +49,7 @@
             "enum": [
               "infeed",
               "branch",
+              "tie",
               "source"
             ]
           }
@@ -90,7 +91,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "转供后开关位置恰好等于 topology.modes 里某个方式时为该方式名；声明式转供给方式名时即为该名"
           },
           "lostLoadMaxMW": {
             "type": "number"
@@ -115,6 +117,74 @@
               "number",
               "null"
             ]
+          },
+          "transferAction": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "by",
+              "close",
+              "open"
+            ],
+            "properties": {
+              "by": {
+                "enum": [
+                  "declared",
+                  "auto"
+                ]
+              },
+              "close": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "open": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "转供时另行断开的开关（空充的串联元件、声明的断开动作），不含故障元件自身的开关"
+              }
+            },
+            "description": "转供（备自投、母联转供）动作；null 为未转供"
+          },
+          "transferSwitches": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "转供后的全部开关位置"
+          },
+          "transferActionVaries": {
+            "type": "boolean",
+            "description": "同一方式下不同在线电源组合的转供动作不同（只报第一种）"
+          },
+          "interruptedLoadMaxMW": {
+            "type": "number",
+            "description": "转供恢复供电的母线上的负荷：转供动作期间（备自投死区）短时失电，双路供电且另一路带电的负荷不计"
+          },
+          "worstLoadingAtMin": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "branchMaxKA": {
+            "type": "object",
+            "description": "有转供的事故：转供后各支路（含母线开关 switch:<id>）的最大电流",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "kA",
+                "timeMin"
+              ]
+            }
           }
         }
       }

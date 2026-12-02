@@ -233,6 +233,77 @@ def build_sc_variant(b: Bound, actual: dict):
     return net
 
 
+# ---------------------------------------------------------------- switch currents
+# 母线-母线开关（母联、分段、并网点进线开关）在潮流里是零阻抗短接，求解器不给出其电流。
+# 这里按基尔霍夫电流定律求：开关一侧“母线组”（经其余闭合母线开关相连的母线）上全部元件的功率之和，
+# 就是经该开关流入这一侧的功率。线路、变压器取所接端的端口功率，负荷、并联电容按消耗计，电源按发出计。
+_CONSUME = (("line", "from_bus", "p_from_mw", "q_from_mvar"), ("line", "to_bus", "p_to_mw", "q_to_mvar"),
+            ("trafo", "hv_bus", "p_hv_mw", "q_hv_mvar"), ("trafo", "lv_bus", "p_lv_mw", "q_lv_mvar"),
+            ("trafo3w", "hv_bus", "p_hv_mw", "q_hv_mvar"), ("trafo3w", "mv_bus", "p_mv_mw", "q_mv_mvar"),
+            ("trafo3w", "lv_bus", "p_lv_mw", "q_lv_mvar"), ("impedance", "from_bus", "p_from_mw", "q_from_mvar"),
+            ("impedance", "to_bus", "p_to_mw", "q_to_mvar"), ("load", "bus", "p_mw", "q_mvar"),
+            ("shunt", "bus", "p_mw", "q_mvar"), ("storage", "bus", "p_mw", "q_mvar"), ("ward", "bus", "p_mw", "q_mvar"))
+_SUPPLY = (("sgen", "bus", "p_mw", "q_mvar"), ("gen", "bus", "p_mw", "q_mvar"), ("ext_grid", "bus", "p_mw", "q_mvar"))
+
+
+def switch_rating_ka(b: Bound, sid: str) -> float | None:
+    """开关额定电流（kA）：网络 ``switch.in_ka`` 优先，其次绑定 ``elements.switches[].ratedKA``。"""
+    spec = b.switches[sid]
+    i = b.index("switch", spec["switch"])
+    v = finite(b.net.switch.at[i, "in_ka"]) if "in_ka" in b.net.switch.columns else None
+    return v if v else spec.get("ratedKA")
+
+
+def switch_flow_index(b: Bound, net) -> list[dict]:
+    """绑定里列出的、当前闭合的母线-母线开关的电流计算索引。网络结构不变时可复用。"""
+    import networkx as nx
+
+    sw = net.switch
+    bb = sw[(sw["et"] == "b") & sw["closed"].astype(bool)]
+    out = []
+    for sid, spec in b.switches.items():
+        i = b.index("switch", spec["switch"])
+        if sw.at[i, "et"] != "b" or not bool(sw.at[i, "closed"]):
+            continue
+        a, c = int(sw.at[i, "bus"]), int(sw.at[i, "element"])
+        g = nx.Graph()
+        g.add_nodes_from((a, c))
+        g.add_edges_from((int(r["bus"]), int(r["element"])) for j, r in bb.iterrows() if j != i)
+        side_a, side_c = nx.node_connected_component(g, a), nx.node_connected_component(g, c)
+        if c in side_a:       # 母线开关自身成环：一侧求和不再等于该开关的电流
+            continue
+        grp = min(side_a, side_c, key=len)
+        terms = []
+        for sign, rows in ((1.0, _CONSUME), (-1.0, _SUPPLY)):
+            for tab, col, pc, qc in rows:
+                df = net[tab] if tab in net else None
+                if df is None or not len(df):
+                    continue
+                # 不按 in_service 筛：负荷逐段投退，退出元件的结果为 0 或空，求和时按 0 计
+                idx = [int(k) for k in df.index[df[col].isin(grp)]]
+                if idx:
+                    terms.append((tab, idx, pc, qc, sign))
+        bus = next(iter(grp))
+        out.append({"id": sid, "bus": bus, "vnKv": float(net.bus.at[bus, "vn_kv"]), "terms": terms,
+                    "ratedKA": switch_rating_ka(b, sid)})
+    return out
+
+
+def switch_currents(net, index: list[dict]) -> dict[str, float]:
+    """各闭合母线开关的电流（kA），键为 ``switch:<id>``。"""
+    out = {}
+    for t in index:
+        p = q = 0.0
+        for tab, idx, pc, qc, sign in t["terms"]:
+            res = net[f"res_{tab}"]
+            p += sign * float(res.loc[idx, pc].fillna(0.0).sum())
+            q += sign * float(res.loc[idx, qc].fillna(0.0).sum())
+        vm = finite(net.res_bus.at[t["bus"], "vm_pu"])
+        if vm:
+            out[f"switch:{t['id']}"] = math.hypot(p, q) / (SQ3 * vm * t["vnKv"])
+    return out
+
+
 # ---------------------------------------------------------------- checks
 def _band(b: Bound, vn_kv: float) -> dict | None:
     for band in b.binding.get("limits", {}).get("voltagePu", []):
@@ -241,7 +312,9 @@ def _band(b: Bound, vn_kv: float) -> dict | None:
     return None
 
 
-def pf_checks(b: Bound, net, energized: list[str], meta: dict) -> dict:
+def pf_checks(b: Bound, net, energized: list[str], meta: dict, switch_index: list[dict] | None = None) -> dict:
+    """越限检查。给出 ``switch_index``（:func:`switch_flow_index`）时，有额定电流的母线开关也按
+    ``limits.loadingPct.switch``（缺省 100）校核负载率。"""
     lim = b.binding.get("limits", {})
     load_lim = lim.get("loadingPct", {})
     viol, vm = [], {}
@@ -266,6 +339,16 @@ def pf_checks(b: Bound, net, energized: list[str], meta: dict) -> dict:
             loading[f"{table}:{r['name']}"] = x
             if key in load_lim and x > load_lim[key]:
                 viol.append({"element": f"{table}:{r['name']}", "quantity": "loading_pct", "value": x, "limit": load_lim[key]})
+    if switch_index:
+        cur = switch_currents(net, switch_index)
+        lim_sw = float(load_lim.get("switch", 100.0))
+        for t in switch_index:
+            el = f"switch:{t['id']}"
+            if t["ratedKA"] and el in cur:
+                x = 100.0 * cur[el] / t["ratedKA"]
+                loading[el] = x
+                if x > lim_sw:
+                    viol.append({"element": el, "quantity": "loading_pct", "value": x, "limit": lim_sw})
     # 电源视在功率：孤网参考源承担全部无功缺额，有功未越限时视在功率仍可能越限。
     src_loading = {}
     slack_rows = net.ext_grid[net.ext_grid["name"].astype(str).str.startswith("REF:")]

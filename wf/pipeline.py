@@ -159,15 +159,22 @@ def _study_findings(qsts_report: dict | None, n1_report: dict | None) -> list[di
         grp: dict[tuple, list] = {}
         for x in n1_report.get("violations") or []:
             grp.setdefault((x["topologyMode"], x["element"], x["quantity"]), []).append(x)
+        acts = {(o["topologyMode"], o["contingency"]): o.get("transferAction") for o in n1_report.get("outcomes") or []}
         for (mode, el, qty), xs in grp.items():
             w = max(xs, key=lambda x: abs(x["worst"] - x["limit"]) / (abs(x["limit"]) or 1.0))
             pre = (mode, el, qty) in base
+            act = acts.get((mode, w["contingency"]))
+            how = ""
+            if act:
+                ops = [f"合 {'、'.join(act['close'])}"] if act["close"] else []
+                ops += [f"断 {'、'.join(act['open'])}"] if act["open"] else []
+                how = f"，转供（{'，'.join(ops) or '按声明方式'}）后"
             out.append({"severity": "warning", "code": "N1_LIMIT_VIOLATION", "topologyMode": mode, "element": el,
                         "quantity": qty, "worst": w["worst"], "limit": w["limit"], "worstContingency": w["contingency"],
                         "worstAtMin": w.get("worstAtMin"), "contingencies": sorted({x["contingency"] for x in xs}),
-                        "baseCaseViolated": pre,
+                        "baseCaseViolated": pre, "afterTransfer": act,
                         "message": f"N-1（{mode}）{len({x['contingency'] for x in xs})} 个事故后 {el} {qty} 越限，最重 "
-                                   f"{w['worst']:.4g}（{w['contingency']}，t={w.get('worstAtMin')} min），限值 {w['limit']:g}"
+                                   f"{w['worst']:.4g}（{w['contingency']}{how}，t={w.get('worstAtMin')} min），限值 {w['limit']:g}"
                                    + ("；基态全年潮流已越限" if pre else "")})
         bad = [o for o in n1_report.get("outcomes") or [] if o.get("status") in ("COLLAPSE", "ERROR")]
         for o in bad:

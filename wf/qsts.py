@@ -4,6 +4,7 @@
 输出：``qsts-report.v1``（汇总）和逐段表（CSV 行）。
 假设：每段内功率恒定（准稳态）；平衡三相；并网以外部电网为平衡节点，孤网以参考电源为 V/f 节点；
       失电（D）区间不算。电流是段内均值对应的稳态值，不含小时内峰值、电动机自启动和 N-1 转供。
+      闭合的母线开关（母联、分段、并网点进线开关）按开关一侧母线组的功率之和求电流，有额定电流时校核负载率。
 """
 
 from __future__ import annotations
@@ -15,12 +16,13 @@ from collections import defaultdict
 from . import sections
 from .binding import Bound
 from .descriptor import energized_buses
-from .solve import apply_injections, build_pf_state, pf_checks, run_pf
+from .solve import apply_injections, build_pf_state, pf_checks, run_pf, switch_currents, switch_flow_index
 from .util import canonical
 
 
 def _branch_currents(net) -> dict[str, float]:
-    """各支路电流（kA）：线路取两端较大值，变压器分别给高、低压侧。"""
+    """各支路电流（kA）：线路取两端较大值，变压器分别给高、低压侧。母线开关的电流另由
+    :func:`wf.solve.switch_currents` 给出（键 ``switch:<id>``）。"""
     out = {}
     for i, r in net.line.iterrows():
         v = net.res_line.at[i, "i_ka"] if i in net.res_line.index else float("nan")
@@ -68,8 +70,9 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
                              [(u["id"], u.get("online")) for u in pt["actual"].get("units", [])],
                              pt["actual"].get("outages"), pt["actual"].get("reference")])
             if key not in states:
-                states[key] = build_pf_state(b, pt["actual"], pt["mode"], blackstart_ref)
-            net, meta = states[key]
+                net, meta = build_pf_state(b, pt["actual"], pt["mode"], blackstart_ref)
+                states[key] = (net, meta, switch_flow_index(b, net))
+            net, meta, sw_index = states[key]
             apply_injections(b, net, meta, pt["injections"])
             res = run_pf(net, engine)
         except ValueError as ex:
@@ -80,7 +83,7 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
             rows.append(row | {"converged": False})
             continue
         energized, _ = energized_buses(b, pt["actual"], pt["mode"])
-        chk = pf_checks(b, net, energized, meta)
+        chk = pf_checks(b, net, energized, meta, sw_index)
         loss_mwh += chk["lossMW"] * h
         gap = chk["slack"].get("gapMW")
         if gap is not None:
@@ -95,7 +98,7 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
         for el, x in chk["loadingPct"].items():
             if el not in load_max or x > load_max[el]["value"]:
                 load_max[el] = {"value": x, "timeMin": iv["startMin"], "topologyMode": name}
-        for el, ka in _branch_currents(net).items():
+        for el, ka in (_branch_currents(net) | switch_currents(net, sw_index)).items():
             cur = i_max[name].get(el)
             if cur is None or ka > cur["kA"]:
                 i_max[name][el] = {"kA": ka, "timeMin": iv["startMin"]}

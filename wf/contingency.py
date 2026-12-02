@@ -1,15 +1,27 @@
 """N-1 叠加：在全年逐段潮流的各运行状态上逐个退出一个元件，计算事故后稳态。
 
 输入：fsm-mg 回放结果的区间、网络绑定、拓扑映射、全年逐段潮流的逐段表（用于筛选时刻）。
-输出：``n1-report.v1``，含各（方式 × 事故）的结论、越限、分支路的事故后最大电流，
+输出：``n1-report.v1``，含各（方式 × 事故）的结论、转供动作、越限、分支路的事故后最大电流，
       以及与正常方式最大电流合并后的“整定用负荷电流基础值”。
 
 事故集（自动生成，可用 ``classes`` 选择）：
 
-* ``infeed``  一回进线/主变退出（并网点的每台开关）；有 ``topology.transfers`` 时按声明的方式转供（备自投），
-              最后一回进线失去记为 ISLANDING（属失网事件，由能量层回放，不在这里算潮流）；
-* ``branch``  岛内一条线路或一台变压器退出，下游母线失电；
+* ``infeed``  一回进线退出（并网点的每台开关）；最后一回进线失去（转供后仍无进线）记为 ISLANDING
+              （属失网事件，由能量层回放，不在这里算潮流）；
+* ``branch``  岛内一条线路或一台变压器退出；
+* ``tie``     一台闭合的母联/分段开关误跳（绑定里两端都在岛内的母线-母线开关，进线开关除外）；
 * ``source``  一台电源退出；成组电源的功率由同组其余在线成员按比例分担。
+
+转供（备自投、母联转供），在事故后、算潮流之前处理：
+
+* ``topology.transfers``：声明式。方式名 → 事故号（如 ``line:TL1``、``tie:BC35``；旧写法用进线开关号）→
+  转入的方式名，或动作 ``{"close": [...], "open": [...]}``；
+* ``topology.autoTransfer``：自动搜索，模拟分段/进线备自投。事故后有带负荷或电源的母线失电时，按 ``close``
+  列出的顺序逐个试合一台断开的开关，取第一台能恢复全部失电负荷母线（其次是电源母线）且不合环的开关；
+  ``isolateIdle``（缺省 true）随后断开因转供而空充的串联元件（例如进线退出、合 10 kV 母联后，同回主变从低压侧
+  反充高压母线），与“每个闭合开关都在供电路径上”的规则一致；``reconnectSources``（缺省 true）决定恢复供电的
+  母线上的电源是否重新并网。
+  转供后的潮流、越限（含母联开关额定电流）照常校核；转供动作期间短时失电的负荷记入 ``interruptedLoadMaxMW``。
 
 事故后的响应都是稳态假设：
 
@@ -18,9 +30,11 @@
 * 并网时功率缺额由电网平衡，定功率运行的电源分担后超过额定容量的部分按限幅处理（记入 curtailedMaxMW）；
   孤网时有功缺额由全部在线构网源按额定容量比例分担（下垂的稳态近似），网损由参考源承担；
 * 绑定给出 ``contingencyResponse.shedOnSourceLoss`` 时，孤网失去电源后联切所列负荷组（快速减载）；参考源退出时改由其余在线构网源担任，没有则记为 COLLAPSE；
+* 绑定给出 ``contingencyResponse.shedOnTransfer`` 时，发生转供即联切所列负荷组（备自投联切，用于剩余主变容量不足的接线）；
 * 与主网断开的电源一律按跳闸处理，不形成第二个岛。
 
-不含：事故后的暂态（电压/频率跌落、备自投动作过程、电动机自启动冲击）、N-1-1、检修方式下的短路水平变化。
+不含：事故后的暂态（电压/频率跌落、备自投动作时间与闭锁逻辑、电动机自启动冲击）、母线故障（母线故障时备自投
+应闭锁，这里的事故只是元件退出）、N-1-1、检修方式下的短路水平变化。
 
 ``sample``：``screen`` 只算每个运行状态里按极值筛出的时刻（负荷、购售电、各类电源出力、正常方式下的
 最大负载率和最低/最高电压，各取 ``topK`` 个）；``all`` 算全部区间。筛选是启发式的，结论以 ``all`` 为准。
@@ -39,10 +53,38 @@ import numpy as np
 from . import sections
 from .binding import Bound
 from .descriptor import _actual_online, _outaged, network_graph, switch_states
-from .solve import _load_rows, apply_injections, build_pf_state, run_pf
+from .solve import _load_rows, apply_injections, build_pf_state, run_pf, switch_currents, switch_flow_index
 from .util import canonical
 
-CLASSES = ("infeed", "branch", "source")
+CLASSES = ("infeed", "branch", "tie", "source")
+
+
+def _pcc_switch_ids(b: Bound) -> set[str]:
+    """并网点进线开关在绑定里的 id（``elements.pcc`` 里写的是 pandapower 开关名）。"""
+    names = {n for p in b.binding["elements"]["pcc"] for n in (p.get("switches") or [p.get("switch")]) if n}
+    return {sid for sid, spec in b.switches.items() if spec["switch"] in names}
+
+
+def tie_switches(b: Bound) -> list[str]:
+    """母联类开关：绑定 ``elements.switches`` 里两端都在岛内的母线-母线开关，并网点进线开关除外。"""
+    island = {b.bus_index(n) for n in b.binding["islandBuses"]}
+    pcc = _pcc_switch_ids(b)
+    out = []
+    for sid, spec in b.switches.items():
+        r = b.net.switch.loc[b.index("switch", spec["switch"])]
+        if sid not in pcc and r["et"] == "b" and int(r["bus"]) in island and int(r["element"]) in island:
+            out.append(sid)
+    return out
+
+
+def _branch_switch(b: Bound, table: str, idx: int) -> str | None:
+    """装在该线路或变压器上的绑定开关；没有则 None。"""
+    et = {"line": "l", "trafo": "t"}[table]
+    for sid, spec in b.switches.items():
+        r = b.net.switch.loc[b.index("switch", spec["switch"])]
+        if r["et"] == et and int(r["element"]) == idx:
+            return sid
+    return None
 
 
 def contingencies(b: Bound, classes=CLASSES) -> list[dict]:
@@ -50,9 +92,10 @@ def contingencies(b: Bound, classes=CLASSES) -> list[dict]:
     out = []
     net = b.net
     if "infeed" in classes:
+        by_name = {spec["switch"]: sid for sid, spec in b.switches.items()}
         for p in b.binding["elements"]["pcc"]:
-            for sid in p.get("switches") or ([p["switch"]] if p.get("switch") else []):
-                out.append({"id": f"infeed:{sid}", "kind": "infeed", "switch": sid})
+            for name in p.get("switches") or ([p["switch"]] if p.get("switch") else []):
+                out.append({"id": f"infeed:{name}", "kind": "infeed", "switch": by_name.get(name, name)})
     if "branch" in classes:
         island = {b.bus_index(n) for n in b.binding["islandBuses"]}
         for i, r in net.line.iterrows():
@@ -61,6 +104,9 @@ def contingencies(b: Bound, classes=CLASSES) -> list[dict]:
         for i, r in net.trafo.iterrows():
             if int(r["hv_bus"]) in island and int(r["lv_bus"]) in island:
                 out.append({"id": f"trafo:{r['name']}", "kind": "branch", "table": "trafo", "name": r["name"]})
+    if "tie" in classes:
+        for sid in tie_switches(b):
+            out.append({"id": f"tie:{sid}", "kind": "tie", "switch": sid})
     if "source" in classes:
         for sid in b.sources:
             out.append({"id": f"source:{sid}", "kind": "source", "source": sid})
@@ -70,7 +116,7 @@ def contingencies(b: Bound, classes=CLASSES) -> list[dict]:
 class _Plan:
     """某个运行状态叠加某个事故后的结构结果，同一状态的各时刻复用。"""
     __slots__ = ("status", "detail", "net", "meta", "src_factor", "load_factor", "lost_share", "energized",
-                 "arrays", "transfer", "cap", "shed")
+                 "arrays", "transfer", "cap", "shed", "action", "switches", "interrupt_share", "sw_index")
 
 
 def _group_of(mapper, sid: str, fsm_mode: str) -> tuple[str | None, dict[str, float]]:
@@ -80,79 +126,171 @@ def _group_of(mapper, sid: str, fsm_mode: str) -> tuple[str | None, dict[str, fl
     return None, {sid: 1.0}
 
 
+def _declared(topo: dict, tmode: str, ctg: dict):
+    """绑定声明的转供：先按事故号，再按开关号（旧写法，只用于进线）。"""
+    row = (topo.get("transfers") or {}).get(tmode) or {}
+    if ctg["id"] in row:
+        return row[ctg["id"]]
+    if ctg["kind"] == "infeed" and ctg["switch"] in row:
+        return row[ctg["switch"]]
+    return None
+
+
 def _plan(b: Bound, mapper, pt: dict, ctg: dict, blackstart_ref: str | None, limits: dict) -> _Plan:
     pl = _Plan()
     pl.status, pl.detail, pl.transfer, pl.shed, pl.cap = "ok", None, None, [], {}
+    pl.action, pl.switches, pl.interrupt_share = None, None, {}
     actual = copy.deepcopy(pt["actual"])
     mode = pt["mode"]
-    sw_rows = {s["id"]: bool(s.get("closed")) for s in actual.get("switches", [])}
+    topo = b.binding.get("topology") or {}
+    auto = topo.get("autoTransfer") or {}
+    given = {s["id"]: bool(s.get("closed")) for s in actual.get("switches", [])}
+    sw_rows = {sid: given.get(sid, bool(b.net.switch.at[b.index("switch", spec["switch"]), "closed"]))
+               for sid, spec in b.switches.items()} | {k: v for k, v in given.items() if k not in b.switches}
+    pre_rows = dict(sw_rows)
     online = _actual_online(actual)
     for sid in _outaged(actual):
         online[sid] = False
     dropped: set[str] = set()
-    branch = None
+    branch, own, ends = None, None, ()
 
-    if ctg["kind"] == "infeed":
-        sid = ctg["switch"]
-        if not sw_rows.get(sid, False):
+    if ctg["kind"] in ("infeed", "tie"):
+        own = ctg["switch"]
+        if not sw_rows.get(own, False):
             pl.status = "notApplicable"
             return pl
-        topo = b.binding.get("topology") or {}
-        target = (topo.get("transfers") or {}).get(pt.get("topologyMode") or "", {}).get(sid)
-        if target:
-            sw_rows = {k: bool(v) for k, v in topo["modes"][target].items()}
-            pl.transfer = target
-        else:
-            sw_rows[sid] = False
-        pcc_left = any(sw_rows.get(s, False) for p in b.binding["elements"]["pcc"]
-                       for s in (p.get("switches") or [p.get("switch")]))
-        if not pcc_left:
-            pl.status, pl.detail = "ISLANDING", "失去最后一回进线：属失网事件，由能量层按失网回放"
-            return pl
-        actual["switches"] = [{"id": k, "closed": v} for k, v in sw_rows.items()]
+        sw_rows[own] = False
+        r = b.net.switch.loc[b.index("switch", b.switches[own]["switch"])] if own in b.switches else None
+        ends = (int(r["bus"]), int(r["element"])) if r is not None else ()
     elif ctg["kind"] == "branch":
         branch = (ctg["table"], b.index(ctg["table"], ctg["name"]))
+        el = b.net[branch[0]].loc[branch[1]]
+        ends = (int(el["from_bus"]), int(el["to_bus"])) if branch[0] == "line" else (int(el["hv_bus"]), int(el["lv_bus"]))
+        own = _branch_switch(b, *branch)
+        if own is not None and sw_rows.get(own):
+            sw_rows[own] = False          # 支路退出连同其开关（只影响转供后开关位置的报告）
     else:
         if not online.get(ctg["source"]):
             pl.status = "notApplicable"
             return pl
         dropped.add(ctg["source"])
 
-    # 事故后主网：从平衡节点出发能到达的母线
-    sw = switch_states(b, actual)
-    g = network_graph(b, sw)
-    if branch:
-        el = b.net[branch[0]].loc[branch[1]]
-        ends = (el["from_bus"], el["to_bus"]) if branch[0] == "line" else (el["hv_bus"], el["lv_bus"])
-        if not g.has_edge(int(ends[0]), int(ends[1])):
-            pl.status = "notApplicable"
-            return pl
-        g.remove_edge(int(ends[0]), int(ends[1]))
+    island = {b.bus_index(n) for n in b.binding["islandBuses"]}
+    ref0 = (actual.get("reference") or {}).get("id") or blackstart_ref
 
-    def comp_of(bus: int) -> set[int]:
-        return set(nx.node_connected_component(g, bus)) if bus in g else set()
+    def reach(rows: dict, drop: set, cut: bool = True):
+        """给定开关位置：（参考源，主网母线集合，母线图）。主网：并网时是外网所在的连通片，
+        孤网时是参考源所在的连通片；参考源被切到主网之外时，取能带到最多岛内母线的构网源。"""
+        a2 = dict(actual, switches=[{"id": k, "closed": v} for k, v in rows.items()])
+        g = network_graph(b, switch_states(b, a2))
+        if cut and branch and g.has_edge(*ends):
+            g.remove_edge(*ends)
 
-    ref = (actual.get("reference") or {}).get("id") or blackstart_ref
-    if mode == "G":
-        p = b.binding["elements"]["pcc"][0]
-        main = comp_of(int(b.net.ext_grid.at[b.index("ext_grid", p["extGrid"]), "bus"]))
-    else:
-        cands = [ref] + [s for s, spec in b.sources.items() if s != ref and spec.get("gridForming")]
-        cands = [s for s in cands if s in b.sources and online.get(s) and s not in dropped]
-        # 支路退出把参考源切到主网之外时，取能带到最多岛内母线的构网源作新的参考
-        island = {b.bus_index(n) for n in b.binding["islandBuses"]}
+        def comp(bus: int) -> set[int]:
+            return set(nx.node_connected_component(g, bus)) if bus in g else set()
+
+        if mode == "G":
+            p = b.binding["elements"]["pcc"][0]
+            return None, comp(int(b.net.ext_grid.at[b.index("ext_grid", p["extGrid"]), "bus"])), g
+        cands = [ref0] + [s for s, spec in b.sources.items() if s != ref0 and spec.get("gridForming")]
+        cands = [s for s in cands if s in b.sources and online.get(s) and s not in drop]
         best = None
         for s in cands:
-            c = comp_of(b.bus_index(b.sources[s]["bus"]))
+            c = comp(b.bus_index(b.sources[s]["bus"]))
             if best is None or len(c & island) > len(best[1] & island):
                 best = (s, c)
-            if s == ref and len(c & island) >= len(island) - 4:
+            if s == ref0 and len(c & island) >= len(island) - 4:
                 break
-        if best is None:
+        return (best[0], best[1], g) if best else (None, set(), g)
+
+    _, main_pre, g_pre = reach(pre_rows, set(), cut=False)
+    if branch and not g_pre.has_edge(*ends):
+        pl.status = "notApplicable"
+        return pl
+    _, main1, g1 = reach(sw_rows, dropped)
+
+    # 需要保供的母线：事故前带电、接有负荷或在线电源的岛内母线
+    load_bus = {int(b.net.load.at[i, "bus"]) for gid in b.loads for i, s in _load_rows(b, gid) if s > 0}
+    src_bus = {b.bus_index(s["bus"]) for sid, s in b.sources.items() if online.get(sid) and sid not in dropped}
+    need_l, need_s = load_bus & main_pre & island, src_bus & main_pre & island
+
+    def score(m: set) -> tuple[int, int]:
+        return len(need_l - m), len(need_s - m)
+
+    # 转供（备自投、母联转供）：绑定声明的优先；否则按 autoTransfer 的候选开关顺序逐个试合
+    chosen = None
+    decl = _declared(topo, pt.get("topologyMode") or "", ctg)
+    if decl is not None:
+        if isinstance(decl, str):
+            rows = dict(sw_rows) | {k: bool(v) for k, v in topo["modes"][decl].items()}
+        else:
+            rows = dict(sw_rows) | {k: True for k in decl.get("close", [])} | {k: False for k in decl.get("open", [])}
+        if own is not None:
+            rows[own] = False             # 故障元件不随转供恢复
+        chosen = ("declared", rows)
+    elif auto.get("close") and score(main1) != (0, 0):
+        allow_loop = bool(topo.get("allowLoop"))
+        base_cyc = len(nx.cycle_basis(g1.subgraph(main1)))
+        best_sc = score(main1)
+        for c in auto["close"]:
+            if c == own or c not in sw_rows or sw_rows[c]:
+                continue
+            trial = dict(sw_rows, **{c: True})
+            _, m2, g2 = reach(trial, dropped)
+            if not allow_loop and len(nx.cycle_basis(g2.subgraph(m2))) > base_cyc:
+                continue                  # 合环：备自投不并列两个电源
+            sc = score(m2)
+            if sc < best_sc:
+                best_sc, chosen = sc, ("auto", trial)
+                if sc == (0, 0):
+                    break
+    if chosen is not None:
+        by, rows = chosen
+        _, m2, _ = reach(rows, dropped)
+        if by == "auto" and auto.get("isolateIdle", True):
+            # 转供后空充的串联元件随之断开（例如进线退出、合 10 kV 母联后，同回主变从低压侧反充高压母线）
+            keep = (load_bus | src_bus) & m2
+            touched = (main_pre - main1) | set(ends)
+            pcc_ids = _pcc_switch_ids(b)
+            for _ in range(3):
+                changed = False
+                for sid in b.switches:
+                    if not rows.get(sid) or sid in pcc_ids:
+                        continue
+                    t2 = dict(rows, **{sid: False})
+                    _, m3, _ = reach(t2, dropped)
+                    cut_off = m2 - m3
+                    if cut_off and keep <= m3 and cut_off & touched:
+                        rows, m2, changed = t2, m3, True
+                if not changed:
+                    break
+        sw_rows = rows
+        pl.action = {"by": by,
+                     "close": sorted(k for k, v in rows.items() if v and not pre_rows.get(k)),
+                     "open": sorted(k for k, v in rows.items() if not v and pre_rows.get(k) and k != own)}
+        pl.switches = {k: sw_rows[k] for k in b.switches}
+        pl.transfer = decl if isinstance(decl, str) else next(
+            (n for n, pos in (topo.get("modes") or {}).items()
+             if set(pos) == set(b.switches) and all(bool(pos[k]) == sw_rows[k] for k in pos)), None)
+
+    if ctg["kind"] == "infeed":
+        pcc_left = any(sw_rows.get(s, False) for s in _pcc_switch_ids(b))
+        if not pcc_left:
+            pl.status, pl.detail = "ISLANDING", "失去最后一回进线：属失网事件，由能量层按失网回放"
+            return pl
+    actual["switches"] = [{"id": k, "closed": v} for k, v in sw_rows.items()]
+    ref, main, _ = reach(sw_rows, dropped)
+    if mode == "G" and not (main & island):
+        pl.status, pl.detail = "ISLANDING", "事故后岛内母线与外网全部断开：属失网事件，由能量层按失网回放"
+        return pl
+    if mode != "G":
+        if ref is None:
             pl.status, pl.detail = "COLLAPSE", "孤网失去全部构网型电源"
             return pl
-        ref, main = best
         actual["reference"] = {**(actual.get("reference") or {}), "id": ref}
+    restored = (main_pre - main1) & main          # 由转供恢复供电的母线：转供动作期间短时失电
+    if pl.action is not None and not auto.get("reconnectSources", True):
+        dropped |= {sid for sid, s in b.sources.items() if online.get(sid) and b.bus_index(s["bus"]) in restored}
     for sid, s in b.sources.items():
         if online.get(sid) and b.bus_index(s["bus"]) not in main:
             dropped.add(sid)
@@ -168,7 +306,7 @@ def _plan(b: Bound, mapper, pt: dict, ctg: dict, blackstart_ref: str | None, lim
     if branch:
         net[branch[0]].at[branch[1], "in_service"] = False
     dead = set(int(i) for i in net.bus.index) - main
-    island_dead = dead & {b.bus_index(n) for n in b.binding["islandBuses"]}
+    island_dead = dead & island
     for i in island_dead:   # 失电母线及其上的元件显式退出，不依赖求解器的孤立节点处理
         net.bus.at[i, "in_service"] = False
     for tab, cols in (("line", ("from_bus", "to_bus")), ("trafo", ("hv_bus", "lv_bus"))):
@@ -199,27 +337,37 @@ def _plan(b: Bound, mapper, pt: dict, ctg: dict, blackstart_ref: str | None, lim
             if k > 1.0:
                 spec = b.sources[sid]["element"]
                 pl.cap[sid] = float(b.net[spec["table"]].at[b.index(spec["table"], spec["name"]), "sn_mva"])
-    # 负荷组：失电元件的份额转移或失去；孤网失源时联切指定负荷组
-    shed = set((b.binding.get("contingencyResponse") or {}).get("shedOnSourceLoss") or []) if (mode != "G" and dropped) else set()
+    # 负荷组：失电元件的份额转移或失去；孤网失源时、转供动作时联切指定负荷组
+    resp = b.binding.get("contingencyResponse") or {}
+    shed = set(resp.get("shedOnSourceLoss") or []) if (mode != "G" and dropped) else set()
+    if pl.action is not None:
+        shed |= set(resp.get("shedOnTransfer") or [])
     pl.shed = sorted(shed & set(b.loads))
     pl.load_factor, pl.lost_share = {}, {}
     for gid, spec in b.loads.items():
         rows = _load_rows(b, gid)
+        bus_of = {i: int(net.load.at[i, "bus"]) for i, _ in rows}
+        policy = spec.get("onElementLoss", "shed")
         if gid in shed:
             for i, _ in rows:
                 pl.load_factor[i] = 0.0
             pl.lost_share[gid] = 1.0
             continue
-        alive = [(i, s) for i, s in rows if int(net.load.at[i, "bus"]) not in island_dead]
+        alive = [(i, s) for i, s in rows if bus_of[i] not in island_dead]
         a = sum(s for _, s in alive)
-        policy = spec.get("onElementLoss", "shed")
         k = (1.0 / a) if (policy == "redistribute" and a > 0) else 1.0
         for i, s in rows:
             pl.load_factor[i] = k if (i, s) in alive else 0.0
         pl.lost_share[gid] = 0.0 if (policy == "redistribute" and a > 0) else 1.0 - a
+        # 转供动作期间（备自投死区）短时失电的份额：双路供电且另一路始终带电的负荷不计
+        on_restored = sum(s for i, s in rows if bus_of[i] in restored)
+        rides = policy == "redistribute" and sum(s for i, s in rows if bus_of[i] in main1) > 0
+        if on_restored > 0 and not rides:
+            pl.interrupt_share[gid] = on_restored
     pl.net, pl.meta = net, meta
-    pl.energized = sorted(b.bus_name(i) for i in main & {b.bus_index(n) for n in b.binding["islandBuses"]})
+    pl.energized = sorted(b.bus_name(i) for i in main & island)
     pl.arrays = _arrays(b, net, pl.energized, limits)
+    pl.sw_index = switch_flow_index(b, net)
     return pl
 
 
@@ -236,8 +384,8 @@ def _arrays(b: Bound, net, energized: list[str], limits: dict) -> dict:
             "line": [str(n) for n in net.line["name"]], "trafo": [str(n) for n in net.trafo["name"]]}
 
 
-def _inject(b: Bound, pl: _Plan, inj: dict) -> tuple[float, float]:
-    """按事故后的分担系数写入功率，返回（失去的负荷，电源限幅量），单位 MW。"""
+def _inject(b: Bound, pl: _Plan, inj: dict) -> tuple[float, float, float]:
+    """按事故后的分担系数写入功率，返回（失去的负荷，电源限幅量，转供期间短时失电的负荷），单位 MW。"""
     adj = dict(inj)
     curtailed = 0.0
     for key in ("storage", "units", "renewables"):
@@ -259,7 +407,9 @@ def _inject(b: Bound, pl: _Plan, inj: dict) -> tuple[float, float]:
             net.load.at[i, "q_mvar"] *= k
     if pl.meta["slack"] != "grid":
         _share_by_rating(b, pl)
-    return sum(inj["loads"].get(gid, 0.0) * share for gid, share in pl.lost_share.items()), curtailed
+    lost = sum(inj["loads"].get(gid, 0.0) * share for gid, share in pl.lost_share.items())
+    interrupted = sum(inj["loads"].get(gid, 0.0) * share for gid, share in pl.interrupt_share.items())
+    return lost, curtailed, interrupted
 
 
 def _share_by_rating(b: Bound, pl: _Plan) -> None:
@@ -313,6 +463,18 @@ def _check(b: Bound, pl: _Plan, limits: dict) -> dict:
             for k, name in enumerate(a[tab]):
                 if math.isfinite(arr[k]):
                     cur[f"{tab}:{name}{suffix}"] = float(arr[k])
+    # 母线开关（母联、分段、进线开关）：有额定电流时校核负载率
+    sw_cur = switch_currents(net, pl.sw_index)
+    cur.update(sw_cur)
+    lim_sw = float(ll.get("switch", 100.0))
+    for t in pl.sw_index:
+        el = f"switch:{t['id']}"
+        if t["ratedKA"] and el in sw_cur:
+            x = 100.0 * sw_cur[el] / t["ratedKA"]
+            if x > worst[1]:
+                worst = (el, x)
+            if x > lim_sw:
+                viol.append({"element": el, "quantity": "loading_pct", "value": x, "limit": lim_sw})
     # 电源视在功率
     src = {}
     eg = net.ext_grid
@@ -393,20 +555,29 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
             except ValueError as ex:
                 pl = _Plan()
                 pl.status, pl.detail, pl.transfer, pl.shed = "ERROR", str(ex), None, []
+                pl.action, pl.switches = None, None
             okey = (name, ctg["id"])
             oc = outcomes.setdefault(okey, {"topologyMode": name, "contingency": ctg["id"], "status": pl.status,
-                                            "detail": pl.detail, "transferTo": pl.transfer, "solved": 0,
-                                            "lostLoadMaxMW": 0.0, "curtailedMaxMW": 0.0,
-                                            "shedGroups": getattr(pl, "shed", None) or [], "worstLoadingPct": None, "worstLoadingElement": None,
+                                            "detail": pl.detail, "transferTo": pl.transfer,
+                                            "transferAction": pl.action, "transferSwitches": pl.switches, "solved": 0,
+                                            "lostLoadMaxMW": 0.0, "interruptedLoadMaxMW": 0.0, "curtailedMaxMW": 0.0,
+                                            "shedGroups": getattr(pl, "shed", None) or [], "worstLoadingPct": None,
+                                            "worstLoadingElement": None, "worstLoadingAtMin": None,
                                             "vmMin": None, "vmMax": None, "violations": 0})
             rank = {"notApplicable": 0, "ok": 1, "ISLANDING": 2, "COLLAPSE": 3, "ERROR": 3}
             if rank[pl.status] > rank[oc["status"]]:
                 oc["status"], oc["detail"], oc["transferTo"] = pl.status, pl.detail, pl.transfer
+            if pl.action is not None:
+                if oc["transferAction"] is None:
+                    oc["transferAction"], oc["transferSwitches"], oc["transferTo"] = pl.action, pl.switches, pl.transfer
+                elif pl.action != oc["transferAction"]:
+                    oc["transferActionVaries"] = True   # 同一方式下不同在线电源组合的转供动作不同
+                oc.setdefault("branchMaxKA", {})
             if pl.status != "ok":
                 continue
             for it in chosen:
                 t = it["iv"]["startMin"]
-                lost, curt = _inject(b, pl, it["pt"]["injections"])
+                lost, curt, intr = _inject(b, pl, it["pt"]["injections"])
                 res = run_pf(pl.net, engine)
                 solves += 1
                 if not res["converged"]:
@@ -415,10 +586,16 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
                 chk = _check(b, pl, limits)
                 oc["solved"] += 1
                 oc["lostLoadMaxMW"] = max(oc["lostLoadMaxMW"], lost)
+                oc["interruptedLoadMaxMW"] = max(oc["interruptedLoadMaxMW"], intr)
                 oc["curtailedMaxMW"] = max(oc["curtailedMaxMW"], curt)
                 el, x = chk["worstLoading"]
                 if el is not None and (oc["worstLoadingPct"] is None or x > oc["worstLoadingPct"]):
-                    oc["worstLoadingPct"], oc["worstLoadingElement"] = x, el
+                    oc["worstLoadingPct"], oc["worstLoadingElement"], oc["worstLoadingAtMin"] = x, el, t
+                if "branchMaxKA" in oc:       # 转供后的支路电流，供与其他工具逐支路对拍
+                    for el2, ka in chk["currents"].items():
+                        cur2 = oc["branchMaxKA"].get(el2)
+                        if cur2 is None or ka > cur2["kA"]:
+                            oc["branchMaxKA"][el2] = {"kA": ka, "timeMin": t}
                 if chk["vmMin"] is not None:
                     oc["vmMin"] = chk["vmMin"] if oc["vmMin"] is None else min(oc["vmMin"], chk["vmMin"])
                     oc["vmMax"] = chk["vmMax"] if oc["vmMax"] is None else max(oc["vmMax"], chk["vmMax"])
@@ -456,8 +633,13 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
     order = {"COLLAPSE": 0, "ERROR": 0, "violations": 1, "ISLANDING": 2, "ok": 3, "notApplicable": 4}
     return {
         "schema": "n1-report.v1", "engine": engine,
-        "config": {"classes": list(classes), "sample": sample, "topK": top_k, "selfStartFactor": k_ss},
-        "assumptions": ["事故后稳态，不含暂态过程和备自投动作过程", "每段内功率恒定（准稳态），平衡三相",
+        "config": {"classes": list(classes), "sample": sample, "topK": top_k, "selfStartFactor": k_ss,
+                   "autoTransfer": (b.binding.get("topology") or {}).get("autoTransfer"),
+                   "declaredTransfers": bool((b.binding.get("topology") or {}).get("transfers"))},
+        "assumptions": ["事故后稳态：有转供（备自投、母联转供）时取转供完成后的稳态，不含暂态过程；"
+                        "转供动作期间的短时失电只报负荷量（interruptedLoadMaxMW），不计时长",
+                        "转供恢复供电的母线上的电源随之重新并网、按事故前设定出力（autoTransfer.reconnectSources=false 时按跳闸）",
+                        "每段内功率恒定（准稳态），平衡三相",
                         "与主网断开的电源按跳闸处理", "不含 N-1-1",
                         "自启动系数对全部支路取同一个值，是保守的统一假设，不区分负荷类别"],
         "limits": limits,

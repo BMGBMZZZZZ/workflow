@@ -169,6 +169,14 @@
    "G": "G01",
    "I": "I01",
    "B": "I01"
+  },
+  "autoTransfer": {
+   "close": [
+    "BC10"
+   ],
+   "isolateIdle": true,
+   "reconnectSources": true,
+   "description": "按 tr4 n1_table 的后继方式规则：合一台母联或线路开关，空充元件随之退出"
   }
  },
  "modeProfiles": {
@@ -206,7 +214,8 @@
   "loadingPct": {
    "line": 100.0,
    "trafo": 100.0,
-   "source": 100.0
+   "source": 100.0,
+   "switch": 100.0
   }
  },
  "representativePoints": [
