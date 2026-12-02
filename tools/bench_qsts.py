@@ -5,7 +5,7 @@
 电压与负载率极值，以及按“方式数 × N-1 数 × 场景年数”外推的总耗时。
 假设：源荷曲线为合成曲线（IT 负荷 0.70～0.95 的日波动、晴空正弦光伏 × 随机云量、储能午间充电晚间放电），
 只用于计时，不代表任何工程；孤网方式把负荷缩到 20%（只保关键负荷）并由柴发作平衡节点。
-引擎：pandapower（牛顿法，每小时以上一小时结果为初值）。perunit 的耗时需在装好 perunit 的环境另测。
+引擎：pandapower（牛顿法，每小时以上一小时结果为初值）或 perunit（``--engine perunit``，直流初值）。
 
     python tools/bench_qsts.py --feeders 4 --hours 8760
 """
@@ -55,7 +55,7 @@ def profiles(hours: int, seed: int):
     return np.clip(load, 0.70, 0.95), pv, ess
 
 
-def run_mode(net0, mode: str, load, pv, ess) -> dict:
+def run_mode(net0, mode: str, load, pv, ess, engine: str = "pandapower") -> dict:
     net = copy.deepcopy(net0)
     t1, t2, tie, grid = MODES[mode]
     for name, closed in (("QF-T1", t1), ("QF-T2", t2), ("QF-TIE", tie)):
@@ -70,14 +70,21 @@ def run_mode(net0, mode: str, load, pv, ess) -> dict:
     is_ess, is_pv = (net.sgen.type == "ESS").to_numpy(), (net.sgen.type == "PV").to_numpy()
     cap = np.where(is_ess, 5.0, 6.0)
     vmin, vmax, lmax, fails, init = 9.0, 0.0, 0.0, 0, "auto"
+    not_converged = pp.LoadflowNotConverged
+    if engine == "perunit":
+        import perunit
+        not_converged = perunit.PowerFlowNotConverged
     t = time.perf_counter()
     for k in range(len(load)):
         net.load["p_mw"], net.load["q_mvar"] = p0 * load[k] * scale, q0 * load[k] * scale
         net.sgen["p_mw"] = np.where(is_ess, ess[k], pv[k]) * cap * (1.0 if grid else 0.2)
         try:
-            pp.runpp(net, init=init, numba=False)
-            init = "results"
-        except pp.LoadflowNotConverged:
+            if engine == "perunit":
+                perunit.runpp(net, init="dc")
+            else:
+                pp.runpp(net, init=init, numba=False)
+                init = "results"
+        except not_converged:
             fails, init = fails + 1, "auto"
             continue
         live = net.res_bus.vm_pu.dropna()
@@ -95,16 +102,17 @@ def main() -> None:
     ap.add_argument("--hours", type=int, default=8760)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--modes", nargs="*", default=list(MODES), choices=list(MODES))
+    ap.add_argument("--engine", choices=["pandapower", "perunit"], default="pandapower")
     ap.add_argument("--n1", type=int, default=10, help="外推用：每个方式叠加的 N-1 数")
     ap.add_argument("--years", type=int, default=3, help="外推用：基准年 + 压力场景的年数")
     a = ap.parse_args()
     net = load_builder().build(a.feeders)
     load, pv, ess = profiles(a.hours, a.seed)
-    rows = [run_mode(net, m, load, pv, ess) for m in a.modes]
+    rows = [run_mode(net, m, load, pv, ess, a.engine) for m in a.modes]
     ms = float(np.mean([r["msPerPf"] for r in rows]))
     n = 8760 * len(MODES) * (1 + a.n1) * a.years
     print(json.dumps({
-        "buses": len(net.bus), "engine": f"pandapower {pp.__version__} (numba off)", "rows": rows,
+        "buses": len(net.bus), "engine": a.engine if a.engine == "perunit" else f"pandapower {pp.__version__} (numba off)", "rows": rows,
         "extrapolation": {"basis": f"8760 h × {len(MODES)} 方式 × (1 + {a.n1} 个 N-1) × {a.years} 年 = {n} 次潮流",
                           "singleCoreHours": round(n * ms / 3.6e6, 2)},
     }, ensure_ascii=False, indent=1))

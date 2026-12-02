@@ -4,7 +4,7 @@
   "repos": {
     "fsm-mg": {
       "url": "https://github.com/BMGBMZZZZZ/fsm-mg",
-      "ref": "b923bf66b39aed4411e62b565c636f7861d973a1",
+      "ref": "ec1103549e53df90163948e99252653fcd244a31",
       "role": "单岛状态机 TR4 V1.8：事件回放、能量账本、潮流/短路断面索引（modeIndex）、网络校核回传",
       "requires": ["node>=22"]
     },
@@ -16,8 +16,8 @@
     },
     "el-banlance-mg": {
       "url": "https://github.com/BMGBMZZZZZ/el-banlance-mg",
-      "ref": "ff292f56e5eac1bff255eff95577878ca13a565d",
-      "role": "电力电量平衡（当前仓库为空，由 wf.balance 参考实现占位）",
+      "ref": "41f8e0df21a691d9d5c2ea348227e6908541e3e2",
+      "role": "闭环调度宿主：把源荷曲线和失网窗口编译成 fsm-mg 全年场景（v0.1）；下游的电量核算阶段仍由 wf.balance 参考实现承担",
       "requires": []
     },
     "front-mg": {
