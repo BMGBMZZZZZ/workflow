@@ -8,3 +8,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .venv/
+
+# tr4-typical 对拍缓存：tr4 重跑的逐时表（每个算例约 2 MB），compare.py 缺缓存时自动重跑
+cases/tr4-typical/compare/*.tr4-hourly.*

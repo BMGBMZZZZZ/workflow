@@ -138,6 +138,16 @@ def validate(b: Bound) -> None:
                 raise BindingError(f"并网点 {p['id']} 的进线开关也须列入 elements.switches")
         elif p["id"] not in b.switches:
             raise BindingError(f"并网点 {p['id']} 也须列入 elements.switches（fsm-mg 按开关记录 PCC 位置）")
+    for pr in b.binding.get("shortCircuit", {}).get("protection", []):
+        fb = b.bus_index(pr["faultBus"])
+        if pr.get("branch"):
+            tab, name, *side = pr["branch"].split(":")
+            if tab not in ("line", "trafo") or (tab == "line" and side) or (tab == "trafo" and side not in (["hv"], ["lv"])):
+                raise BindingError(f"保护 {pr['id']} 的 branch 须为 line:<名称> 或 trafo:<名称>:hv|lv，而不是 {pr['branch']!r}")
+            i = b.index(tab, name)
+            ends = ("from_bus", "to_bus") if tab == "line" else ("hv_bus", "lv_bus")
+            if fb not in {int(b.net[tab].at[i, c]) for c in ends}:
+                raise BindingError(f"保护 {pr['id']} 的校核点 {pr['faultBus']} 不是 {pr['branch']} 的端点")
     from . import topology
 
     topology.validate(b)

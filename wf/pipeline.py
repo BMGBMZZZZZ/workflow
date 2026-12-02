@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import collections
+import csv
 import json
 import platform
 import shutil
@@ -100,6 +101,86 @@ def _compile_dispatch(repo: dict, case_file: Path, out: Path) -> dict:
     return read_json(out / "dispatch.report.json")
 
 
+def _dispatch_findings(report: dict, case: dict, seg_csv: Path) -> list[dict]:
+    """调度宿主（el-banlance-mg）的标志转成 findings。
+
+    el-banlance-mg 对购电上限和孤网功率/能量不足只记标志、不处置，场景照常编译，fsm-mg 按越限功率回放；
+    若不在这里升级为告警，硬约束越限只留在 05-dispatch 里，汇总会显示“无告警”。
+    """
+    out: list[dict] = []
+    flags = set(report.get("flags") or [])
+    tot = report.get("totals") or {}
+    if "IMPORT_LIMIT_EXCEEDED" in flags:
+        cap = ((case.get("policy") or {}).get("pcc") or {}).get("maxImportMW")
+        pmax, excess = None, 0.0
+        if seg_csv.is_file() and cap is not None:
+            with open(seg_csv, newline="", encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    if "IMPORT_LIMIT_EXCEEDED" in (r.get("flags") or "").split("|"):
+                        g = float(r["gridMW"])
+                        pmax = g if pmax is None else max(pmax, g)
+                        excess += (g - float(cap)) * (float(r["endMin"]) - float(r["startMin"])) / 60.0
+        detail = f"（最大 {pmax:.3f} MW，超限电量 {excess:.1f} MWh）" if pmax is not None else ""
+        out.append({"severity": "warning", "code": "DISPATCH_IMPORT_LIMIT_EXCEEDED",
+                    "message": f"调度宿主有 {tot.get('importLimitExceededHours', '?')} h 购电超过 policy.pcc.maxImportMW "
+                               f"{cap} MW{detail}；el-banlance-mg 只记录不处置（不动用备用 SOC、不减载），场景按越限功率回放",
+                    "hours": tot.get("importLimitExceededHours"), "limitMW": cap, "maxImportMW": pmax,
+                    "excessMWh": excess if pmax is not None else None})
+    short = sorted(flags & {"ISLAND_POWER_SHORT", "ISLAND_ENERGY_SHORT"})
+    if short:
+        out.append({"severity": "warning", "code": "DISPATCH_ISLAND_SHORT",
+                    "message": f"调度宿主孤网有 {tot.get('islandShortHours', '?')} h 标记 {', '.join(short)}（储能放电超额定或放空）；"
+                               f"el-banlance-mg 本版不做减载，按标记前的功率编译场景", "flags": short,
+                    "hours": tot.get("islandShortHours")})
+    return out
+
+
+def _study_findings(qsts_report: dict | None, n1_report: dict | None) -> list[dict]:
+    """全年逐段潮流（55）与 N-1（56）的越限转成 findings。
+
+    处置闭环直接读 55/56；若不在这里汇总，run 的摘要和前端只看得到代表断面，全年越限和事故后越限会被漏看。
+    N-1 越限按（方式, 元件, 物理量）合并成一条，取越限最重的事故；基态全年潮流已越限的元件注明，
+    以便区分“事故引起”与“基态带入”。"""
+    out: list[dict] = []
+    base = set()
+    if qsts_report is not None:
+        for x in qsts_report.get("violations") or []:
+            base.add((x["topologyMode"], x["element"], x["quantity"]))
+            out.append({"severity": "warning", "code": "QSTS_LIMIT_VIOLATION", "topologyMode": x["topologyMode"],
+                        "element": x["element"], "quantity": x["quantity"], "worst": x["worst"], "limit": x["limit"],
+                        "hours": x["hours"], "worstAtMin": x.get("worstAtMin"),
+                        "message": f"全年逐段潮流（{x['topologyMode']}）{x['element']} {x['quantity']} 最重 {x['worst']:.4g}，"
+                                   f"限值 {x['limit']:g}，越限 {x['hours']:g} h（t={x.get('worstAtMin')} min）"})
+        nc = qsts_report.get("notConverged") or []
+        if nc:
+            out.append({"severity": "warning", "code": "QSTS_NOT_CONVERGED", "count": len(nc),
+                        "message": f"全年逐段潮流有 {len(nc)} 个区间不收敛，见 55-network.qsts.json"})
+    if n1_report is not None:
+        grp: dict[tuple, list] = {}
+        for x in n1_report.get("violations") or []:
+            grp.setdefault((x["topologyMode"], x["element"], x["quantity"]), []).append(x)
+        for (mode, el, qty), xs in grp.items():
+            w = max(xs, key=lambda x: abs(x["worst"] - x["limit"]) / (abs(x["limit"]) or 1.0))
+            pre = (mode, el, qty) in base
+            out.append({"severity": "warning", "code": "N1_LIMIT_VIOLATION", "topologyMode": mode, "element": el,
+                        "quantity": qty, "worst": w["worst"], "limit": w["limit"], "worstContingency": w["contingency"],
+                        "worstAtMin": w.get("worstAtMin"), "contingencies": sorted({x["contingency"] for x in xs}),
+                        "baseCaseViolated": pre,
+                        "message": f"N-1（{mode}）{len({x['contingency'] for x in xs})} 个事故后 {el} {qty} 越限，最重 "
+                                   f"{w['worst']:.4g}（{w['contingency']}，t={w.get('worstAtMin')} min），限值 {w['limit']:g}"
+                                   + ("；基态全年潮流已越限" if pre else "")})
+        bad = [o for o in n1_report.get("outcomes") or [] if o.get("status") in ("COLLAPSE", "ERROR")]
+        for o in bad:
+            out.append({"severity": "warning", "code": "N1_COLLAPSE", "topologyMode": o["topologyMode"],
+                        "contingency": o["contingency"],
+                        "message": f"N-1（{o['topologyMode']}）{o['contingency']} 后 {o['status']}：{o.get('detail')}"})
+        nc = n1_report.get("notConverged") or []
+        if nc:
+            out.append({"severity": "warning", "code": "N1_NOT_CONVERGED", "count": len(nc),
+                        "message": f"N-1 有 {len(nc)} 个事故后状态不收敛，见 56-network.n1.json"})
+    return out
+
+
 def _dispatch_vs_ledger(report: dict, result: dict, tol: float = 1e-6) -> dict:
     t, f = report["totals"], result["totals"]
     pairs = {
@@ -178,9 +259,10 @@ def _findings(report: dict, mi_missing: list, stale: list, fb_log: dict) -> list
     for pr in report["protection"]:
         bad = [s for s in pr["sections"] if s["status"] == "insufficient"]
         if bad:
+            w = min(bad, key=lambda s: s["kSen"])
             add("warning", "PROTECTION_SENSITIVITY_INSUFFICIENT",
                 f"{pr['id']}（{pr['faultBus']}，动作值 {pr['pickupA']:g} A）在 {len(bad)} 个断面灵敏系数低于 {pr['kSenMin']}，"
-                f"最低 {pr['worstKSen']:.2f}（{', '.join(sorted({s['mode'] for s in bad}))} 方式）", id=pr["id"])
+                f"最低 {pr['worstKSen']:.2f}（{', '.join(sorted({s['mode'] for s in bad}))} 方式；{w['method']}）", id=pr["id"])
     if mi_missing:
         cnt = collections.Counter(m["type"] for m in mi_missing)
         add("info", "SECTION_COVERAGE_GAP", f"fsm-mg modeIndex.missing 共 {len(mi_missing)} 项（{dict(cnt)}），这些断面未计算",
@@ -338,7 +420,12 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
         "feedback": fb_log,
         "networkCompliance": r3.get("networkCompliance"),
     }
-    report["findings"] = _findings(report, r2["modeIndex"]["missing"], stale, fb_log)
+    extra = _study_findings(qsts_report, n1_report)
+    if dispatch_report is not None:
+        extra = _dispatch_findings(dispatch_report, read_json(scen_path),
+                                   out_dir / "05-dispatch" / "dispatch.segments.csv") + extra
+    report["findings"] = sorted(extra + _findings(report, r2["modeIndex"]["missing"], stale, fb_log),
+                                key=lambda x: {"error": 0, "warning": 1, "info": 2}[x["severity"]])
     write_json(out_dir / "50-network.report.json", report)
 
     # ---- balance（el-banlance-mg 参考实现或外部命令）------------------------------

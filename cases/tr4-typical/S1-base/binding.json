@@ -1,0 +1,549 @@
+{
+ "schema": "network-binding.v1",
+ "islandId": "TR4-S1",
+ "network": {
+  "file": "network.json",
+  "format": "pandapower-json",
+  "dataClass": "design"
+ },
+ "islandBuses": [
+  "S1",
+  "L1",
+  "F1",
+  "X1",
+  "S2",
+  "L2",
+  "F2",
+  "X2",
+  "H1",
+  "H2",
+  "PV1",
+  "PV2",
+  "PV3",
+  "PV4",
+  "ESS1",
+  "ESS2",
+  "ESS3",
+  "ESS4"
+ ],
+ "elements": {
+  "pcc": [
+   {
+    "id": "PCC",
+    "switches": [
+     "PCC"
+    ],
+    "extGrid": "GRID",
+    "skLabel": "35 kV 系统 S″k max 300 / min 180 MVA，R/X 0.1"
+   }
+  ],
+  "switches": [
+   {
+    "id": "PCC",
+    "switch": "PCC"
+   },
+   {
+    "id": "BC35",
+    "switch": "BC35"
+   },
+   {
+    "id": "TL1",
+    "switch": "TL1"
+   },
+   {
+    "id": "TL2",
+    "switch": "TL2"
+   },
+   {
+    "id": "T1",
+    "switch": "T1"
+   },
+   {
+    "id": "T2",
+    "switch": "T2"
+   },
+   {
+    "id": "BC10",
+    "switch": "BC10"
+   }
+  ],
+  "sources": [
+   {
+    "id": "PV1",
+    "kind": "pv",
+    "bus": "PV1",
+    "element": {
+     "table": "sgen",
+     "name": "PV1"
+    },
+    "capacityMW": 25.0,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "PV2",
+    "kind": "pv",
+    "bus": "PV2",
+    "element": {
+     "table": "sgen",
+     "name": "PV2"
+    },
+    "capacityMW": 25.0,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "PV3",
+    "kind": "pv",
+    "bus": "PV3",
+    "element": {
+     "table": "sgen",
+     "name": "PV3"
+    },
+    "capacityMW": 25.0,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "PV4",
+    "kind": "pv",
+    "bus": "PV4",
+    "element": {
+     "table": "sgen",
+     "name": "PV4"
+    },
+    "capacityMW": 25.0,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "ESS1",
+    "kind": "ess",
+    "bus": "ESS1",
+    "element": {
+     "table": "sgen",
+     "name": "ESS1"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "ESS2",
+    "kind": "ess",
+    "bus": "ESS2",
+    "element": {
+     "table": "sgen",
+     "name": "ESS2"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "ESS3",
+    "kind": "ess",
+    "bus": "ESS3",
+    "element": {
+     "table": "sgen",
+     "name": "ESS3"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   },
+   {
+    "id": "ESS4",
+    "kind": "ess",
+    "bus": "ESS4",
+    "element": {
+     "table": "sgen",
+     "name": "ESS4"
+    },
+    "gridForming": true,
+    "pf": {
+     "cosPhi": 1.0
+    }
+   }
+  ],
+  "loads": [
+   {
+    "id": "LOAD_F",
+    "cosPhi": 0.95,
+    "elements": [
+     {
+      "table": "load",
+      "name": "LD_F1",
+      "share": 0.5
+     },
+     {
+      "table": "load",
+      "name": "LD_F2",
+      "share": 0.5
+     }
+    ],
+    "onElementLoss": "shed"
+   },
+   {
+    "id": "LOAD_X",
+    "cosPhi": 0.9,
+    "elements": [
+     {
+      "table": "load",
+      "name": "LD_X1",
+      "share": 0.5
+     },
+     {
+      "table": "load",
+      "name": "LD_X2",
+      "share": 0.5
+     }
+    ],
+    "onElementLoss": "shed"
+   }
+  ],
+  "motors": []
+ },
+ "aggregates": {
+  "ESS": {
+   "members": [
+    "ESS1",
+    "ESS2",
+    "ESS3",
+    "ESS4"
+   ],
+   "shares": [
+    0.25,
+    0.25,
+    0.25,
+    0.25
+   ],
+   "reference": "ESS2"
+  },
+  "PV": {
+   "members": [
+    "PV1",
+    "PV2",
+    "PV3",
+    "PV4"
+   ],
+   "shares": [
+    0.25,
+    0.25,
+    0.25,
+    0.25
+   ]
+  }
+ },
+ "topology": {
+  "modes": {
+   "G01": {
+    "PCC": true,
+    "BC35": true,
+    "TL1": true,
+    "TL2": true,
+    "T1": true,
+    "T2": true,
+    "BC10": false
+   },
+   "I01": {
+    "PCC": false,
+    "BC35": true,
+    "TL1": true,
+    "TL2": true,
+    "T1": true,
+    "T2": true,
+    "BC10": false
+   }
+  },
+  "byFsmMode": {
+   "G": "G01",
+   "I": "I01",
+   "B": "I01"
+  }
+ },
+ "modeProfiles": {
+  "G": {
+   "protectionProfile": "PROT-GRID",
+   "groundingPoints": [
+    "GS35_1",
+    "GS10_1",
+    "GS10_2"
+   ]
+  },
+  "I": {
+   "protectionProfile": "PROT-ISLAND",
+   "groundingPoints": [
+    "GS35_1",
+    "GS10_1",
+    "GS10_2"
+   ]
+  },
+  "B": {
+   "protectionProfile": "PROT-ISLAND",
+   "groundingPoints": [
+    "GS35_1",
+    "GS10_1",
+    "GS10_2"
+   ]
+  }
+ },
+ "referenceVoltagePu": 1.0,
+ "loadsAsElements": true,
+ "limits": {
+  "voltagePu": [
+   {
+    "vnKvMin": 0.1,
+    "vnKvMax": 42.0,
+    "min": 0.95,
+    "max": 1.05,
+    "basis": "tr4 schemes/base.json limits：沿用 1 号 R2 算例限值 0.95～1.05 p.u.；PCC 功率因数取任务书 §2.2 的 0.98。工程定版时改为批准的电压范围。"
+   }
+  ],
+  "loadingPct": {
+   "line": 100.0,
+   "trafo": 100.0,
+   "source": 100.0
+  }
+ },
+ "representativePoints": [
+  "maxLoad",
+  "minLoad",
+  "maxImport",
+  "maxExport",
+  "maxRenewable",
+  "maxStorageCharge"
+ ],
+ "shortCircuit": {
+  "cases": [
+   "max",
+   "min"
+  ],
+  "lvTolPercent": 10,
+  "tkS": 3.0,
+  "converterMinK": {
+   "PV1": 1.1,
+   "PV2": 1.1,
+   "PV3": 1.1,
+   "PV4": 1.1,
+   "ESS1": 1.1,
+   "ESS2": 1.1,
+   "ESS3": 1.1,
+   "ESS4": 1.1
+  },
+  "equipment": [
+   {
+    "bus": "S1",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "L1",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "F1",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "X1",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "S2",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "L2",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "F2",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "X2",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "H1",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "H2",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "PV1",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "PV2",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "PV3",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "PV4",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "ESS1",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "ESS2",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "ESS3",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   },
+   {
+    "bus": "ESS4",
+    "ratingKA": 31.5,
+    "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
+   }
+  ],
+  "protection": [
+   {
+    "id": "FX1-OC3",
+    "faultBus": "X1",
+    "branch": "line:FX1",
+    "pickupA": 1120.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）1#负荷馈线（F1→X1） 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "FX2-OC3",
+    "faultBus": "X2",
+    "branch": "line:FX2",
+    "pickupA": 1120.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）2#负荷馈线（F2→X2） 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "LF1-OC3",
+    "faultBus": "F1",
+    "branch": "line:LF1",
+    "pickupA": 2340.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）1#负荷馈线（L1→F1） 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "LF2-OC3",
+    "faultBus": "F2",
+    "branch": "line:LF2",
+    "pickupA": 2340.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）2#负荷馈线（L2→F2） 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "TL1-OC3",
+    "faultBus": "H1",
+    "branch": "line:TL1",
+    "pickupA": 782.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）1#电源出线 TL-O1 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "TL2-OC3",
+    "faultBus": "H2",
+    "branch": "line:TL2",
+    "pickupA": 782.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）2#电源出线 TL-O2 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "PV1-OC3",
+    "faultBus": "PV1",
+    "branch": "line:C_PV1",
+    "pickupA": 569.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）1#光伏集电线路 PV1 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "PV2-OC3",
+    "faultBus": "PV2",
+    "branch": "line:C_PV2",
+    "pickupA": 569.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）2#光伏集电线路 PV2 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "PV3-OC3",
+    "faultBus": "PV3",
+    "branch": "line:C_PV3",
+    "pickupA": 569.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）3#光伏集电线路 PV3 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "PV4-OC3",
+    "faultBus": "PV4",
+    "branch": "line:C_PV4",
+    "pickupA": 569.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）4#光伏集电线路 PV4 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "ESS1-OC3",
+    "faultBus": "ESS1",
+    "branch": "line:C_ESS1",
+    "pickupA": 453.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）1#储能集电线路 ESS1 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "ESS2-OC3",
+    "faultBus": "ESS2",
+    "branch": "line:C_ESS2",
+    "pickupA": 453.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）2#储能集电线路 ESS2 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "ESS3-OC3",
+    "faultBus": "ESS3",
+    "branch": "line:C_ESS3",
+    "pickupA": 453.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）3#储能集电线路 ESS3 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   },
+   {
+    "id": "ESS4-OC3",
+    "faultBus": "ESS4",
+    "branch": "line:C_ESS4",
+    "pickupA": 453.0,
+    "kSenMin": 1.5,
+    "basis": "tr4 results/S1/07_settings.csv 保护区 1（G01、G03、I01、I03）4#储能集电线路 ESS4 过流Ⅲ段推荐定值；灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"
+   }
+  ]
+ },
+ "islandGridFormingAsPV": false
+}

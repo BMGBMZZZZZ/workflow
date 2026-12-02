@@ -1,0 +1,43 @@
+{
+ "source": {
+  "repo": "BMGBMZZZZZ/cases",
+  "branch": "claude/serene-franklin-cyl51a",
+  "path": "projects/tr4-typical",
+  "commit": "db74192b72d0fa40a12c8371b75938935f40ec91"
+ },
+ "scheme": "S7",
+ "scenario": "stress",
+ "capSteps": {},
+ "modes": {
+  "G01": {
+   "switches": {
+    "PCC": 1,
+    "BC10": 1
+   },
+   "grounds": [
+    "GS10_1"
+   ],
+   "category": "正常"
+  },
+  "I01": {
+   "switches": {
+    "PCC": 0,
+    "BC10": 1
+   },
+   "grounds": [
+    "GS10_1"
+   ],
+   "category": "正常"
+  }
+ },
+ "inputs": {
+  "schemes/base.json": "52dceb156d62b86e4b982177ddd9841123b65735c8d0ffb5aadb4083e945ecb6",
+  "schemes/S7.json": "62b21a1039e8d38a3c6599bd4494fa6cd65de14aa46e0ddd8d0681d96b0ff42a",
+  "profiles/tr4_shapes_8760.csv": "acc440f33a6522d005e7d6242a9f50070ba594ba8c94b768706da265e645348b",
+  "results/S7/07_settings.csv": "57b7762dcc8e05ae73b5e09afa24b22eb9582d5795cebff766c024bdc7a4ab89",
+  "mgflow/model.py": "d0e8e914db681e0c01257ed9f7175791edc5658111662ee5aab855925bae50a0",
+  "mgflow/energy.py": "9a1dfa20de877ba07e0ffcc0e7023d52c1a08e9cfd18339deba5f5abd29d4697",
+  "mgflow/modes.py": "0a44f45cacd4a87cad39bfa3cf19e60db09e33b593d51a8419975dd2681ca702"
+ },
+ "generator": "cases/tr4-typical/build_case.py"
+}

@@ -6,11 +6,12 @@
   并网组合（至少一台进线开关合位）
     DEAD_BUS            有岛内母线不带电
     UNINTENDED_ISLAND   有岛内母线与电网不连通（只能靠本地电源带电）
-    LOOP                经由岛内母线合环（两回进线并列），除非 ``topology.allowLoop`` 为真
+    LOOP                经由岛内母线合环（两回进线并列，或岛内电磁环网），除非 ``topology.allowLoop`` 为真
   孤网组合（进线开关全分）
     NO_GRID_FORMING     带电部分没有构网型电源
     DEAD_BUS            有岛内母线不带电
     MULTIPLE_ISLANDS    岛内母线分成多个电气岛（fsm-mg 为单岛模型）
+    LOOP                带电部分合环（如两台主变经两侧母联并列），除非 ``topology.allowLoop`` 为真
 适用范围：只判稳态连通性。合环电流、短时并列的短路水平、备自投配合等切换过程的校核不在这里。
 开关数 n 时枚举 2^n 个组合，n 超过 16 时拒绝执行。
 """
@@ -63,6 +64,10 @@ def enumerate_modes(b: Bound) -> dict:
                 viol.append("DEAD_BUS")
             if len(live) > 1:
                 viol.append("MULTIPLE_ISLANDS")
+            # 合环与是否并网无关：孤网里两台主变经两侧母联并列同样是电磁环网
+            powered = g.subgraph(set().union(*live) if live else set())
+            if any(set(cyc) & island for cyc in nx.cycle_basis(powered)) and not allow_loop:
+                viol.append("LOOP")
         names = [n for n, p in declared.items() if p == pos]
         rows.append({"switches": pos, "kind": "grid" if grid_tied else "island", "legal": not viol,
                      "violations": viol, "declaredAs": names})

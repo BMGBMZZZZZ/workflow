@@ -1,0 +1,104 @@
+{
+ "schema": "dispatch-case.v1",
+ "id": "tr4-S3-base",
+ "title": "tr4-typical S3（35 kV 并离网，50 MW 光伏 + 50 MW/200 MWh 储能，高负荷连续性）全年并网 base：自发自用、不上网、保留孤岛备用 SOC",
+ "dataClass": "project",
+ "horizon": {
+  "hours": 8760,
+  "stepMin": 60
+ },
+ "profiles": {
+  "file": "profiles.csv"
+ },
+ "fsm": {
+  "islandId": "TR4-S3",
+  "init": {
+   "projectType": "grid_tied",
+   "initialMode": "G",
+   "approved": true
+  },
+  "config": {
+   "reference": {
+    "kind": "grid",
+    "id": "PCC"
+   },
+   "pccSwitchId": "PCC",
+   "switches": [
+    {
+     "id": "PCC",
+     "closed": true
+    }
+   ],
+   "sources": [
+    {
+     "id": "ESS",
+     "kind": "ess",
+     "online": true
+    },
+    {
+     "id": "PV",
+     "kind": "pv",
+     "online": true
+    }
+   ],
+   "storage": [
+    {
+     "id": "ESS",
+     "baseMWh": 200.0,
+     "energyMWh": 100.0,
+     "minMWh": 20.0,
+     "maxMWh": 200.0,
+     "chargeEfficiency": 1.0,
+     "dischargeEfficiency": 0.95,
+     "chargeMaxMW": 50.0,
+     "dischargeMaxMW": 50.0
+    }
+   ],
+   "soc": {
+    "ids": [
+     "ESS"
+    ],
+    "bs": null,
+    "shed": 0.3,
+    "start": null,
+    "delta": 0.01
+   },
+   "units": [],
+   "loads": [
+    {
+     "id": "LOAD_F",
+     "stage": "never",
+     "served": true
+    },
+    {
+     "id": "LOAD_X",
+     "stage": 1,
+     "served": true,
+     "restoreHoldMin": 10
+    }
+   ],
+   "restMs": 300000
+  }
+ },
+ "policy": {
+  "storage": {
+   "chargeHours": [],
+   "dischargeHours": [
+    [
+     0,
+     24
+    ]
+   ],
+   "gridReserveSoc": 0.3
+  },
+  "pcc": {
+   "maxImportMW": 30.0,
+   "maxExportMW": 0.0
+  },
+  "island": {
+   "resyncDelayMin": 0.5,
+   "minGapMin": 120
+  }
+ },
+ "outages": []
+}

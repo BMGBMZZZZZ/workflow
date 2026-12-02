@@ -1,0 +1,131 @@
+{
+ "schema": "dispatch-case.v1",
+ "id": "tr4-S7-stress",
+ "title": "tr4-typical S7（10 kV 并离网，20 MW 光伏 + 20 MW/80 MWh 储能，4 回集电）全年并网 stress：自发自用、不上网、保留孤岛备用 SOC",
+ "dataClass": "project",
+ "horizon": {
+  "hours": 8760,
+  "stepMin": 60
+ },
+ "profiles": {
+  "file": "profiles.csv",
+  "modifiers": [
+   {
+    "id": "stress-load",
+    "startHour": 0,
+    "endHour": 8760,
+    "factors": {
+     "LOAD_F": 1.15,
+     "LOAD_X": 1.15
+    }
+   },
+   {
+    "id": "stress-cloudy-1",
+    "startHour": 336,
+    "endHour": 504,
+    "factors": {
+     "PV": 0.2
+    }
+   },
+   {
+    "id": "stress-cloudy-2",
+    "startHour": 4704,
+    "endHour": 4872,
+    "factors": {
+     "PV": 0.2
+    }
+   }
+  ]
+ },
+ "fsm": {
+  "islandId": "TR4-S7",
+  "init": {
+   "projectType": "grid_tied",
+   "initialMode": "G",
+   "approved": true
+  },
+  "config": {
+   "reference": {
+    "kind": "grid",
+    "id": "PCC"
+   },
+   "pccSwitchId": "PCC",
+   "switches": [
+    {
+     "id": "PCC",
+     "closed": true
+    }
+   ],
+   "sources": [
+    {
+     "id": "ESS",
+     "kind": "ess",
+     "online": true
+    },
+    {
+     "id": "PV",
+     "kind": "pv",
+     "online": true
+    }
+   ],
+   "storage": [
+    {
+     "id": "ESS",
+     "baseMWh": 80.0,
+     "energyMWh": 40.0,
+     "minMWh": 8.0,
+     "maxMWh": 80.0,
+     "chargeEfficiency": 1.0,
+     "dischargeEfficiency": 0.95,
+     "chargeMaxMW": 20.0,
+     "dischargeMaxMW": 20.0
+    }
+   ],
+   "soc": {
+    "ids": [
+     "ESS"
+    ],
+    "bs": null,
+    "shed": 0.3,
+    "start": null,
+    "delta": 0.01
+   },
+   "units": [],
+   "loads": [
+    {
+     "id": "LOAD_F",
+     "stage": "never",
+     "served": true
+    },
+    {
+     "id": "LOAD_X",
+     "stage": 1,
+     "served": true,
+     "restoreHoldMin": 10
+    }
+   ],
+   "restMs": 300000
+  }
+ },
+ "policy": {
+  "storage": {
+   "chargeHours": [],
+   "dischargeHours": [
+    [
+     0,
+     24
+    ]
+   ],
+   "gridReserveSoc": 0.3
+  },
+  "pcc": {
+   "maxImportMW": 10.0,
+   "maxExportMW": 0.0
+  },
+  "island": {
+   "resyncDelayMin": 0.5,
+   "minGapMin": 120
+  }
+ },
+ "outages": []
+}

@@ -467,7 +467,14 @@
               "faultBus",
               "pickupA",
               "kSenMin"
-            ]
+            ],
+            "properties": {
+              "branch": {
+                "type": "string",
+                "pattern": "^(line:[^:]+|trafo:[^:]+:(hv|lv))$",
+                "description": "保护所在支路（CT 处），faultBus 须为其端点。给出时按校核点故障时该支路流过的电流算灵敏系数；不给时按故障母线总电流，校核点还有其它馈入（对侧电源、并联通道）时会高估"
+              }
+            }
           }
         }
       }

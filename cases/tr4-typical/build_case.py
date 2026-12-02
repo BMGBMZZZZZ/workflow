@@ -1,0 +1,385 @@
+"""把 tr4-typical 的一个并网方案转成 workflow 算例（case.v1 + network-binding.v1 + dispatch-case.v1）。
+
+来源：BMGBMZZZZZ/cases 分支 claude/serene-franklin-cyl51a，目录 projects/tr4-typical（下称 tr4）。
+网络直接调用 tr4 自己的 mgflow.model.build / to_pandapower 生成，再补 workflow 需要的并网点开关、
+方式开关、短路参数；运行方式取 tr4 mgflow.modes.enumerate_modes 编号的 G01 / I01；
+负荷与光伏曲线按 tr4 mgflow.energy.run 的同一公式生成。
+
+用法：
+    python cases/tr4-typical/build_case.py --source <tr4-typical 目录> --scheme S7 --scenario base \
+        --out cases/tr4-typical/S7-base [--cap-steps VC1=1,VC2=1]
+
+输入：
+    --source     tr4-typical 目录（含 mgflow/、schemes/、profiles/、results/）
+    --scheme     方案号，须为并网方案（S1、S3、S5、S7）
+    --scenario   base / stress（tr4 mgflow.energy.SCENARIOS）
+    --cap-steps  10 kV 电容器组的静态投入档数（缺省全部 0）。tr4 逐时控制、档位逐时继承；
+                 workflow 的网络是静态的，按 tr4 全年主导档位给定（见 README“口径差”）
+输出（--out 目录）：
+    network.json        pandapower 网络（含并网点外侧母线 GRID、外网 ext_grid、方式开关）
+    binding.json        network-binding.v1
+    dispatch-case.json  el-banlance-mg 的 dispatch-case.v1（无失网窗口，全年并网）
+    profiles.csv        逐时负荷组与光伏可用功率，MW
+    case.json           case.v1
+    provenance.json     来源提交、输入文件 sha256、生成参数
+假设（与 tr4 的对应关系，详见 README）：
+    1. 能量层：tr4 并网策略“缺电先放电到孤岛备用 SOC、再购电；富余先充电、不上网、余量弃光”
+       映射为 el-banlance 的 dischargeHours=[[0,24]]、chargeHours=[]、gridReserveSoc=soc_island_reserve、
+       maxExportMW=export_cap_mw、maxImportMW=import_cap_mw。tr4 在购电达上限时动用备用 SOC 和切负荷，
+       el-banlance 只记 IMPORT_LIMIT_EXCEEDED，这部分时段不等价（S1 base 有 263 h）。
+    2. 储能、光伏按台数均分（tr4 set_injections 同式）；SVG 不进潮流（tr4 qsts 同口径）。
+    3. 短路：变流器按电流源，k 取 tr4 限流倍数区间上限（与 tr4 θ_max 一致），converterMinK 取区间下限；
+       线路短路终温 70 °C（R 修正 1.2，与 tr4 θ_min 的 r_temp 一致）；不含电动机反馈（workflow 不建模）。
+适用范围：tr4 两段镜像模板的并网方案；纯离网方案（S2、S4、S6、S8）el-banlance 不支持（只能从 G 起算）。
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+SOURCE_REPO = "BMGBMZZZZZ/cases"
+SOURCE_BRANCH = "claude/serene-franklin-cyl51a"
+SOURCE_PATH = "projects/tr4-typical"
+
+
+def sha256(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def git_head(p: Path) -> str | None:
+    try:
+        return subprocess.run(["git", "-C", str(p), "rev-parse", "HEAD"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def parse_steps(text: str | None) -> dict:
+    out = {}
+    for part in (text or "").split(","):
+        if part.strip():
+            k, v = part.split("=")
+            out[k.strip()] = int(v)
+    return out
+
+
+def tr4_modules(src: Path):
+    sys.path.insert(0, str(src))
+    from mgflow import energy as EN  # noqa: E402
+    from mgflow import model as M  # noqa: E402
+    from mgflow import modes as MD  # noqa: E402
+
+    return M, EN, MD
+
+
+def pick_modes(m, MD) -> dict:
+    """tr4 编号的 G01 / I01（各 regime 第一个“正常”方式），去掉接地开关。"""
+    legal, _ = MD.enumerate_modes(m)
+    out = {}
+    for x in legal:
+        if x["id"] in ("G01", "I01"):
+            out[x["id"]] = {"switches": {k: int(v) for k, v in x["switches"].items() if not k.startswith("GS")},
+                            "category": x["category"],
+                            "grounds": [k for k, v in x["switches"].items() if k.startswith("GS") and v]}
+    if "G01" not in out:
+        raise SystemExit("该方案没有并网方式（纯离网方案不在本转换器范围内）")
+    return out
+
+
+# ---------------------------------------------------------------- network
+def build_network(M, m, cfg: dict, g01: dict, cap_steps: dict):
+    import pandapower as pp
+
+    net = M.to_pandapower(m, {**g01, **{g["sw"]: 1 for g in m.grounds}}, "grid")
+    del net["_idx"]
+    # 方式开关：tr4 用 in_service 表示可投切支路，workflow 用 pandapower switch
+    for b in m.branches:
+        if b.get("sw") is None:
+            continue
+        closed = bool(g01.get(b["sw"], 1))
+        if b["kind"] == "line":
+            i = int(net.line.index[net.line.name == b["id"]][0])
+            net.line.at[i, "in_service"] = True
+            bus = int(net.line.at[i, "from_bus"])
+            pp.create_switch(net, bus, i, et="l", closed=closed, type="CB", name=b["sw"])
+        else:
+            i = int(net.trafo.index[net.trafo.name == b["id"]][0])
+            net.trafo.at[i, "in_service"] = True
+            bus = int(net.trafo.at[i, "lv_bus"])
+            pp.create_switch(net, bus, i, et="t", closed=closed, type="CB", name=b["sw"])
+    # 并网点：外网母线 GRID + 进线开关 PCC（零阻抗，tr4 把外网直接挂在站端母线）
+    net.ext_grid.drop(net.ext_grid.index, inplace=True)
+    s1 = int(net.bus.index[net.bus.name == m.sbus[1]][0])
+    vn = float(net.bus.at[s1, "vn_kv"])
+    gb = pp.create_bus(net, vn_kv=vn, name="GRID")
+    g = cfg["grid"]
+    pp.create_ext_grid(net, gb, vm_pu=cfg["station"]["vref_grid_pu"], name="GRID",
+                       s_sc_max_mva=g["sk_max_mva"], s_sc_min_mva=g["sk_min_mva"], rx_max=g["rx"], rx_min=g["rx"])
+    pp.create_switch(net, gb, s1, et="b", closed=True, type="CB", name="PCC")
+    # 变流器：全功率变流器按电流源；k 取限流倍数区间上限（tr4 θ_max）
+    k_pv = M.interval(cfg["pv_inverter"]["k_limit"])[1]
+    k_ess = M.interval(cfg["pcs"]["k_limit"])[1]
+    for s in m.sources:
+        if s["kind"] not in ("pv", "ess"):
+            continue
+        i = int(net.sgen.index[net.sgen.name == s["id"]][0])
+        net.sgen.at[i, "type"] = s["kind"].upper()
+        net.sgen.at[i, "generator_type"] = "current_source"
+        net.sgen.at[i, "current_source"] = True
+        net.sgen.at[i, "k"] = k_pv if s["kind"] == "pv" else k_ess
+    # 短路终温：R(θe) = [1 + 0.004(θe − 20)]·R20 = 1.2·R20（tr4 θ_min 的 r_temp）
+    net.line["endtemp_degree"] = 20.0 + (1.2 - 1.0) / 0.004
+    for c in m.caps:
+        i = int(net.shunt.index[net.shunt.name == c["id"]][0])
+        net.shunt.at[i, "step"] = int(cap_steps.get(c["id"], 0))
+    return net
+
+
+# ---------------------------------------------------------------- profiles
+def profiles(M, EN, cfg: dict, scenario: str):
+    shapes = M.load_shapes()
+    sc = EN.SCENARIOS[scenario]
+    share_f = cfg["load"]["share_F"]
+    load = 2 * cfg["load_mw_per_section"] * shapes["load_pu"].to_numpy()
+    pv = cfg["pv_mw"] * shapes[sc["pv_shape"]].to_numpy()
+    rows = [{"LOAD_F": float(load[t] * share_f), "LOAD_X": float(load[t] * (1 - share_f)), "PV": float(pv[t])}
+            for t in range(len(shapes))]
+    mods = []
+    if sc["load_factor"] != 1.0:
+        mods.append({"id": f"{scenario}-load", "startHour": 0, "endHour": len(shapes),
+                     "factors": {"LOAD_F": sc["load_factor"], "LOAD_X": sc["load_factor"]}})
+    for k, (a, b) in enumerate(sc["cloudy_weeks"], 1):
+        mods.append({"id": f"{scenario}-cloudy-{k}", "startHour": a, "endHour": b, "factors": {"PV": sc["cloudy_factor"]}})
+    return rows, mods
+
+
+# ---------------------------------------------------------------- binding
+def protection_rows(src: Path, sid: str, m, mode: str = "G01") -> list[dict]:
+    """tr4 07_settings.csv 里各馈线、集电线、35 kV 线路过流Ⅲ段的定值，取 ``mode`` 所在保护区的那一行。
+
+    校核点取本线末端母线，``branch`` 给出本线，workflow 按本线流过的电流校核。tr4 判该保护区无解（无推荐值）时
+    取躲负荷电流的下限 lo 作动作值，让 workflow 在同一约束下复核，并在 basis 中注明。"""
+    f = src / "results" / sid / "07_settings.csv"
+    if not f.exists():
+        return []
+    lines = {b["id"].removeprefix("C_"): b for b in m.branches if b["kind"] == "line"}
+    out = []
+    with open(f, encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            if r["function"] != "过流Ⅲ段" or r["relay"] not in lines or mode not in r["modes"].split("、"):
+                continue
+            rec = r["recommended"].strip()
+            pick = float(rec) if rec else float(r["lo"])
+            how = "推荐定值" if rec else f"无推荐值（tr4 判{r['status']}，无解方式 {r['infeasible_modes']}），取躲负荷电流下限 lo"
+            br = lines[r["relay"]]
+            out.append({"id": f"{r['relay']}-OC3", "faultBus": br["t"], "branch": f"line:{br['id']}", "pickupA": pick,
+                        "kSenMin": 1.5,
+                        "basis": f"tr4 results/{sid}/07_settings.csv 保护区 {r['zone']}（{r['modes']}）{r['bay']} 过流Ⅲ段{how}；"
+                                 f"灵敏系数门槛 1.5 取 tr4 base.json protection.k_sen_main（行业惯例，DL/T 584-2017 条款未逐条核对）"})
+    return out
+
+
+def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict]) -> dict:
+    island_buses = list(m.buses)
+    sw_ids = list(modes["G01"]["switches"])
+    pv = [s for s in m.sources if s["kind"] == "pv"]
+    ess = [s for s in m.sources if s["kind"] == "ess"]
+    bs = [s["id"] for s in ess if s.get("blackstart")] or [ess[0]["id"]]
+    kmin_pv = M_interval(cfg["pv_inverter"]["k_limit"])[0]
+    kmin_ess = M_interval(cfg["pcs"]["k_limit"])[0]
+    sources = [{"id": s["id"], "kind": "pv", "bus": s["bus"], "element": {"table": "sgen", "name": s["id"]},
+                "capacityMW": s["sn"], "pf": {"cosPhi": 1.0}} for s in pv]
+    sources += [{"id": s["id"], "kind": "ess", "bus": s["bus"], "element": {"table": "sgen", "name": s["id"]},
+                 "gridForming": bool(cfg["pcs"]["gfm"]), "pf": {"cosPhi": 1.0}} for s in ess]
+    ld = cfg["load"]
+    loads = []
+    for gid, tag, pf in (("LOAD_F", "F", ld["pf_F"]), ("LOAD_X", "X", ld["pf_X"])):
+        els = [x for x in m.loads if x["bus"].startswith(tag)]
+        loads.append({"id": gid, "cosPhi": pf,
+                      "elements": [{"table": "load", "name": x["id"], "share": 1.0 / len(els)} for x in els],
+                      "onElementLoss": "shed"})
+    kv_hi = max(m.buses.values())
+    lim = cfg["limits"]
+    eq = cfg["equipment"]
+    i01 = modes.get("I01")
+    topo_modes = {"G01": {k: bool(v) for k, v in modes["G01"]["switches"].items()}}
+    by_fsm = {"G": "G01"}
+    if i01:
+        topo_modes["I01"] = {k: bool(v) for k, v in i01["switches"].items()}
+        by_fsm |= {"I": "I01", "B": "I01"}
+    return {
+        "schema": "network-binding.v1",
+        "islandId": f"TR4-{sid}",
+        "network": {"file": "network.json", "format": "pandapower-json", "dataClass": "design"},
+        "islandBuses": island_buses,
+        "elements": {
+            "pcc": [{"id": "PCC", "switches": ["PCC"], "extGrid": "GRID",
+                     "skLabel": f"{m.buses[m.sbus[1]]:g} kV 系统 S″k max {cfg['grid']['sk_max_mva']:g} / "
+                                f"min {cfg['grid']['sk_min_mva']:g} MVA，R/X {cfg['grid']['rx']:g}"}],
+            "switches": [{"id": s, "switch": s} for s in sw_ids],
+            "sources": sources,
+            "loads": loads,
+            "motors": [],
+        },
+        "aggregates": {
+            "ESS": {"members": [s["id"] for s in ess], "shares": [1.0 / len(ess)] * len(ess), "reference": bs[0]},
+            "PV": {"members": [s["id"] for s in pv], "shares": [1.0 / len(pv)] * len(pv)},
+        },
+        "topology": {"modes": topo_modes, "byFsmMode": by_fsm},
+        "modeProfiles": {k: {"protectionProfile": f"PROT-{'GRID' if k == 'G' else 'ISLAND'}",
+                             "groundingPoints": modes[v]["grounds"]} for k, v in by_fsm.items()},
+        "referenceVoltagePu": cfg["station"]["vref_grid_pu"],
+        "loadsAsElements": True,
+        "limits": {
+            "voltagePu": [{"vnKvMin": 0.1, "vnKvMax": kv_hi * 1.2, "min": lim["v_min_pu"], "max": lim["v_max_pu"],
+                           "basis": f"tr4 schemes/base.json limits：{lim['basis']}"}],
+            "loadingPct": {"line": lim["loading_max_pct"], "trafo": lim["loading_max_pct"],
+                           "source": lim["loading_max_pct"]},
+        },
+        "representativePoints": ["maxLoad", "minLoad", "maxImport", "maxExport", "maxRenewable", "maxStorageCharge"],
+        "shortCircuit": {
+            "cases": ["max", "min"],
+            "lvTolPercent": 10,
+            "tkS": eq["thermal_s"],
+            "converterMinK": {**{s["id"]: kmin_pv for s in pv}, **{s["id"]: kmin_ess for s in ess}},
+            "equipment": [{"bus": b, "ratingKA": eq["breaker_ka"],
+                           "basis": f"tr4 schemes/base.json equipment：{eq['basis']}"} for b in island_buses],
+            "protection": prot,
+        },
+        "islandGridFormingAsPV": False,
+    }
+
+
+def M_interval(x):
+    if isinstance(x, dict) and "interval" in x:
+        return tuple(x["interval"])
+    v = x["value"] if isinstance(x, dict) else x
+    return (v, v)
+
+
+# ---------------------------------------------------------------- dispatch
+def build_dispatch(cfg: dict, sid: str, scenario: str, mods: list[dict]) -> dict:
+    pcs, g = cfg["pcs"], cfg["grid"]
+    e = float(cfg["ess_mwh"])
+    p = float(cfg["ess_mw"])
+    prof = {"file": "profiles.csv"}
+    if mods:
+        prof["modifiers"] = mods
+    return {
+        "schema": "dispatch-case.v1",
+        "id": f"tr4-{sid}-{scenario}",
+        "title": f"tr4-typical {sid}（{cfg.get('name', '')}）全年并网 {scenario}：自发自用、不上网、保留孤岛备用 SOC",
+        "dataClass": "project",
+        "horizon": {"hours": 8760, "stepMin": 60},
+        "profiles": prof,
+        "fsm": {
+            "islandId": f"TR4-{sid}",
+            "init": {"projectType": "grid_tied", "initialMode": "G", "approved": True},
+            "config": {
+                "reference": {"kind": "grid", "id": "PCC"},
+                "pccSwitchId": "PCC",
+                "switches": [{"id": "PCC", "closed": True}],
+                "sources": [{"id": "ESS", "kind": "ess", "online": True}, {"id": "PV", "kind": "pv", "online": True}],
+                "storage": [{"id": "ESS", "baseMWh": e, "energyMWh": pcs["soc_init"] * e, "minMWh": pcs["soc_min"] * e,
+                             "maxMWh": pcs["soc_max"] * e, "chargeEfficiency": pcs["eff_charge"],
+                             "dischargeEfficiency": pcs["eff_discharge"], "chargeMaxMW": p, "dischargeMaxMW": p}],
+                "soc": {"ids": ["ESS"], "bs": None, "shed": pcs["soc_island_reserve"], "start": None, "delta": 0.01},
+                "units": [],
+                "loads": [{"id": "LOAD_F", "stage": "never", "served": True},
+                          {"id": "LOAD_X", "stage": 1, "served": True, "restoreHoldMin": 10}],
+                "restMs": 300000,
+            },
+        },
+        "policy": {
+            "storage": {"chargeHours": [], "dischargeHours": [[0, 24]], "gridReserveSoc": pcs["soc_island_reserve"]},
+            "pcc": {"maxImportMW": g["import_cap_mw"], "maxExportMW": g["export_cap_mw"]},
+            "island": {"resyncDelayMin": 0.5, "minGapMin": 120},
+        },
+        "outages": [],
+    }
+
+
+def build_case(cfg: dict, sid: str, scenario: str, kss: float) -> dict:
+    return {
+        "schema": "case.v1",
+        "id": f"tr4-{sid}-{scenario}",
+        "title": f"tr4-typical {sid}（{cfg.get('name', '')}）全年并网 {scenario}：与 tr4 入库结果对拍",
+        "dataClass": "design",
+        "scenario": {"dispatchCase": "dispatch-case.json"},
+        "binding": "binding.json",
+        "solver": {"engine": "perunit", "crossCheck": "pandapower"},
+        "feedback": True,
+        "balance": {"resolutionMin": 60},
+        "qsts": {"enabled": True},
+        "n1": {"enabled": True, "sample": "screen", "topK": 24, "selfStartFactor": kss},
+    }
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--source", type=Path, required=True)
+    ap.add_argument("--scheme", required=True)
+    ap.add_argument("--scenario", default="base", choices=["base", "stress"])
+    ap.add_argument("--cap-steps", default="")
+    ap.add_argument("--out", type=Path, required=True)
+    a = ap.parse_args(argv)
+    src = a.source.resolve()
+    M, EN, MD = tr4_modules(src)
+    import pandapower as pp
+
+    cfg = M.load_scheme(a.scheme)
+    if not cfg["grid_connected"]:
+        raise SystemExit(f"{a.scheme} 是纯离网方案：el-banlance-mg 只能从并网起算，本转换器不支持")
+    m = M.build(cfg)
+    modes = pick_modes(m, MD)
+    steps = parse_steps(a.cap_steps)
+    unknown = set(steps) - {c["id"] for c in m.caps}
+    if unknown:
+        raise SystemExit(f"--cap-steps 中的电容器不存在：{sorted(unknown)}")
+    out = a.out
+    out.mkdir(parents=True, exist_ok=True)
+    net = build_network(M, m, cfg, modes["G01"]["switches"], steps)
+    pp.to_json(net, str(out / "network.json"))
+    rows, mods = profiles(M, EN, cfg, a.scenario)
+    with open(out / "profiles.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["LOAD_F", "LOAD_X", "PV"])
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: repr(v) for k, v in r.items()})
+    prot = protection_rows(src, a.scheme, m)
+    binding = build_binding(cfg, m, modes, a.scheme, prot)
+    dispatch = build_dispatch(cfg, a.scheme, a.scenario, mods)
+    kss = float(M.val(cfg["motor"]["kss"]))
+    case = build_case(cfg, a.scheme, a.scenario, kss)
+    for name, obj in (("binding.json", binding), ("dispatch-case.json", dispatch), ("case.json", case)):
+        (out / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    inputs = [src / "schemes" / "base.json", src / "schemes" / f"{a.scheme}.json",
+              src / "profiles" / "tr4_shapes_8760.csv"]
+    if (src / "results" / a.scheme / "07_settings.csv").exists():
+        inputs.append(src / "results" / a.scheme / "07_settings.csv")
+    for f in ("model.py", "energy.py", "modes.py"):
+        inputs.append(src / "mgflow" / f)
+    prov = {
+        "source": {"repo": SOURCE_REPO, "branch": SOURCE_BRANCH, "path": SOURCE_PATH, "commit": git_head(src)},
+        "scheme": a.scheme, "scenario": a.scenario, "capSteps": steps,
+        "modes": {k: {"switches": v["switches"], "grounds": v["grounds"], "category": v["category"]}
+                  for k, v in modes.items()},
+        "inputs": {str(p.relative_to(src)): sha256(p) for p in inputs},
+        "generator": "cases/tr4-typical/build_case.py",
+    }
+    (out / "provenance.json").write_text(json.dumps(prov, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps({"out": str(out), "buses": len(net.bus), "switches": list(net.switch.name),
+                      "modes": {k: v["switches"] for k, v in modes.items()}, "protection": len(prot)},
+                     ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

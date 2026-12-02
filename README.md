@@ -6,6 +6,8 @@
 
 > v0.4 更新：新增 N-1 叠加（`wf/contingency.py`，给出事故后越限和整定用负荷电流基础值）和越限处置闭环（`wf/remedy.py`，`python -m wf remedy`，按“控制 → 运行方式 → 一次设备”试用措施表，含不可行出口）。v0.3 的全年算例 [cases/synth-dualbus](cases/synth-dualbus/README.md)、调度宿主接入、拓扑映射、方式枚举和全年逐段潮流不变。目标工作流、实施计划和各阶段结果见 [docs/workflow.md](docs/workflow.md)。
 
+> v0.5 更新：用 tr4 典型方案（[cases/tr4-typical](cases/tr4-typical/README.md)，S1/S3/S5/S7 并网方案）做跑通测试，测试报告见 [REPORT](cases/tr4-typical/REPORT.md)。据此修了四处：保护灵敏度改按保护所在支路流过的电流（绑定新增可选字段 `shortCircuit.protection[].branch`；不给时仍按母线总电流，校核点有其它馈入时会高估）；孤网下判合环；调度宿主的购电越限、孤网缺电标志转成告警；全年逐段潮流与 N-1 的越限进入 findings 和运行摘要。
+
 演示数据全部是合成的（`dataClass: synthetic`），只用于打通流程和暴露失效模式，**不能用于工程结论**。
 
 ## 架构
@@ -200,6 +202,7 @@ tests/                   手算验算、适配层单元测试、端到端与外�
 docs/design.md           设计说明：问题定义、方案比较、难点、验证、待确认问题
 docs/workflow.md         目标工作流（七步）、实测数据与实施计划
 cases/synth-dualbus/     全年算例：双主变分段母线合成网络、调度输入、绑定
+cases/tr4-typical/       tr4 典型方案转成的全年算例、转换器、对拍脚本与测试报告
 tools/bench_qsts.py      全年时序潮流耗时测试
 .github/workflows/       CI：检出四仓库 → 构建 perunit → 测试 → 演示算例 → 上传产物
 ```

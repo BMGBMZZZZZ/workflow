@@ -327,6 +327,64 @@ def converter_estimate(b: Bound, net, energized: list[str], which: str) -> dict:
             "buses": buses}
 
 
+def run_sc_at(net, engine: str, case: str, opts: dict, bus: int) -> dict:
+    """单点故障，写出各支路流过的电流（res_line_sc / res_trafo_sc），用于保护安装处电流。"""
+    _quiet()
+    kw = dict(case=case, lv_tol_percent=int(opts.get("lvTolPercent", 10)), branch_results=True)
+    try:
+        if engine == "perunit":
+            import perunit
+
+            perunit.calc_sc(net, bus, **kw)
+        else:
+            import pandapower.shortcircuit as sc
+
+            sc.calc_sc(net, bus=bus, **kw)
+        return {"status": "ok"}
+    except Exception as ex:
+        return {"status": "error", "error": f"{type(ex).__name__}: {ex}"}
+
+
+def branch_ikss(net, ref: str) -> float | None:
+    """``line:<名称>`` 或 ``trafo:<名称>:hv|lv`` 在本次单点故障中流过的 I″k（kA）。"""
+    tab, name, *side = ref.split(":")
+    res = net[f"res_{tab}_sc"] if f"res_{tab}_sc" in net else None
+    if res is None or not len(res):
+        return None
+    idx = net[tab].index[net[tab].name == name]
+    col = "ikss_ka" if tab == "line" else f"ikss_{side[0]}_ka"
+    if len(idx) != 1 or idx[0] not in res.index or col not in res.columns:
+        return None
+    return finite(res.at[idx[0], col])
+
+
+def relay_currents(b: Bound, actual: dict, energized: list[str], which: str, opts: dict,
+                   engine: str, cross_check: str | None) -> dict:
+    """给出 branch 的保护：在其校核点单独设故障，取保护所在支路流过的电流。
+
+    母线总短路电流只在故障电流全部经过保护安装处时才等于保护感受到的电流；校核点还有其它馈入
+    （对侧电源、并联通道）时，用母线电流会高估灵敏系数。"""
+    rows = [p for p in opts.get("protection", []) if p.get("branch") and p["faultBus"] in energized]
+    by_bus: dict[str, list[dict]] = {}
+    for p in rows:
+        by_bus.setdefault(p["faultBus"], []).append(p)
+    out = {}
+    for fb, ps in by_bus.items():
+        net = build_sc_variant(b, actual)
+        twin = copy.deepcopy(net) if cross_check else None
+        run = run_sc_at(net, engine, which, opts, b.bus_index(fb))
+        other = run_sc_at(twin, cross_check, which, opts, b.bus_index(fb)) if twin is not None else None
+        for p in ps:
+            rec = {"branch": p["branch"], "faultBus": fb, "status": run["status"],
+                   "ikssKA": branch_ikss(net, p["branch"]) if run["status"] == "ok" else None}
+            if run["status"] != "ok":
+                rec["error"] = run.get("error")
+            if other is not None:
+                rec["crossCheckIkssKA"] = branch_ikss(twin, p["branch"]) if other["status"] == "ok" else None
+            out[p["id"]] = rec
+    return out
+
+
 def _sc_table(b: Bound, net, energized: list[str]) -> dict:
     out = {}
     res = net.res_bus_sc
@@ -398,6 +456,10 @@ def solve_sections(b: Bound, points: list[dict], cases: list[dict], *, engine: s
             res = {"solver": label, **run}
             if run["status"] == "ok":
                 res["buses"] = _sc_table(b, net, energized)
+                if which == "min":
+                    rc = relay_currents(b, case["actual"], energized, which, sc_opts, engine, cross_check)
+                    if rc:
+                        res["relayCurrents"] = rc
             res["converterEstimate"] = converter_estimate(b, net, energized, which)
             if twin is not None:
                 other = run_sc(twin, cross_check, which, sc_opts)
@@ -440,6 +502,10 @@ def protection_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
 
     IEC 结果按两相短路近似 I_k2 = (√3/2)·I_k3（远离发电机、Z2≈Z1）；孤网变流器主导时该近似不成立，
     改用限流估算并在 method 中注明。
+
+    给出 ``branch`` 的保护取校核点故障时该支路流过的电流（保护安装处电流）；不给时取故障母线总电流，
+    校核点还有其它馈入时会高估灵敏系数，method 中注明。IEC 60909 最小方式不计变流器，背后只有变流器的
+    保护在最小方式下电流为 0。
     """
     out = []
     for pr in b.binding.get("shortCircuit", {}).get("protection", []):
@@ -449,9 +515,16 @@ def protection_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
                 continue
             r = row.get("results", {}).get("min", {})
             v = (r.get("buses") or {}).get(pr["faultBus"], {}).get("ikssKA")
-            if r.get("status") == "ok" and v is not None:
+            rc = (r.get("relayCurrents") or {}).get(pr["id"]) or {}
+            if r.get("status") == "ok" and pr.get("branch") and rc.get("ikssKA") is not None:
+                i2 = rc["ikssKA"] * SQ3 / 2
+                method = f"IEC 60909-0 min, Ik2 = √3/2·Ik3, current in {pr['branch']}"
+                if rc["ikssKA"] == 0:
+                    method += " (nothing but converters behind the relay; IEC 60909 min leaves them out)"
+            elif r.get("status") == "ok" and v is not None:
                 i2 = v * SQ3 / 2
-                method = "IEC 60909-0 min, Ik2 = √3/2·Ik3"
+                method = "IEC 60909-0 min, Ik2 = √3/2·Ik3, bus total" + (
+                    "" if pr.get("branch") else " (no branch given: overestimates if the fault bus has other infeeds)")
             else:
                 est = (r.get("converterEstimate") or {})
                 v = (est.get("buses") or {}).get(pr["faultBus"], {}).get("ikssKA")
@@ -459,7 +532,8 @@ def protection_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
                 method = "converter current-limit estimate (not IEC 60909-0)" if v is not None else None
             k = None if i2 is None else i2 * 1000.0 / pr["pickupA"]
             per.append({"signature": row["signature"], "mode": row["mode"], "hours": row["hours"], "ik2MinKA": i2,
-                        "kSen": k, "method": method,
+                        "busIk3MinKA": (r.get("buses") or {}).get(pr["faultBus"], {}).get("ikssKA"),
+                        "relayIk3MinKA": rc.get("ikssKA"), "kSen": k, "method": method,
                         "status": "unknown" if k is None else ("ok" if k >= pr["kSenMin"] else "insufficient")})
         worst = min((p for p in per if p["kSen"] is not None), key=lambda p: p["kSen"], default=None)
         out.append({**pr, "sections": per, "worstKSen": worst["kSen"] if worst else None,
