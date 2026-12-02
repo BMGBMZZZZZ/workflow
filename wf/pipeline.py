@@ -20,7 +20,7 @@ from . import balance, binding, contracts, descriptor, feedback, front, fsm, sec
 from .util import read_json, sha256_file, write_json
 
 ROOT = Path(__file__).resolve().parent.parent
-REQUIRED = ("fsm-mg", "my-project")
+REQUIRED = ("fsm-mg",)  # my-project 只在用到 perunit 时必需，见 run()
 
 
 class PipelineError(RuntimeError):
@@ -202,6 +202,8 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
     engine = engine or case.get("solver", {}).get("engine", "perunit")
     if cross_check == "__case__":
         cross_check = case.get("solver", {}).get("crossCheck")
+    if "perunit" in (engine, cross_check) and not repos["my-project"]["present"]:
+        raise PipelineError(f"求解或对拍用到 perunit，但缺少仓库 my-project：{repos['my-project']['path']}")
     lap("prepare", s)
 
     # ---- fsm pass 1：不带网络描述，取得开关实位与运行轨迹 -------------------------

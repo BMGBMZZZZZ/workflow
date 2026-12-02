@@ -4,6 +4,8 @@
 
 **结论**：四个仓库已经按“编排仓库 + 固定提交号 + JSON 契约”串成一条可复算的流水线（pipeline）。演示算例跑通了 24 h 的完整闭环（失网 → 储能桥接 → 柴发带载 → 再并网）：fsm-mg 三遍回放的运行轨迹逐项一致；潮流和短路由 perunit 计算，与 pandapower 对拍，电压差约 1e-15 p.u.，Ik″ 相对差不超过 1.3e-14；电量平衡与 fsm-mg 的能量账本闭合。全流程约 3 s。el-banlance-mg 和 front-mg 目前是空仓库，这两个阶段先由本仓库的参考实现顶上，它们的输入输出契约（JSON Schema）已经定好。
 
+> v0.2 更新：新增目标工作流定义与实施计划 [docs/workflow.md](docs/workflow.md)、双主变分段母线合成网络 [cases/synth-dualbus](cases/synth-dualbus/README.md)、全年时序潮流耗时测试 `tools/bench_qsts.py`；只用 pandapower 求解时不再要求检出 my-project。
+
 演示数据全部是合成的（`dataClass: synthetic`），只用于打通流程和暴露失效模式，**不能用于工程结论**。
 
 ## 架构
@@ -87,6 +89,12 @@ python -m wf run --case cases/demo-ems-day --strict-pins
 python -m wf run --case cases/demo-ems-day --engine pandapower --no-cross-check
 ```
 
+5. 实测全年时序潮流耗时（约 10 分钟；加 `--hours 300` 可快速试跑）：
+
+```bash
+python tools/bench_qsts.py
+```
+
 结果在 `out/demo-ems-day/`，浏览器打开 `90-front.index.html` 即可查看（单文件，无外部依赖）。
 
 其他命令：`python -m wf repos` 查看各仓库实际检出的提交与固定值是否一致；`python -m wf fetch --ref fsm-mg=main` 临时改用别的分支联调（此时不要加 `--strict-pins`）。
@@ -167,5 +175,8 @@ contracts/               各阶段交接物的 JSON Schema
 cases/demo-ems-day/      演示算例：合成 10 kV 网络、绑定文件、算例配置
 tests/                   手算验算、适配层单元测试、端到端与外部挂钩测试
 docs/design.md           设计说明：问题定义、方案比较、难点、验证、待确认问题
+docs/workflow.md         目标工作流（七步）、实测数据与实施计划
+cases/synth-dualbus/     双主变分段母线合成网络（规模与耗时测试）
+tools/bench_qsts.py      全年时序潮流耗时测试
 .github/workflows/       CI：检出四仓库 → 构建 perunit → 测试 → 演示算例 → 上传产物
 ```
