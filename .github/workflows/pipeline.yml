@@ -1,0 +1,170 @@
+name: pipeline
+
+# 按 pipeline.json 固定的提交检出四个仓库，构建 perunit，跑测试和演示算例，上传全部中间产物。
+# 手动触发时可临时把某个仓库换成别的提交或分支（用于联调上游改动）；此时不加 --strict-pins，
+# run-manifest.json 的 repos.*.matchesPin 会记录实际用的提交与固定值不一致。
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      fsm_mg_ref:
+        description: "fsm-mg 提交或分支（留空用 pipeline.json 固定值）"
+        required: false
+        default: ""
+      my_project_ref:
+        description: "my-project 提交或分支（留空用固定值）"
+        required: false
+        default: ""
+      el_banlance_mg_ref:
+        description: "el-banlance-mg 提交或分支（留空用固定值）"
+        required: false
+        default: ""
+      front_mg_ref:
+        description: "front-mg 提交或分支（留空用固定值）"
+        required: false
+        default: ""
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  PYTHONUTF8: "1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    name: 四仓库串联：测试 + 演示算例
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+
+      # 输入只经环境变量进入脚本，不直接展开到 shell 里。
+      - name: Resolve repository refs from pipeline.json
+        id: refs
+        env:
+          O_FSM: ${{ inputs.fsm_mg_ref }}
+          O_PU: ${{ inputs.my_project_ref }}
+          O_BAL: ${{ inputs.el_banlance_mg_ref }}
+          O_FRONT: ${{ inputs.front_mg_ref }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          repos = json.load(open("pipeline.json", encoding="utf-8"))["repos"]
+          override = {"fsm-mg": "O_FSM", "my-project": "O_PU", "el-banlance-mg": "O_BAL", "front-mg": "O_FRONT"}
+          any_override = False
+          for name, var in override.items():
+              spec = repos[name]
+              ref = os.environ.get(var, "").strip()
+              any_override |= bool(ref)
+              key = name.replace("-", "_")
+              print(f"{key}_repo={spec['url'].removeprefix('https://github.com/')}")
+              print(f"{key}_ref={ref or spec['ref']}")
+          print("strict=" + ("" if any_override else "--strict-pins"))
+          PY
+          cat "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ steps.refs.outputs.fsm_mg_repo }}
+          ref: ${{ steps.refs.outputs.fsm_mg_ref }}
+          path: repos/fsm-mg
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ steps.refs.outputs.my_project_repo }}
+          ref: ${{ steps.refs.outputs.my_project_ref }}
+          path: repos/my-project
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ steps.refs.outputs.el_banlance_mg_repo }}
+          ref: ${{ steps.refs.outputs.el_banlance_mg_ref }}
+          path: repos/el-banlance-mg
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ steps.refs.outputs.front_mg_repo }}
+          ref: ${{ steps.refs.outputs.front_mg_ref }}
+          path: repos/front-mg
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install the Rust toolchain pinned by my-project (rust-toolchain.toml)
+        working-directory: repos/my-project
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: repos/my-project -> target
+
+      - name: Python dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Build the perunit wheel from my-project
+        working-directory: repos/my-project/python
+        run: maturin build --release --locked --out "$RUNNER_TEMP/wheels"
+
+      # 安装和自检放在仓库根目录：在 repos/my-project/python 里 import，会先找到当前目录下
+      # 没有编译产物（_native）的 perunit 源码包，而不是刚装好的 wheel。
+      - name: Install perunit
+        run: |
+          python -m pip install --no-deps --force-reinstall "$RUNNER_TEMP"/wheels/perunit-*.whl
+          python -c "import perunit; print('perunit', perunit.__version__, perunit.__file__)"
+
+      # pytest.ini 只收集 tests/（不跑 repos/ 里上游仓库的测试）；WF_REQUIRE_E2E=1 让端到端测试
+      # 在缺仓库或缺 perunit 时失败，而不是静默跳过。
+      - name: Tests
+        env:
+          WF_REQUIRE_E2E: "1"
+        run: python -m pytest -q -rs
+
+      # 退出码：0 正常；1 输入不合契约、仓库缺失、提交号不符或外部阶段失败；3 不变量不成立。
+      # 工程发现（灵敏度不足、IEC 60909 不适用等）不使本步失败，写在报告和页面里。
+      - name: Demo case demo-ems-day
+        run: |
+          python -m wf run --case cases/demo-ems-day --repos-dir repos --out out/demo-ems-day ${{ steps.refs.outputs.strict }} \
+            | tee "$RUNNER_TEMP/summary.txt"
+          { echo '### demo-ems-day'; echo '```'; cat "$RUNNER_TEMP/summary.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # 全年算例：调度宿主编译场景 → 拓扑映射 → 全年逐段潮流。fsm-mg 的回放结果很大，只上传汇总文件。
+      - name: Full-year case synth-dualbus
+        run: |
+          python -m wf run --case cases/synth-dualbus --repos-dir repos --out out/synth-dualbus ${{ steps.refs.outputs.strict }} \
+            | head -n 12 | tee "$RUNNER_TEMP/summary-dualbus.txt"
+          { echo '### synth-dualbus'; echo '```'; cat "$RUNNER_TEMP/summary-dualbus.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: synth-dualbus
+          path: |
+            out/synth-dualbus/run-manifest.json
+            out/synth-dualbus/05-dispatch/dispatch.report.json
+            out/synth-dualbus/32-network.modes.json
+            out/synth-dualbus/50-network.report.json
+            out/synth-dualbus/55-network.qsts.json
+            out/synth-dualbus/55-network.qsts.csv
+            out/synth-dualbus/56-network.n1.json
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: demo-ems-day
+          path: out/demo-ems-day
+          if-no-files-found: warn

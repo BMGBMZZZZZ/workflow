@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "front-bundle.v1",
+  "title": "前端数据包（front-mg 的输入契约）",
+  "description": "front-mg 只读本数据包，不直接读各阶段中间文件。字段增加属向后兼容；删除或改义须升 v2。",
+  "type": "object",
+  "required": ["schema", "case", "provenance", "status", "timeline", "transitions", "balance", "network", "findings"],
+  "properties": {
+    "schema": {"const": "front-bundle.v1"},
+    "case": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}, "title": {"type": ["string", "null"]}, "dataClass": {"type": ["string", "null"]}}},
+    "provenance": {"type": "object", "required": ["repos"]},
+    "status": {"type": "object", "required": ["fsm", "invariants", "networkCompliance"]},
+    "timeline": {"type": "array", "items": {"type": "object", "required": ["startMin", "endMin", "mode"],
+      "properties": {"mode": {"enum": ["G", "I", "B", "D"]}}}},
+    "transitions": {"type": "array", "items": {"type": "object", "required": ["timeMin", "rule", "status"]}},
+    "balance": {"type": "object", "required": ["kpis", "hourly"]},
+    "network": {"type": "object", "required": ["engine", "keys", "coverage", "pf", "sc", "equipment", "protection"]},
+    "findings": {"type": "array", "items": {"type": "object", "required": ["severity", "code", "message"]}}
+  }
+}

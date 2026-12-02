@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "case.v1",
+  "title": "算例定义",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "scenario",
+    "binding"
+  ],
+  "properties": {
+    "schema": {
+      "const": "case.v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "dataClass": {
+      "enum": [
+        "synthetic",
+        "design",
+        "as-built",
+        "field"
+      ]
+    },
+    "scenario": {
+      "type": "object",
+      "description": "fsm-mg V1.8 场景的来源，二选一：path（带 repo 时从该仓库按 pipeline.json 固定的提交读取，否则相对算例目录）；或 dispatchCase（el-banlance-mg 的 dispatch-case.v1 文件，相对算例目录，由调度宿主编译出场景）",
+      "oneOf": [
+        {
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "required": [
+            "dispatchCase"
+          ]
+        }
+      ],
+      "properties": {
+        "repo": {
+          "enum": [
+            "fsm-mg",
+            "el-banlance-mg"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "dispatchCase": {
+          "type": "string"
+        }
+      }
+    },
+    "binding": {
+      "type": "string"
+    },
+    "solver": {
+      "type": "object",
+      "properties": {
+        "engine": {
+          "enum": [
+            "perunit",
+            "pandapower"
+          ]
+        },
+        "crossCheck": {
+          "enum": [
+            "perunit",
+            "pandapower",
+            null
+          ]
+        }
+      }
+    },
+    "feedback": {
+      "type": "boolean"
+    },
+    "balance": {
+      "type": "object",
+      "properties": {
+        "resolutionMin": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "topologyWindows": {
+      "type": "array",
+      "description": "并网期间临时改用其他运行方式的时段（如主变检修）；方式名取自绑定的 topology.modes；起止时刻须落在场景帧上",
+      "items": {
+        "type": "object",
+        "required": [
+          "startMin",
+          "endMin",
+          "mode"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "startMin": {
+            "type": "number"
+          },
+          "endMin": {
+            "type": "number"
+          },
+          "mode": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "qsts": {
+      "type": "object",
+      "description": "全年逐段交流潮流",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "maxIntervals": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "n1": {
+      "type": "object",
+      "description": "N-1 叠加（wf/contingency.py）",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "infeed",
+              "branch",
+              "source"
+            ]
+          }
+        },
+        "sample": {
+          "enum": [
+            "screen",
+            "all"
+          ],
+          "description": "screen 只算按极值筛出的时刻，all 算全部区间"
+        },
+        "topK": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "selfStartFactor": {
+          "type": "number",
+          "minimum": 1,
+          "description": "自启动系数：统一乘在各支路最大负荷电流上，得到整定用负荷电流基础值"
+        },
+        "maxIntervals": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "remedy": {
+      "type": "object",
+      "description": "越限处置闭环的候选措施表（wf/remedy.py）",
+      "properties": {
+        "measures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "tier",
+              "targets",
+              "changes"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "tier": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ],
+                "description": "1 控制，2 运行方式，3 一次设备"
+              },
+              "title": {
+                "type": "string"
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "description": "针对的越限类别前缀"
+              },
+              "changes": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "file"
+                  ],
+                  "properties": {
+                    "file": {
+                      "enum": [
+                        "binding",
+                        "case",
+                        "dispatch",
+                        "network"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

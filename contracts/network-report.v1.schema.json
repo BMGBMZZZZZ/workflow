@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "network-report.v1",
+  "title": "断面潮流与短路校核报告",
+  "type": "object",
+  "required": ["schema", "caseId", "islandId", "engine", "network", "coverage", "pf", "sc", "equipment", "protection", "findings"],
+  "properties": {
+    "schema": {"const": "network-report.v1"},
+    "caseId": {"type": "string"}, "islandId": {"type": "string"},
+    "engine": {"type": "object", "required": ["name", "version", "label"],
+      "properties": {"name": {"enum": ["perunit", "pandapower"]}, "version": {"type": "string"}, "label": {"type": "string"},
+                     "repoSha": {"type": ["string", "null"]}, "crossCheck": {"type": ["string", "null"]}}},
+    "network": {"type": "object", "required": ["sha256", "keys"],
+      "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                     "keys": {"type": "object", "required": ["topologyKey", "pfModelKey", "rolesKey", "settingsKey", "scModelKey", "sourceModelKeys", "skKeys"]}}},
+    "coverage": {"type": "object", "required": ["pfGroups", "scGroups", "pfPoints", "missing"]},
+    "pf": {"type": "array", "items": {"type": "object",
+      "required": ["signature", "criteria", "mode", "timeMin", "endMin", "converged"],
+      "properties": {
+        "signature": {"type": "string", "pattern": "^pf_[0-9a-f]{64}$"},
+        "criteria": {"type": "array", "items": {"type": "string"}},
+        "mode": {"enum": ["G", "I", "B"]},
+        "converged": {"type": "boolean"}, "iterations": {"type": ["integer", "null"]},
+        "vmMin": {"type": ["number", "null"]}, "vmMax": {"type": ["number", "null"]},
+        "lossMW": {"type": "number"},
+        "violations": {"type": "array", "items": {"type": "object", "required": ["element", "quantity", "value", "limit"],
+          "properties": {"quantity": {"enum": ["voltage_pu", "loading_pct"]}}}},
+        "feedback": {"type": "object", "required": ["status"], "properties": {"status": {"enum": ["attached", "added", "skipped"]}}}
+      }}},
+    "sc": {"type": "array", "items": {"type": "object", "required": ["signature", "mode", "hours"],
+      "properties": {
+        "signature": {"type": "string", "pattern": "^sc_[0-9a-f]{64}$"},
+        "results": {"type": "object", "additionalProperties": {"type": "object", "required": ["status"],
+          "properties": {"status": {"enum": ["ok", "iec60909_not_applicable", "error"]}}}}
+      }}},
+    "equipment": {"type": "array"},
+    "protection": {"type": "array"},
+    "findings": {"type": "array", "items": {"type": "object", "required": ["severity", "code", "message"],
+      "properties": {"severity": {"enum": ["error", "warning", "info"]}}}},
+    "networkCompliance": {"type": ["object", "null"], "description": "第三遍回放中 fsm-mg 给出的网络校核结论"}
+  }
+}

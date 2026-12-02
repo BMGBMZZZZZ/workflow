@@ -1,0 +1,210 @@
+"""Network binding: map fsm-mg identifiers to a pandapower network and issue model keys.
+
+fsm-mg 的断面签名（engine/core/mode_index.cjs）要求“模型键由工程适配器签发，须能追到具体网络版本
+与控制方程或短路模型”。这里的键全部是网络文件与绑定参数的内容哈希：任何参数变动都会改变签名，
+旧的计算结果不会被静默复用。
+"""
+
+from __future__ import annotations
+
+import copy
+import warnings
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .util import read_json, sha256_file, short_hash
+
+SCHEMA = "network-binding.v1"
+
+
+class BindingError(ValueError):
+    pass
+
+
+def _pp():
+    warnings.filterwarnings("ignore", message=".*numba.*")
+    import logging
+
+    logging.getLogger("pandapower").setLevel(logging.ERROR)
+    import pandapower as pp
+
+    return pp
+
+
+def _rows(df, cols):
+    """Rows of a pandapower table as plain dicts, only the given columns, stable order."""
+    out = []
+    for idx, row in df.iterrows():
+        out.append({c: (row[c] if c in df.columns else None) for c in cols} | {"_idx": int(idx)})
+    return out
+
+
+@dataclass
+class Bound:
+    net: Any
+    binding: dict
+    network_file: Path
+    network_sha256: str
+    keys: dict = field(default_factory=dict)
+
+    # ---- lookups -------------------------------------------------------
+    def index(self, table: str, name: str) -> int:
+        df = self.net[table]
+        hits = df.index[df["name"] == name].tolist()
+        if len(hits) != 1:
+            raise BindingError(f"{table} 中名称为 {name!r} 的元件有 {len(hits)} 个，须恰好 1 个")
+        return int(hits[0])
+
+    def bus_index(self, name: str) -> int:
+        return self.index("bus", name)
+
+    def bus_name(self, idx: int) -> str:
+        return str(self.net.bus.at[idx, "name"])
+
+    @property
+    def sources(self) -> dict[str, dict]:
+        return {s["id"]: s for s in self.binding["elements"]["sources"]}
+
+    @property
+    def loads(self) -> dict[str, dict]:
+        return {g["id"]: g for g in self.binding["elements"]["loads"]}
+
+    @property
+    def switches(self) -> dict[str, dict]:
+        return {s["id"]: s for s in self.binding["elements"]["switches"]}
+
+    @property
+    def pccs(self) -> dict[str, dict]:
+        return {p["id"]: p for p in self.binding["elements"]["pcc"]}
+
+    def pcc_switches(self, p: dict) -> list[int]:
+        """并网点对应的 pandapower 开关号；多回进线时任一合位即并网。"""
+        return [self.index("switch", name) for name in (p.get("switches") or [p["switch"]])]
+
+    def pcc_closed(self, p: dict, sw: dict[int, bool]) -> bool:
+        return any(bool(sw.get(i)) for i in self.pcc_switches(p))
+
+    def fresh_net(self):
+        return copy.deepcopy(self.net)
+
+
+def load(binding_path: Path) -> Bound:
+    binding_path = Path(binding_path)
+    binding = read_json(binding_path)
+    if binding.get("schema") != SCHEMA:
+        raise BindingError(f"{binding_path} 不是 {SCHEMA}")
+    net_file = (binding_path.parent / binding["network"]["file"]).resolve()
+    pp = _pp()
+    net = pp.from_json(str(net_file))
+    bound = Bound(net=net, binding=binding, network_file=net_file, network_sha256=sha256_file(net_file))
+    validate(bound)
+    bound.keys = issue_keys(bound)
+    return bound
+
+
+def validate(b: Bound) -> None:
+    el = b.binding["elements"]
+    island = b.binding["islandBuses"]
+    for name in island:
+        b.bus_index(name)
+    for s in el["sources"]:
+        tab = s["element"]["table"]
+        if tab not in ("sgen", "gen"):
+            raise BindingError(f"电源 {s['id']} 的元件表须为 sgen 或 gen，而不是 {tab}")
+        i = b.index(tab, s["element"]["name"])
+        if b.bus_name(int(b.net[tab].at[i, "bus"])) != s["bus"]:
+            raise BindingError(f"电源 {s['id']} 的 bus 与网络中元件所接母线不一致")
+        if s["bus"] not in island:
+            raise BindingError(f"电源 {s['id']} 所接母线 {s['bus']} 不在 islandBuses 中")
+        if s["kind"] not in ("ess", "pv", "wind", "hydro", "genset"):
+            raise BindingError(f"电源 {s['id']} 的 kind 无效：{s['kind']}")
+    for g in el["loads"]:
+        els = g.get("elements") or [g["element"]]
+        for e in els:
+            b.index(e.get("table", "load"), e["name"])
+        if g.get("elements") and abs(sum(float(e["share"]) for e in els) - 1.0) > 1e-9:
+            raise BindingError(f"负荷组 {g['id']} 的 share 合计须为 1")
+    for s in el["switches"]:
+        b.index("switch", s["switch"])
+    for p in el["pcc"]:
+        if not p.get("switch") and not p.get("switches"):
+            raise BindingError(f"并网点 {p['id']} 须给出 switch 或 switches")
+        b.pcc_switches(p)
+        b.index("ext_grid", p["extGrid"])
+        if p.get("switches"):
+            listed = {s["switch"] for s in el["switches"]}
+            if set(p["switches"]) - listed:
+                raise BindingError(f"并网点 {p['id']} 的进线开关也须列入 elements.switches")
+        elif p["id"] not in b.switches:
+            raise BindingError(f"并网点 {p['id']} 也须列入 elements.switches（fsm-mg 按开关记录 PCC 位置）")
+    from . import topology
+
+    topology.validate(b)
+
+
+def issue_keys(b: Bound) -> dict[str, Any]:
+    net, bd = b.net, b.binding
+    bus = lambda i: b.bus_name(int(i))  # noqa: E731
+
+    topo = {
+        "bus": sorted((str(r["name"]), float(r["vn_kv"])) for _, r in net.bus.iterrows()),
+        "line": sorted((str(r["name"]), bus(r["from_bus"]), bus(r["to_bus"])) for _, r in net.line.iterrows()),
+        "trafo": sorted((str(r["name"]), bus(r["hv_bus"]), bus(r["lv_bus"])) for _, r in net.trafo.iterrows()),
+        "switch": sorted((str(r["name"]), bus(r["bus"]), str(r["et"]),
+                          bus(r["element"]) if r["et"] == "b" else str(net[{"l": "line", "t": "trafo"}[r["et"]]].at[int(r["element"]), "name"]))
+                         for _, r in net.switch.iterrows()),
+        "ext_grid": sorted((str(r["name"]), bus(r["bus"])) for _, r in net.ext_grid.iterrows()),
+        "injections": sorted((t, str(r["name"]), bus(r["bus"])) for t in ("load", "sgen", "gen", "shunt", "motor")
+                             for _, r in net[t].iterrows()),
+        "islandBuses": sorted(bd["islandBuses"]),
+    }
+    line_cols = ["name", "length_km", "r_ohm_per_km", "x_ohm_per_km", "c_nf_per_km", "g_us_per_km", "parallel", "df"]
+    trafo_cols = ["name", "sn_mva", "vn_hv_kv", "vn_lv_kv", "vk_percent", "vkr_percent", "pfe_kw", "i0_percent",
+                  "shift_degree", "tap_pos", "tap_neutral", "tap_step_percent", "tap_side", "parallel"]
+    pf_model = {
+        "line": _rows(net.line, line_cols),
+        "trafo": _rows(net.trafo, trafo_cols),
+        "ext_grid": _rows(net.ext_grid, ["name", "vm_pu", "va_degree"]),
+        "shunt": _rows(net.shunt, ["name", "p_mw", "q_mvar", "vn_kv", "step"]),
+        "loads": [{"id": g["id"], "cosPhi": g.get("cosPhi", 1.0)} for g in bd["elements"]["loads"]],
+        "sn_mva": float(net.sn_mva), "f_hz": float(net.f_hz),
+    }
+    for extra in ("topology", "aggregates"):   # 只在给出时计入，已有算例的键不变
+        if bd.get(extra):
+            topo[extra] = bd[extra]
+    roles = [{"id": s["id"], "kind": s["kind"], "pf": s.get("pf", {}), "gridForming": bool(s.get("gridForming", False))}
+             for s in bd["elements"]["sources"]]
+    settings = {"referenceVoltagePu": bd.get("referenceVoltagePu", 1.0)}
+    sc_opts = bd.get("shortCircuit", {})
+    sc_model = {
+        "line": _rows(net.line, line_cols + ["endtemp_degree"]),
+        "trafo": _rows(net.trafo, trafo_cols),
+        "ext_grid": _rows(net.ext_grid, ["name", "s_sc_max_mva", "s_sc_min_mva", "rx_max", "rx_min"]),
+        "gen": _rows(net.gen, ["name", "sn_mva", "vn_kv", "xdss_pu", "rdss_ohm", "cos_phi"]),
+        "sgen": _rows(net.sgen, ["name", "sn_mva", "generator_type", "k", "kappa", "rx"]),
+        "options": {k: sc_opts.get(k) for k in ("lvTolPercent", "tkS", "kappaMethod", "topology")},
+    }
+    src_keys = {}
+    for s in bd["elements"]["sources"]:
+        tab = s["element"]["table"]
+        i = b.index(tab, s["element"]["name"])
+        cols = ["sn_mva", "vn_kv", "xdss_pu", "rdss_ohm", "cos_phi"] if tab == "gen" else ["sn_mva", "generator_type", "k", "kappa", "rx"]
+        row = {c: (net[tab].at[i, c] if c in net[tab].columns else None) for c in cols}
+        row["minK"] = sc_opts.get("converterMinK", {}).get(s["id"])
+        src_keys[s["id"]] = short_hash("src", [s["kind"], tab, row], 12)
+    sk_keys = {}
+    for p in bd["elements"]["pcc"]:
+        i = b.index("ext_grid", p["extGrid"])
+        row = {c: net.ext_grid.at[i, c] for c in ("s_sc_max_mva", "s_sc_min_mva", "rx_max", "rx_min") if c in net.ext_grid.columns}
+        sk_keys[p["id"]] = short_hash("sk", [p.get("skLabel"), row], 12)
+    topo_key = short_hash("topo", topo)
+    return {
+        "topologyKey": topo_key,
+        "pfModelKey": short_hash("pfm", pf_model),
+        "rolesKey": short_hash("roles", roles),
+        "settingsKey": short_hash("set", settings),
+        "scModelKey": short_hash("scm", sc_model),
+        "sourceModelKeys": src_keys,
+        "skKeys": sk_keys,
+    }

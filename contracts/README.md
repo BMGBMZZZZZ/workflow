@@ -1,0 +1,50 @@
+# 契约（contracts）
+
+> 版本 v0.1（初版，本次新增）
+
+各阶段之间只通过这些 JSON 结构交接。格式为 JSON Schema 2020-12，由 `wf/contracts.py`（jsonschema 4.25.1）校验，结果写进 `run-manifest.json` 的 `contracts` 和 `invariants.contracts`。
+
+| 契约 | 生产方 | 使用方 | 校验时机 | 违约时 |
+|---|---|---|---|---|
+| `case.v1` | 人工编写（`cases/*/case.json`） | 编排器 | 运行开始 | 立即停止（退出码 1） |
+| `network-binding.v1` | 人工编写（`cases/*/binding.json`） | 签发网络描述、求解 | 运行开始 | 立即停止（退出码 1） |
+| `network-report.v1` | network.solve（perunit） | 平衡、前端 | 写出后 | 记入清单，不变量 `contracts` 失败 |
+| `balance-report.v1` | balance（el-banlance-mg，暂为 `wf.balance`） | 前端 | 写出后；外部实现时写出即校验 | 参考实现：记入清单；外部实现：立即停止 |
+| `front-bundle.v1` | front 数据打包（`wf.front.bundle`） | front-mg | 写出后 | 记入清单，不变量 `contracts` 失败 |
+
+fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`），这里不重复定义；编排器依赖的字段见 `wf/fsm.py` 和 `wf/sections.py`。
+
+## 单位与符号约定
+
+- 功率 MW、无功 MVar、电量 MWh、电流 kA（保护动作值用 A）、电压 p.u.（基准为母线标称电压 `vn_kv`）、时间 min（相对算例起点）。
+- 并网点（PCC）功率正为购电、负为送电；储能正为放电、负为充电。与 fsm-mg 一致。
+
+## 版本规则
+
+- 只增加可选字段：向后兼容，版本号不变。
+- 删除字段、改字段含义或单位、把可选改为必填：升主版本（例如 `balance-report.v2`），新旧 schema 并存一段时间，`pipeline.json` 里写明各阶段用哪一版。
+- 契约文件的 `$id` 与文件名一致，`schema` 字段用 `const` 固定版本名，防止把 v1 的数据当 v2 读。
+
+## 给 el-banlance-mg 和 front-mg 的接入要求
+
+- el-banlance-mg 读 `70-fsm.pass3.result.json`（运行轨迹与账本）和 `60-scenario.feedback.json`（储能等配置），写出 `balance-report.v1`。`checks` 里须包含与 fsm-mg `totals` 的逐项核对，编排器把它作为不变量 `balance_rebinning`。
+- front-mg 只读 `front-bundle.v1`，不直接读中间文件。需要新字段时先在这里加可选字段，再在 `wf/front.py` 的 `bundle()` 里填。
+
+## v0.3 新增
+
+| 契约 | 用途 |
+|---|---|
+| `qsts-report.v1` | 全年逐段潮流汇总（`55-network.qsts.json`） |
+| `case.v1` 新增字段 | `scenario.dispatchCase`（由 el-banlance-mg 编译场景）、`topologyWindows`（并网期间的方式窗口）、`qsts` |
+| `network-binding.v1` 新增字段 | `elements.pcc[].switches`（多回进线）、`aggregates`（成组电源）、`topology`（方式表）、`islandGridFormingAsPV` |
+
+新增字段都是可选的，原有算例不用改。
+
+## v0.4 新增
+
+| 契约 | 用途 |
+|---|---|
+| `n1-report.v1` | N-1 叠加结果（`56-network.n1.json`） |
+| `remedy-report.v1` | 越限处置闭环结果（`remedy-report.json`） |
+| `case.v1` 新增字段 | `n1`（事故类别、筛选方式、自启动系数）、`remedy.measures`（候选措施表） |
+| `network-binding.v1` 新增字段 | `topology.transfers`（进线失去后的转供）、`aggregates.*.membersByFsmMode`（某主模式下并列的成员）、`elements.loads[].onElementLoss`、`contingencyResponse.shedOnSourceLoss`、`limits.n1` |

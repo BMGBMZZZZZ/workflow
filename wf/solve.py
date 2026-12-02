@@ -1,0 +1,467 @@
+"""Stage S3c: power flow and short circuit per section with perunit (my-project).
+
+潮流：每个代表点按 fsm-mg 记录的开关实位、在线源和注入功率重建网络。并网（G）时外部电网为平衡节点；
+孤网（I/B）时在参考源所接母线放置 V/f 参考（以 ext_grid 表示），参考源原元件退出，其有功即平衡结果。
+其余在线电源一律按 PQ 注入（cosφ 取自绑定，发电机惯例 q = p·tanφ）。
+
+短路：IEC 60909-0:2016 等效电压源法，调用 perunit.calc_sc（与 pandapower 3.5.6 对拍过）。
+孤网只有全功率变流器（PCS/光伏逆变器）时，等效电压源法没有电压源可用——perunit 拒算、pandapower
+除零——此时报告 ``iec60909_not_applicable``，另给出“变流器限流估算”（非标准方法，k·I_r 线性叠加），
+仅用于提示保护灵敏度风险，不能替代厂家故障电流特性或电磁暂态仿真。
+"""
+
+from __future__ import annotations
+
+import copy
+import math
+import warnings
+from typing import Any
+
+from .binding import Bound
+from .descriptor import _actual_online, _outaged, energized_buses, switch_states
+from .util import finite
+
+SQ3 = math.sqrt(3.0)
+
+
+# ---------------------------------------------------------------- engines
+class _Spy:
+    """Read-only proxy around perunit's native module to capture the iteration count.
+
+    perunit.runpp() discards the ``iterations`` the native solver returns; fsm-mg's
+    powerFlowResult needs it. The proxy only records it, it changes nothing.
+    """
+
+    def __init__(self, real):
+        self._real, self.captured = real, {}
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def run_network(self, *a, **k):
+        out = self._real.run_network(*a, **k)
+        self.captured["iterations"] = out.get("iterations")
+        self.captured["mismatch_pu"] = out.get("mismatch_pu")
+        return out
+
+
+def _quiet():
+    warnings.filterwarnings("ignore")
+    import logging
+
+    logging.getLogger("pandapower").setLevel(logging.ERROR)
+
+
+def engine_info(engine: str) -> dict:
+    _quiet()
+    if engine == "perunit":
+        import perunit
+
+        return {"name": "perunit", "version": perunit.__version__}
+    import pandapower
+
+    return {"name": "pandapower", "version": pandapower.__version__}
+
+
+def run_pf(net, engine: str) -> dict:
+    _quiet()
+    if engine == "perunit":
+        import perunit
+        import perunit._network as pnw
+
+        real = pnw._native
+        spy = _Spy(real)
+        pnw._native = spy
+        try:
+            perunit.runpp(net, init="dc")
+            return {"converged": True, "iterations": spy.captured.get("iterations")}
+        except perunit.PowerFlowNotConverged as ex:
+            return {"converged": False, "iterations": spy.captured.get("iterations"), "error": str(ex)}
+        except Exception as ex:  # NetworkError and friends: the case itself is not solvable as built
+            return {"converged": False, "iterations": None, "error": f"{type(ex).__name__}: {ex}"}
+        finally:
+            pnw._native = real
+    import pandapower as pp
+
+    try:
+        pp.runpp(net, init="dc")
+        return {"converged": True, "iterations": int(net._ppc["iterations"])}
+    except Exception as ex:
+        it = None
+        try:
+            it = int(net._ppc["iterations"])
+        except Exception:
+            pass
+        return {"converged": False, "iterations": it, "error": f"{type(ex).__name__}: {ex}"}
+
+
+def run_sc(net, engine: str, case: str, opts: dict) -> dict:
+    _quiet()
+    kw = dict(case=case, ip=True, ith=True, tk_s=float(opts.get("tkS", 1.0)),
+              lv_tol_percent=int(opts.get("lvTolPercent", 10)))
+    try:
+        if engine == "perunit":
+            import perunit
+
+            perunit.calc_sc(net, **kw)
+        else:
+            import pandapower.shortcircuit as sc
+
+            sc.calc_sc(net, **kw)
+        return {"status": "ok"}
+    except Exception as ex:
+        msg = f"{type(ex).__name__}: {ex}"
+        if "nothing feeds a fault" in msg or isinstance(ex, ZeroDivisionError):
+            return {"status": "iec60909_not_applicable", "error": msg}
+        return {"status": "error", "error": msg}
+
+
+# ---------------------------------------------------------------- builders
+def _load_rows(b: Bound, gid: str) -> list[tuple[int, float]]:
+    spec = b.loads[gid]
+    els = spec.get("elements") or [{**spec["element"], "share": 1.0}]
+    return [(b.index(e.get("table", "load"), e["name"]), float(e.get("share", 1.0))) for e in els]
+
+
+def _source_power(b: Bound, sid: str, inj: dict, online: dict) -> float:
+    s = b.sources[sid]
+    if sid in inj["storage"]:
+        return inj["storage"][sid]
+    if sid in inj["renewables"]:
+        return inj["renewables"][sid]
+    if sid in inj["units"]:
+        return inj["units"][sid]
+    if s["kind"] == "pv" and "__pv_total__" in inj["renewables"]:
+        pv = [k for k, v in b.sources.items() if v["kind"] == "pv" and online.get(k)]
+        cap = sum(float(b.sources[k].get("capacityMW", 1.0)) for k in pv) or 1.0
+        return inj["renewables"]["__pv_total__"] * float(s.get("capacityMW", 1.0)) / cap
+    return 0.0
+
+
+def _tan(cos_phi: float) -> float:
+    cos_phi = max(min(float(cos_phi), 1.0), 1e-6)
+    return math.tan(math.acos(cos_phi))
+
+
+def build_pf_variant(b: Bound, point: dict, blackstart_ref: str | None = None):
+    """Network for one operating state with one set of injections: returns (net, meta)."""
+    net, meta = build_pf_state(b, point["actual"], point["mode"], blackstart_ref)
+    apply_injections(b, net, meta, point["injections"])
+    return net, meta
+
+
+def build_pf_state(b: Bound, actual: dict, mode: str, blackstart_ref: str | None = None):
+    """结构部分：开关位置、在线电源、平衡节点。功率由 apply_injections 另行写入，
+    同一运行状态的多个时刻可以复用这张网络（全年逐段潮流靠这一点省掉重复建网）。
+
+    孤网中非参考的构网型电源（``gridForming``）：绑定设 ``islandGridFormingAsPV`` 时按 PV 节点
+    （定有功、定电压）处理，无功由各构网源分担；否则按 PQ 注入，无功缺额全部落在参考源上。
+    """
+    import pandapower as pp
+
+    net = b.fresh_net()
+    sw = switch_states(b, actual)
+    for idx, closed in sw.items():
+        net.switch.at[idx, "closed"] = closed
+    online, outaged = _actual_online(actual), _outaged(actual)
+    for sid, s in b.sources.items():
+        tab = s["element"]["table"]
+        net[tab].at[b.index(tab, s["element"]["name"]), "in_service"] = False
+    for pid, p in b.pccs.items():
+        net.ext_grid.at[b.index("ext_grid", p["extGrid"]), "in_service"] = b.pcc_closed(p, sw)
+    meta: dict[str, Any] = {"slack": None, "expectedSlackMW": None, "pq": {}, "online": online, "mode": mode,
+                            "_el": {}}
+    vref = float(b.binding.get("referenceVoltagePu", 1.0))
+    if mode == "G":
+        meta["slack"] = "grid"
+    else:
+        ref = (actual.get("reference") or {}).get("id") or blackstart_ref
+        if ref not in b.sources:
+            raise ValueError(f"孤网参考源 {ref!r} 未在绑定中定义")
+        pp.create_ext_grid(net, b.bus_index(b.sources[ref]["bus"]), vm_pu=vref, name=f"REF:{ref}")
+        meta["slack"] = ref
+    as_pv = mode != "G" and bool(b.binding.get("islandGridFormingAsPV"))
+    for sid, s in b.sources.items():
+        if sid == meta["slack"] or not online.get(sid) or sid in outaged:
+            continue
+        bus = b.bus_index(s["bus"])
+        if as_pv and s.get("gridForming"):
+            meta["_el"][sid] = ("gen", pp.create_gen(net, bus, p_mw=0.0, vm_pu=vref, name=f"PV:{sid}"))
+        else:
+            meta["_el"][sid] = ("sgen", pp.create_sgen(net, bus, p_mw=0.0, q_mvar=0.0, name=f"PQ:{sid}"))
+    return net, meta
+
+
+def apply_injections(b: Bound, net, meta: dict, inj: dict) -> None:
+    online = meta["online"]
+    if meta["slack"] == "grid":
+        meta["expectedSlackMW"] = inj["gridMW"]
+    else:
+        meta["expectedSlackMW"] = _source_power(b, meta["slack"], inj, online)
+    meta["pq"] = {}
+    for sid, (tab, idx) in meta["_el"].items():
+        p = _source_power(b, sid, inj, online)
+        net[tab].at[idx, "p_mw"] = p
+        if tab == "sgen":
+            q = p * _tan(b.sources[sid].get("pf", {}).get("cosPhi", 1.0))
+            net.sgen.at[idx, "q_mvar"] = q
+            meta["pq"][sid] = {"pMW": p, "qMVar": q}
+        else:
+            meta["pq"][sid] = {"pMW": p, "qMVar": None, "gen": idx}
+    for gid, g in b.loads.items():
+        served = inj["loads"].get(gid, 0.0)
+        tan = _tan(g.get("cosPhi", 1.0))
+        for idx, share in _load_rows(b, gid):
+            net.load.at[idx, "p_mw"] = served * share
+            net.load.at[idx, "q_mvar"] = served * share * tan
+            net.load.at[idx, "in_service"] = served > 0
+            if "scaling" in net.load.columns:
+                net.load.at[idx, "scaling"] = 1.0
+
+
+def build_sc_variant(b: Bound, actual: dict):
+    net = b.fresh_net()
+    sw = switch_states(b, actual)
+    for idx, closed in sw.items():
+        net.switch.at[idx, "closed"] = closed
+    online, outaged = _actual_online(actual), _outaged(actual)
+    for sid, s in b.sources.items():
+        tab = s["element"]["table"]
+        net[tab].at[b.index(tab, s["element"]["name"]), "in_service"] = bool(online.get(sid)) and sid not in outaged
+    for pid, p in b.pccs.items():
+        net.ext_grid.at[b.index("ext_grid", p["extGrid"]), "in_service"] = b.pcc_closed(p, sw)
+    return net
+
+
+# ---------------------------------------------------------------- checks
+def _band(b: Bound, vn_kv: float) -> dict | None:
+    for band in b.binding.get("limits", {}).get("voltagePu", []):
+        if band["vnKvMin"] <= vn_kv <= band["vnKvMax"]:
+            return band
+    return None
+
+
+def pf_checks(b: Bound, net, energized: list[str], meta: dict) -> dict:
+    lim = b.binding.get("limits", {})
+    load_lim = lim.get("loadingPct", {})
+    viol, vm = [], {}
+    for name in energized:
+        i = b.bus_index(name)
+        v = finite(net.res_bus.at[i, "vm_pu"])
+        vm[name] = v
+        band = _band(b, float(net.bus.at[i, "vn_kv"]))
+        if v is None or band is None:
+            continue
+        if v < band["min"]:
+            viol.append({"element": f"bus:{name}", "quantity": "voltage_pu", "value": v, "limit": band["min"]})
+        elif v > band["max"]:
+            viol.append({"element": f"bus:{name}", "quantity": "voltage_pu", "value": v, "limit": band["max"]})
+    loading = {}
+    for table, key in (("line", "line"), ("trafo", "trafo")):
+        res = net[f"res_{table}"]
+        for i, r in net[table].iterrows():
+            x = finite(res.at[i, "loading_percent"]) if i in res.index else None
+            if x is None:
+                continue
+            loading[f"{table}:{r['name']}"] = x
+            if key in load_lim and x > load_lim[key]:
+                viol.append({"element": f"{table}:{r['name']}", "quantity": "loading_pct", "value": x, "limit": load_lim[key]})
+    # 电源视在功率：孤网参考源承担全部无功缺额，有功未越限时视在功率仍可能越限。
+    src_loading = {}
+    slack_rows = net.ext_grid[net.ext_grid["name"].astype(str).str.startswith("REF:")]
+    for i, r in slack_rows.iterrows():
+        sid = str(r["name"])[4:]
+        s = b.sources[sid]
+        sn = float(b.net[s["element"]["table"]].at[b.index(s["element"]["table"], s["element"]["name"]), "sn_mva"])
+        p, q = float(net.res_ext_grid.at[i, "p_mw"]), float(net.res_ext_grid.at[i, "q_mvar"])
+        src_loading[sid] = 100.0 * math.hypot(p, q) / sn
+    for sid, pq in meta["pq"].items():
+        s = b.sources[sid]
+        sn = float(b.net[s["element"]["table"]].at[b.index(s["element"]["table"], s["element"]["name"]), "sn_mva"])
+        q = pq["qMVar"] if pq["qMVar"] is not None else float(net.res_gen.at[pq["gen"], "q_mvar"])  # PV 节点取潮流解
+        src_loading[sid] = 100.0 * math.hypot(pq["pMW"], q) / sn
+    if "source" in load_lim:
+        for sid, x in src_loading.items():
+            if x > load_lim["source"]:
+                viol.append({"element": f"source:{sid}", "quantity": "loading_pct", "value": x, "limit": load_lim["source"]})
+    slack = {"source": meta["slack"], "expectedPMW": meta["expectedSlackMW"]}
+    active = net.ext_grid[net.ext_grid["in_service"]]
+    if len(active):
+        i = active.index[0]
+        slack |= {"pMW": finite(net.res_ext_grid.at[i, "p_mw"]), "qMVar": finite(net.res_ext_grid.at[i, "q_mvar"])}
+        if slack["pMW"] is not None and meta["expectedSlackMW"] is not None:
+            slack["gapMW"] = slack["pMW"] - meta["expectedSlackMW"]
+    loss = sum(float(net[f"res_{t}"]["pl_mw"].sum()) for t in ("line", "trafo") if len(net[f"res_{t}"]))
+    vals = [v for v in vm.values() if v is not None]
+    return {"vm": vm, "vmMin": min(vals) if vals else None, "vmMax": max(vals) if vals else None,
+            "loadingPct": loading, "sourceLoadingPct": src_loading, "lossMW": loss, "slack": slack,
+            "violations": viol}
+
+
+def converter_estimate(b: Bound, net, energized: list[str], which: str) -> dict:
+    """k·I_r of online full converters referred to each bus, summed in phase (upper bound).
+
+    Not IEC 60909. ``which`` = "max" uses sgen.k, "min" uses binding converterMinK.
+    """
+    kmin = b.binding.get("shortCircuit", {}).get("converterMinK", {})
+    contrib = []
+    for sid, s in b.sources.items():
+        if s["element"]["table"] != "sgen":
+            continue
+        i = b.index("sgen", s["element"]["name"])
+        if not bool(net.sgen.at[i, "in_service"]):
+            continue
+        if str(net.sgen.at[i, "generator_type"]) != "current_source":
+            continue
+        k = float(net.sgen.at[i, "k"]) if which == "max" else kmin.get(sid)
+        if k is None:
+            return {"status": "missing_parameter", "detail": f"shortCircuit.converterMinK.{sid} 未给出"}
+        vn = float(net.bus.at[int(net.sgen.at[i, "bus"]), "vn_kv"])
+        contrib.append((sid, k * float(net.sgen.at[i, "sn_mva"]) / (SQ3 * vn), vn, k))
+    buses = {}
+    for name in energized:
+        vn_f = float(net.bus.at[b.bus_index(name), "vn_kv"])
+        buses[name] = {"ikssKA": sum(ika * vn / vn_f for _, ika, vn, _ in contrib)}
+    return {"status": "estimate", "method": "converter current limit k·Ir, in-phase sum (not IEC 60909-0)",
+            "sources": [{"id": sid, "k": k, "irKA": ika / k, "vnKv": vn} for sid, ika, vn, k in contrib],
+            "buses": buses}
+
+
+def _sc_table(b: Bound, net, energized: list[str]) -> dict:
+    out = {}
+    res = net.res_bus_sc
+    for name in energized:
+        i = b.bus_index(name)
+        if i not in res.index:
+            continue
+        row = {"ikssKA": finite(res.at[i, "ikss_ka"])}
+        for col, key in (("ip_ka", "ipKA"), ("ith_ka", "ithKA"), ("skss_mw", "skssMVA")):
+            if col in res.columns:
+                row[key] = finite(res.at[i, col])
+        out[name] = row
+    return out
+
+
+# ---------------------------------------------------------------- driver
+def solve_sections(b: Bound, points: list[dict], cases: list[dict], *, engine: str = "perunit",
+                   cross_check: str | None = "pandapower", blackstart_ref: str | None = None,
+                   solver_label: str | None = None) -> dict:
+    sc_opts = b.binding.get("shortCircuit", {})
+    label = solver_label or f"{engine} {engine_info(engine)['version']}"
+    pf_out = []
+    for pt in points:
+        energized, _ = energized_buses(b, pt["actual"], pt["mode"])
+        row = {k: pt[k] for k in ("signature", "criteria", "mode", "sourceMode", "timeMin", "endMin", "eventId", "groupHours")}
+        row["reference"] = pt.get("reference")
+        row["injections"] = {k: pt["injections"][k] for k in ("loadMW", "renewableMW", "storageMW", "unitsMW", "gridMW")}
+        try:
+            net, meta = build_pf_variant(b, pt, blackstart_ref)
+        except ValueError as ex:
+            row |= {"converged": False, "iterations": None, "error": str(ex), "violations": []}
+            pf_out.append(row)
+            continue
+        twin = copy.deepcopy(net) if cross_check else None
+        run = run_pf(net, engine)
+        row |= {"solver": label, **run}
+        if run["converged"]:
+            row |= pf_checks(b, net, energized, meta)
+        else:
+            row["violations"] = []
+        if twin is not None:
+            other = run_pf(twin, cross_check)
+            cc = {"engine": cross_check, "converged": other["converged"]}
+            if other["converged"] and run["converged"]:
+                dv = [abs(float(net.res_bus.at[b.bus_index(n), "vm_pu"]) - float(twin.res_bus.at[b.bus_index(n), "vm_pu"]))
+                      for n in energized]
+                cc["maxAbsDvmPu"] = max(dv) if dv else 0.0
+            pf_out.append(row | {"crossCheck": cc})
+        else:
+            pf_out.append(row)
+
+    sc_out = []
+    for case in cases:
+        row = {k: case[k] for k in ("signature", "mode", "hours", "occurrences", "firstMin", "eventDerived")}
+        row["inventory"] = case["key"].get("inventory")
+        row["pccs"] = case["key"].get("pccs")
+        row["protectionProfile"] = case["key"].get("protectionProfile")
+        if case["actual"] is None:
+            row["status"] = "no_state_record"
+            sc_out.append(row)
+            continue
+        energized, _ = energized_buses(b, case["actual"], case["mode"])
+        row["energizedBuses"] = energized
+        row["results"] = {}
+        for which in sc_opts.get("cases", ["max", "min"]):
+            net = build_sc_variant(b, case["actual"])
+            twin = copy.deepcopy(net) if cross_check else None
+            run = run_sc(net, engine, which, sc_opts)
+            res = {"solver": label, **run}
+            if run["status"] == "ok":
+                res["buses"] = _sc_table(b, net, energized)
+            res["converterEstimate"] = converter_estimate(b, net, energized, which)
+            if twin is not None:
+                other = run_sc(twin, cross_check, which, sc_opts)
+                cc = {"engine": cross_check, "status": other["status"]}
+                if other["status"] == "ok" and run["status"] == "ok":
+                    rel = []
+                    for n in energized:
+                        i = b.bus_index(n)
+                        a, c = float(net.res_bus_sc.at[i, "ikss_ka"]), float(twin.res_bus_sc.at[i, "ikss_ka"])
+                        if math.isfinite(a) and math.isfinite(c) and c != 0:
+                            rel.append(abs(a - c) / abs(c))
+                    cc["maxRelDiffIkss"] = max(rel) if rel else 0.0
+                elif other["status"] != "ok":
+                    cc["error"] = other.get("error")
+                res["crossCheck"] = cc
+            row["results"][which] = res
+        sc_out.append(row)
+
+    return {"pf": pf_out, "sc": sc_out, "equipment": equipment_check(b, sc_out),
+            "protection": protection_check(b, sc_out)}
+
+
+def equipment_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
+    out = []
+    for eq in b.binding.get("shortCircuit", {}).get("equipment", []):
+        worst, where = None, None
+        for row in sc_rows:
+            r = row.get("results", {}).get("max", {})
+            v = (r.get("buses") or {}).get(eq["bus"], {}).get("ikssKA")
+            if v is not None and (worst is None or v > worst):
+                worst, where = v, row["signature"]
+        status = "unknown" if worst is None else ("ok" if worst <= eq["ratingKA"] else "violated")
+        out.append({**eq, "maxIkssKA": worst, "atSignature": where, "marginKA": None if worst is None else eq["ratingKA"] - worst,
+                    "status": status})
+    return out
+
+
+def protection_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
+    """Sensitivity of phase overcurrent elements at the end of their zone, per sc section.
+
+    IEC 结果按两相短路近似 I_k2 = (√3/2)·I_k3（远离发电机、Z2≈Z1）；孤网变流器主导时该近似不成立，
+    改用限流估算并在 method 中注明。
+    """
+    out = []
+    for pr in b.binding.get("shortCircuit", {}).get("protection", []):
+        per = []
+        for row in sc_rows:
+            if pr["faultBus"] not in (row.get("energizedBuses") or []):
+                continue
+            r = row.get("results", {}).get("min", {})
+            v = (r.get("buses") or {}).get(pr["faultBus"], {}).get("ikssKA")
+            if r.get("status") == "ok" and v is not None:
+                i2 = v * SQ3 / 2
+                method = "IEC 60909-0 min, Ik2 = √3/2·Ik3"
+            else:
+                est = (r.get("converterEstimate") or {})
+                v = (est.get("buses") or {}).get(pr["faultBus"], {}).get("ikssKA")
+                i2 = v
+                method = "converter current-limit estimate (not IEC 60909-0)" if v is not None else None
+            k = None if i2 is None else i2 * 1000.0 / pr["pickupA"]
+            per.append({"signature": row["signature"], "mode": row["mode"], "hours": row["hours"], "ik2MinKA": i2,
+                        "kSen": k, "method": method,
+                        "status": "unknown" if k is None else ("ok" if k >= pr["kSenMin"] else "insufficient")})
+        worst = min((p for p in per if p["kSen"] is not None), key=lambda p: p["kSen"], default=None)
+        out.append({**pr, "sections": per, "worstKSen": worst["kSen"] if worst else None,
+                    "status": "unknown" if worst is None else ("ok" if worst["kSen"] >= pr["kSenMin"] else "insufficient")})
+    return out
