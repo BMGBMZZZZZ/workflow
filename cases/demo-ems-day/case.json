@@ -1,0 +1,11 @@
+{
+  "schema": "case.v1",
+  "id": "demo-ems-day",
+  "title": "演示：24 h 失网—储能桥接—柴发带载—再并网（TR4 合成算例 + 合成 10 kV 网络）",
+  "dataClass": "synthetic",
+  "scenario": {"repo": "fsm-mg", "path": "examples/ems-day.json"},
+  "binding": "binding.json",
+  "solver": {"engine": "perunit", "crossCheck": "pandapower"},
+  "feedback": true,
+  "balance": {"resolutionMin": 60}
+}

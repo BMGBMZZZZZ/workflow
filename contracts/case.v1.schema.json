@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "case.v1",
+  "title": "算例定义",
+  "type": "object",
+  "required": ["schema", "id", "scenario", "binding"],
+  "properties": {
+    "schema": {"const": "case.v1"},
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$"},
+    "title": {"type": "string"},
+    "dataClass": {"enum": ["synthetic", "design", "as-built", "field"]},
+    "scenario": {"type": "object", "required": ["path"], "description": "fsm-mg V1.8 场景。带 repo 时从该仓库（按 pipeline.json 固定的提交）读取，否则相对算例目录",
+      "properties": {"repo": {"enum": ["fsm-mg", "el-banlance-mg"]}, "path": {"type": "string"}}},
+    "binding": {"type": "string"},
+    "solver": {"type": "object", "properties": {"engine": {"enum": ["perunit", "pandapower"]}, "crossCheck": {"enum": ["perunit", "pandapower", null]}}},
+    "feedback": {"type": "boolean"},
+    "balance": {"type": "object", "properties": {"resolutionMin": {"type": "integer", "minimum": 1}}}
+  }
+}

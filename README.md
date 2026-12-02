@@ -1,1 +1,171 @@
-# workflow
+# workflow：微电网四仓库串联工作流
+
+> 版本 v0.1（初版，以下内容均为本次新增）
+
+**结论**：四个仓库已经按“编排仓库 + 固定提交号 + JSON 契约”串成一条可复算的流水线（pipeline）。演示算例跑通了 24 h 的完整闭环（失网 → 储能桥接 → 柴发带载 → 再并网）：fsm-mg 三遍回放的运行轨迹逐项一致；潮流和短路由 perunit 计算，与 pandapower 对拍，电压差约 1e-15 p.u.，Ik″ 相对差不超过 1.3e-14；电量平衡与 fsm-mg 的能量账本闭合。全流程约 3 s。el-banlance-mg 和 front-mg 目前是空仓库，这两个阶段先由本仓库的参考实现顶上，它们的输入输出契约（JSON Schema）已经定好。
+
+演示数据全部是合成的（`dataClass: synthetic`），只用于打通流程和暴露失效模式，**不能用于工程结论**。
+
+## 架构
+
+```mermaid
+flowchart LR
+  SRC["场景 scenario（fsm-mg examples/ems-day.json）<br/>网络 network.json + 绑定 binding.json"]
+  subgraph FSM["fsm-mg（Node ≥ 22）"]
+    P1["fsm.pass1<br/>不带网络描述回放"]
+    P2["fsm.pass2<br/>带网络描述回放 → modeIndex"]
+    P3["fsm.pass3<br/>带潮流回传回放 → networkCompliance"]
+  end
+  subgraph WF["workflow（本仓库适配层 wf/）"]
+    BIND["network.bind<br/>签发网络描述（变化才注入）"]
+    FB["network.feedback<br/>powerFlowResult 回传"]
+  end
+  subgraph PU["my-project（perunit，Rust + PyO3）"]
+    SOLVE["network.solve<br/>代表点潮流 + IEC 60909 短路<br/>pandapower 对拍"]
+  end
+  BAL["balance<br/>el-banlance-mg（暂为 wf.balance）<br/>balance-report.v1"]
+  FRONT["front<br/>front-mg（暂为 wf.front）<br/>front-bundle.v1"]
+  OUT[["90-front.index.html<br/>run-manifest.json"]]
+  SRC --> P1 --> BIND --> P2 --> SOLVE --> FB --> P3 --> BAL --> FRONT --> OUT
+  SOLVE -- "network-report.v1" --> FRONT
+```
+
+为什么回放三遍：fsm-mg V1.8 要求由工程适配层签发网络描述（`network`），才会按方式建 `modeIndex` 断面索引；而签发描述又要先知道每个时刻的开关实位和在线电源。所以第一遍先拿运行轨迹，第二遍带描述拿断面，第三遍把潮流结果回传给 fsm-mg 做网络校核。三遍轨迹必须一致，否则说明注入改变了状态机行为（这一点作为不变量检查）。
+
+## 四个仓库的分工
+
+| 仓库 | 固定提交 | 在流水线中的作用 | 本仓库里的接口 |
+|---|---|---|---|
+| [fsm-mg](https://github.com/BMGBMZZZZZ/fsm-mg) | `b923bf6` | 单岛状态机 TR4 V1.8：事件回放、能量账本、断面索引、网络校核回传 | `wf/fsm.py`（调用 `node bin/fsm-mg.cjs`） |
+| [my-project](https://github.com/BMGBMZZZZZ/my-project) | `30f8f0c` | perunit：交流潮流与 IEC 60909-0:2016 三相短路，直接读 pandapower 网络 | `wf/solve.py` |
+| [el-banlance-mg](https://github.com/BMGBMZZZZZ/el-banlance-mg) | `ff292f5` | 电力电量平衡（仓库目前只有 README） | 契约 `contracts/balance-report.v1`，参考实现 `wf/balance.py` |
+| [front-mg](https://github.com/BMGBMZZZZZ/front-mg) | `4cf74a9` | 前端展示（仓库目前只有 README） | 契约 `contracts/front-bundle.v1`，参考实现 `wf/front.py` |
+
+完整提交号、阶段定义和外部命令模板见 [`pipeline.json`](pipeline.json)。
+
+## 快速开始
+
+需要 git、Python 3.13、Node ≥ 22。用 perunit 求解还需要 Rust（由 my-project 的 `rust-toolchain.toml` 锁定为 1.97.0）。
+
+1. 安装依赖并检出四个仓库（检出到 `./repos/`，切到 pipeline.json 固定的提交）：
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+```bash
+python -m wf fetch
+```
+
+2. 构建并安装 perunit（没有 Rust 可跳过，见第 4 步的替代命令）：
+
+```bash
+(cd repos/my-project && rustup toolchain install)
+```
+
+```bash
+(cd repos/my-project/python && maturin build --release --locked --out ../../../dist)
+```
+
+```bash
+python -m pip install --no-deps dist/perunit-*.whl
+```
+
+3. 运行测试和演示算例：
+
+```bash
+python -m pytest -q
+```
+
+```bash
+python -m wf run --case cases/demo-ems-day --strict-pins
+```
+
+4. 没有 Rust 时只用 pandapower 求解（不做对拍）：
+
+```bash
+python -m wf run --case cases/demo-ems-day --engine pandapower --no-cross-check
+```
+
+结果在 `out/demo-ems-day/`，浏览器打开 `90-front.index.html` 即可查看（单文件，无外部依赖）。
+
+其他命令：`python -m wf repos` 查看各仓库实际检出的提交与固定值是否一致；`python -m wf fetch --ref fsm-mg=main` 临时改用别的分支联调（此时不要加 `--strict-pins`）。
+
+退出码：`0` 正常；`1` 输入、契约或仓库检出有错；`3` 不变量不成立（例如回传后运行轨迹变了）。工程发现（灵敏度不足、IEC 60909 不适用等）**不会**让命令失败，它们写在报告和页面里。
+
+## 产物
+
+| 文件 | 阶段 | 内容 |
+|---|---|---|
+| `10-scenario.source.json` | prepare | 去掉原有网络描述后的源场景 |
+| `20-fsm.pass1.*.json` | fsm.pass1 | 第一遍回放的输入与结果 |
+| `30-scenario.bound.json`、`31-network.bind-log.json` | network.bind | 注入网络描述后的场景；注入记录、告警、带电母线自洽检查 |
+| `40-fsm.pass2.*.json` | fsm.pass2 | 带 `modeIndex` 的回放结果 |
+| `50-network.report.json` | network.solve | 代表点潮流、各断面短路（max/min）、设备开断校核、保护灵敏度、对拍、工程发现（`network-report.v1`） |
+| `60-scenario.feedback.json` | network.feedback | 带 `powerFlowResult` 回传帧的场景 |
+| `70-fsm.pass3.*.json` | fsm.pass3 | 闭环回放结果（含 `networkCompliance`） |
+| `80-balance.report.json`、`80-balance.hourly.csv` | balance | 逐时电量、KPI、与 fsm-mg 总量的核对（`balance-report.v1`） |
+| `90-front.bundle.json`、`90-front.index.html` | front | 前端数据包（`front-bundle.v1`）与参考页面 |
+| `run-manifest.json` | — | 各仓库提交号、输入文件 SHA-256、工具版本、阶段耗时、不变量与契约校验结果 |
+
+## 怎么保证结果可信
+
+| 检查 | 方法 | 位置 |
+|---|---|---|
+| 运行轨迹不受注入影响 | pass1 与 pass2、pass1 与 pass3 逐项比较状态、转换（时刻、规则）、电量总计、各方式时长 | `run-manifest.json` → `invariants` |
+| 电量平衡与账本闭合 | 逐时重分箱后的各项电量与 fsm-mg `totals` 比较，容差 1e-6 MWh | 同上 |
+| 交接物格式 | 网络报告、平衡报告、前端数据包按 `contracts/*.schema.json`（JSON Schema 2020-12）校验 | 同上 → `contracts` |
+| 求解器正确性 | perunit 与 pandapower 逐断面对拍；LOAD-10 三相短路手算验算（见算例 README） | `tests/test_sc_handcalc.py` |
+| 模型可追溯 | 模型键是内容哈希：改参数会改键，断面签名随之变化 | `tests/test_adapters.py` |
+| 网络文件与参数表一致 | `build_network.py` 重建的网络须与提交的 `network.json` 完全一致 | 同上 |
+| 外部阶段挂钩 | 用临时 pipeline.json 把平衡、前端换成外部脚本；外部输出违反契约时立即停止 | `tests/test_external_stages.py` |
+| 上游版本固定 | CI 默认 `--strict-pins`，实际检出与固定提交不一致即失败 | `.github/workflows/pipeline.yml` |
+
+## 演示算例暴露的工程问题
+
+这些都是合成参数下的结果，用来说明流水线能抓到哪类问题。
+
+| 发现 | 数值 | 含义 |
+|---|---|---|
+| IEC 60909 不适用 | 只有储能 PCS 带孤网的断面（约 0.13 h） | 全功率变流器按电流源处理，网内没有电压源，等效电压源法不成立。这里给的是限流估算（k·I_r 同相叠加），不是标准方法，须用厂家故障电流特性或 EMT 校核 |
+| 孤网故障水平骤降 | MAIN-10：并网 Ik″max 9.113 kA，仅 PCS 孤网约 0.104 kA，约 88 倍 | 按并网方式整定的过流保护在孤网可能拒动 |
+| 保护灵敏度不足 | F-LOAD-OC（动作值 200 A）最低灵敏系数 0.48（仅 PCS 孤网），门槛 1.5 | 需要孤网整定组、方向/电压闭锁或差动等方案 |
+| 开断裕度偏低 | ESS-04 Ik″max 45.35 kA，达 50 kA 额定的 90.7% | 上级短路容量增大或扩容并机后可能越限 |
+| 账本不含网损 | 平衡源有功比 fsm-mg 账本多 7～18 kW | fsm-mg 的 `lossMW` 不含网络损耗，平衡与网络两侧口径不同 |
+
+## 边界条件与已知限制
+
+- **只算三相对称工况**：潮流是平衡三相；短路只算三相（两相按 Ik2 ≈ √3/2·Ik3 近似）。单相接地、不对称故障、零序网络和接地方式的影响都没有算。
+- **变流器短路**：IEC 60909-0:2016 只把全功率变流器当作电流源（k·I_r）；构网型（grid-forming）PCS 的故障电流取决于控制和限流策略，标准方法覆盖不到。孤网保护结论必须用厂家数据复核。
+- **代表点潮流，不是时序潮流**：每个断面只算 `representativePoints` 选出的几个时刻（最大/最小负荷、最大购电、最大可再生出力等）。8760 h 级算例的代表点选择和覆盖率还没有验证。
+- **单岛**：fsm-mg 是单岛状态机，绑定文件只描述一个岛。多岛、岛间联络不在范围内。
+- **限值来源**：电压限值按 GB/T 12325-2008（20 kV 及以下三相 ±7%）。该标准约束的是供电点，用到岛内各母线是偏保守的简化。地区未定，其他标准体系的取值见 [docs/design.md](docs/design.md)。
+- **el-banlance-mg / front-mg 未实现**：当前平衡阶段只做事后核算（accounting），不做调度优化。
+
+## 接入 el-banlance-mg / front-mg 的真实实现
+
+在 `pipeline.json` 对应阶段的 `external` 里填命令模板即可，不用改编排代码：
+
+- 平衡阶段可用占位符：`{repo}`（仓库检出目录）、`{in}`（`70-fsm.pass3.result.json`）、`{scenario}`（`60-scenario.feedback.json`）、`{out}`（须写出符合 `balance-report.v1` 的 `80-balance.report.json`）。输出不合契约时流水线立即停止。
+- 前端阶段可用占位符：`{repo}`、`{in}`（`90-front.bundle.json`）、`{out}`（输出目录）、`{network}`、`{balance}`。
+
+契约说明见 [contracts/README.md](contracts/README.md)。
+
+## 升级上游提交
+
+1. `python -m wf fetch --ref <仓库>=<新提交或分支>`，然后 `python -m pytest -q` 和 `python -m wf run --case cases/demo-ems-day`。
+2. 结果符合预期后，把新提交号写进 `pipeline.json` 的 `ref`，单独提交一次。CI 会用 `--strict-pins` 复核。
+
+也可以在 GitHub Actions 里手动触发 `pipeline`，在输入框里填某个仓库的提交或分支。
+
+## 目录
+
+```
+pipeline.json            四个仓库的固定提交与阶段定义
+wf/                      编排与适配层（Python）
+contracts/               各阶段交接物的 JSON Schema
+cases/demo-ems-day/      演示算例：合成 10 kV 网络、绑定文件、算例配置
+tests/                   手算验算、适配层单元测试、端到端与外部挂钩测试
+docs/design.md           设计说明：问题定义、方案比较、难点、验证、待确认问题
+.github/workflows/       CI：检出四仓库 → 构建 perunit → 测试 → 演示算例 → 上传产物
+```

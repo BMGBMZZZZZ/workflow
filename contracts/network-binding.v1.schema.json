@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "network-binding.v1",
+  "title": "网络绑定：fsm-mg 标识 ↔ pandapower 网络元件，及校核限值",
+  "type": "object",
+  "required": ["schema", "islandId", "network", "islandBuses", "elements", "limits"],
+  "properties": {
+    "schema": {"const": "network-binding.v1"},
+    "islandId": {"type": "string", "minLength": 1, "description": "须与 fsm-mg 场景的 islandId 一致"},
+    "network": {
+      "type": "object", "required": ["file", "format"],
+      "properties": {
+        "file": {"type": "string", "description": "相对本文件的 pandapower JSON 路径"},
+        "format": {"const": "pandapower-json"},
+        "dataClass": {"enum": ["synthetic", "design", "as-built", "field"]}
+      }
+    },
+    "islandBuses": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true,
+      "description": "属于本电气岛的母线名（不含 PCC 外侧的公网母线）"},
+    "elements": {
+      "type": "object", "required": ["pcc", "switches", "sources", "loads"],
+      "properties": {
+        "pcc": {"type": "array", "items": {"type": "object", "required": ["id", "switch", "extGrid"],
+          "properties": {"id": {"type": "string"}, "switch": {"type": "string"}, "extGrid": {"type": "string"}, "skLabel": {"type": "string"}}}},
+        "switches": {"type": "array", "items": {"type": "object", "required": ["id", "switch"],
+          "properties": {"id": {"type": "string", "description": "fsm-mg 开关号"}, "switch": {"type": "string", "description": "pandapower switch.name"}}}},
+        "sources": {"type": "array", "items": {"type": "object", "required": ["id", "kind", "bus", "element"],
+          "properties": {
+            "id": {"type": "string"}, "kind": {"enum": ["ess", "pv", "wind", "hydro", "genset"]},
+            "bus": {"type": "string"}, "breakerId": {"type": "string"},
+            "element": {"type": "object", "required": ["table", "name"], "properties": {"table": {"enum": ["sgen", "gen"]}, "name": {"type": "string"}}},
+            "capacityMW": {"type": "number", "exclusiveMinimum": 0, "description": "光伏交流侧额定功率（fsm-mg V1.7 口径），pv 必填"},
+            "gridForming": {"type": "boolean"},
+            "pf": {"type": "object", "properties": {"cosPhi": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}}}
+          },
+          "if": {"properties": {"kind": {"const": "pv"}}}, "then": {"required": ["capacityMW"]}}},
+        "loads": {"type": "array", "items": {"type": "object", "required": ["id"],
+          "properties": {
+            "id": {"type": "string", "description": "fsm-mg 负荷组号"},
+            "element": {"type": "object", "required": ["name"]},
+            "elements": {"type": "array", "items": {"type": "object", "required": ["name", "share"]}, "description": "负荷组分摊到多个元件，share 之和为 1"},
+            "cosPhi": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}
+          },
+          "oneOf": [{"required": ["element"]}, {"required": ["elements"]}]}},
+        "motors": {"type": "array", "items": {"type": "object", "required": ["id", "loadId", "modelKey"]}}
+      }
+    },
+    "modeProfiles": {"type": "object", "description": "按主模式给出保护定值区与接地点（仿真时的近似；现场应以定值区切换回执为准）",
+      "additionalProperties": {"type": "object", "properties": {
+        "protectionProfile": {"type": "string"}, "groundingPoints": {"type": "array", "items": {"type": "string"}}}}},
+    "referenceVoltagePu": {"type": "number", "minimum": 0.8, "maximum": 1.2},
+    "loadsAsElements": {"type": "boolean"},
+    "limits": {
+      "type": "object", "required": ["voltagePu", "loadingPct"],
+      "properties": {
+        "voltagePu": {"type": "array", "items": {"type": "object", "required": ["vnKvMin", "vnKvMax", "min", "max"],
+          "properties": {"vnKvMin": {"type": "number"}, "vnKvMax": {"type": "number"}, "min": {"type": "number"}, "max": {"type": "number"}, "basis": {"type": "string"}}}},
+        "loadingPct": {"type": "object", "properties": {"line": {"type": "number"}, "trafo": {"type": "number"}, "source": {"type": "number"}}}
+      }
+    },
+    "representativePoints": {"type": "array", "items": {"enum": ["maxLoad", "minLoad", "maxImport", "maxExport", "maxRenewable", "maxStorageDischarge", "maxStorageCharge"]}},
+    "shortCircuit": {
+      "type": "object",
+      "properties": {
+        "cases": {"type": "array", "items": {"enum": ["max", "min"]}},
+        "lvTolPercent": {"enum": [6, 10]},
+        "tkS": {"type": "number", "exclusiveMinimum": 0},
+        "marginWarnPct": {"type": "number"},
+        "converterMinK": {"type": "object", "additionalProperties": {"type": "number", "exclusiveMinimum": 0}},
+        "equipment": {"type": "array", "items": {"type": "object", "required": ["bus", "ratingKA"]}},
+        "protection": {"type": "array", "items": {"type": "object", "required": ["id", "faultBus", "pickupA", "kSenMin"]}}
+      }
+    }
+  }
+}

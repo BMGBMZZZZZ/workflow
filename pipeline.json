@@ -1,0 +1,45 @@
+{
+  "schema": "pipeline.v1",
+  "description": "微电网工作流：单岛状态机回放 → 签发网络描述 → 断面潮流/短路校核 → 潮流结果回传闭环 → 电力电量平衡核算 → 前端数据包",
+  "repos": {
+    "fsm-mg": {
+      "url": "https://github.com/BMGBMZZZZZ/fsm-mg",
+      "ref": "b923bf66b39aed4411e62b565c636f7861d973a1",
+      "role": "单岛状态机 TR4 V1.8：事件回放、能量账本、潮流/短路断面索引（modeIndex）、网络校核回传",
+      "requires": ["node>=22"]
+    },
+    "my-project": {
+      "url": "https://github.com/BMGBMZZZZZ/my-project",
+      "ref": "30f8f0c2e8d3efbb8fd37487218db3d05b92a32c",
+      "role": "perunit：交流潮流与 IEC 60909-0:2016 三相短路，读取 pandapower 网络",
+      "requires": ["rust==1.97.0 (rust-toolchain.toml)", "python>=3.10", "maturin==1.16.0"]
+    },
+    "el-banlance-mg": {
+      "url": "https://github.com/BMGBMZZZZZ/el-banlance-mg",
+      "ref": "ff292f56e5eac1bff255eff95577878ca13a565d",
+      "role": "电力电量平衡（当前仓库为空，由 wf.balance 参考实现占位）",
+      "requires": []
+    },
+    "front-mg": {
+      "url": "https://github.com/BMGBMZZZZZ/front-mg",
+      "ref": "4cf74a949bef3ce2ec18a7f2db714b4d6d0a55df",
+      "role": "前端展示（当前仓库为空，由 wf.front 参考实现占位）",
+      "requires": []
+    }
+  },
+  "stages": [
+    {"id": "prepare",        "repo": "workflow",       "impl": "builtin:wf.pipeline.run",       "out": ["10-scenario.source.json"]},
+    {"id": "fsm.pass1",      "repo": "fsm-mg",         "impl": "builtin:wf.fsm.replay",         "out": ["20-fsm.pass1.result.json"]},
+    {"id": "network.bind",   "repo": "workflow",       "impl": "builtin:wf.descriptor.bind",    "out": ["30-scenario.bound.json", "31-network.bind-log.json"]},
+    {"id": "fsm.pass2",      "repo": "fsm-mg",         "impl": "builtin:wf.fsm.replay",         "out": ["40-fsm.pass2.result.json"]},
+    {"id": "network.solve",  "repo": "my-project",     "impl": "builtin:wf.solve.solve_sections","out": ["50-network.report.json"]},
+    {"id": "network.feedback","repo": "workflow",      "impl": "builtin:wf.feedback.inject",    "out": ["60-scenario.feedback.json"]},
+    {"id": "fsm.pass3",      "repo": "fsm-mg",         "impl": "builtin:wf.fsm.replay",         "out": ["70-fsm.pass3.result.json"]},
+    {"id": "balance",        "repo": "el-banlance-mg", "impl": "builtin:wf.balance.account",    "out": ["80-balance.report.json", "80-balance.hourly.csv"],
+     "external": null,
+     "note": "el-banlance-mg 实现后，在 external 填命令模板，例如 [\"node\", \"{repo}/bin/balance.cjs\", \"{in}\", \"--out\", \"{out}\"]；{in} 为 70-fsm.pass3.result.json，{scenario} 为 60-scenario.feedback.json（含储能等配置），{out} 须写出 balance-report.v1"},
+    {"id": "front",          "repo": "front-mg",       "impl": "builtin:wf.front.write_html",   "out": ["90-front.bundle.json", "90-front.index.html"],
+     "external": null,
+     "note": "front-mg 实现后，在 external 填命令模板；{in} 为 90-front.bundle.json（front-bundle.v1），{out} 为输出目录；另有 {network}、{balance} 指向 50/80 报告"}
+  ]
+}

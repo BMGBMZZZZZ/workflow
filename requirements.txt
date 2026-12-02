@@ -1,0 +1,37 @@
+# 编排器与测试的 Python 依赖，全部锁定到验证过的版本（Python 3.13）。
+# 直接依赖：pandapower numpy pandas scipy networkx jsonschema pytest maturin；其余为传递依赖。
+# perunit 不在此列：由 repos/my-project/python 按 pipeline.json 固定的提交用 maturin 构建后安装。
+annotated-types==0.8.0
+attrs==26.1.0
+cachebox==6.2.11
+colorama==0.4.6
+deepdiff==9.2.1
+geojson==3.3.0
+iniconfig==2.3.1
+jsonschema==4.25.1
+jsonschema-specifications==2025.9.1
+maturin==1.16.0
+mypy_extensions==1.2.0
+networkx==3.7
+numpy==2.4.6
+orderly-set==5.5.0
+packaging==26.4
+pandapower==3.5.6
+pandas==2.3.3
+pandera==0.36.0
+pluggy==1.7.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+Pygments==2.21.0
+pytest==9.2.0
+python-dateutil==4.0.0
+pytz==2026.6
+referencing==0.37.0
+rpds-py==2026.9.1
+scipy==1.18.1
+tqdm==4.70.1
+typeguard==4.6.1
+typing-inspect==0.9.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+tzdata==2026.6

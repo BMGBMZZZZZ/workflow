@@ -1,0 +1,52 @@
+{
+  "schema": "network-binding.v1",
+  "islandId": "ISLAND-SIM",
+  "network": {"file": "network.json", "format": "pandapower-json", "dataClass": "synthetic"},
+  "islandBuses": ["MAIN-10", "LOAD-10", "ESS-04", "PV-04", "DG-04"],
+  "elements": {
+    "pcc": [{"id": "PCC", "switch": "PCC", "extGrid": "GRID", "skLabel": "上级 35/10 kV 站 10 kV 母线（合成）"}],
+    "switches": [{"id": "PCC", "switch": "PCC"}],
+    "sources": [
+      {"id": "ESS1", "kind": "ess", "bus": "ESS-04", "element": {"table": "sgen", "name": "ESS1"}, "gridForming": true, "pf": {"cosPhi": 1.0}},
+      {"id": "PV1", "kind": "pv", "bus": "PV-04", "element": {"table": "sgen", "name": "PV1"}, "capacityMW": 0.75, "pf": {"cosPhi": 1.0}},
+      {"id": "DG1", "kind": "genset", "bus": "DG-04", "element": {"table": "gen", "name": "DG1"}, "gridForming": true, "pf": {"cosPhi": 1.0}}
+    ],
+    "loads": [
+      {"id": "LOAD_CRIT", "element": {"table": "load", "name": "LOAD_CRIT"}, "cosPhi": 0.9},
+      {"id": "LOAD_FLEX", "element": {"table": "load", "name": "LOAD_FLEX"}, "cosPhi": 0.9}
+    ],
+    "motors": []
+  },
+  "modeProfiles": {
+    "G": {"protectionProfile": "PROT-GRID", "groundingPoints": ["GRID-10kV-NEUTRAL"]},
+    "I": {"protectionProfile": "PROT-ISLAND", "groundingPoints": []},
+    "B": {"protectionProfile": "PROT-ISLAND", "groundingPoints": []}
+  },
+  "referenceVoltagePu": 1.0,
+  "loadsAsElements": true,
+  "limits": {
+    "voltagePu": [
+      {"vnKvMin": 0.1, "vnKvMax": 20.0, "min": 0.93, "max": 1.07,
+       "basis": "GB/T 12325-2008 第 4 章：20 kV 及以下三相供电电压偏差为标称电压 ±7%。设备端子母线按同一限值是简化，应按设备技术条件另定"}
+    ],
+    "loadingPct": {"line": 100.0, "trafo": 100.0, "source": 100.0}
+  },
+  "representativePoints": ["maxLoad", "minLoad", "maxImport", "maxExport", "maxRenewable", "maxStorageCharge"],
+  "shortCircuit": {
+    "cases": ["max", "min"],
+    "lvTolPercent": 10,
+    "tkS": 1.0,
+    "converterMinK": {"ESS1": 1.1, "PV1": 1.1},
+    "equipment": [
+      {"bus": "MAIN-10", "ratingKA": 25.0, "basis": "10 kV 开关柜额定短路开断电流（假设）"},
+      {"bus": "LOAD-10", "ratingKA": 25.0, "basis": "10 kV 开关柜额定短路开断电流（假设）"},
+      {"bus": "ESS-04", "ratingKA": 50.0, "basis": "0.4 kV 框架断路器 Icu（假设）"},
+      {"bus": "PV-04", "ratingKA": 50.0, "basis": "0.4 kV 框架断路器 Icu（假设）"},
+      {"bus": "DG-04", "ratingKA": 50.0, "basis": "0.4 kV 框架断路器 Icu（假设）"}
+    ],
+    "protection": [
+      {"id": "F-LOAD-OC", "faultBus": "LOAD-10", "pickupA": 200.0, "kSenMin": 1.5,
+       "basis": "主站至负荷站电缆的过电流保护，一次动作值与灵敏系数门槛均为假设，须按 DL/T 584 及项目整定原则确认"}
+    ]
+  }
+}

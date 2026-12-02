@@ -1,0 +1,10 @@
+# 运行产物与本地检出的四个仓库
+out/
+repos/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
