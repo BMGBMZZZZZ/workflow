@@ -137,3 +137,14 @@ def test_three_ess_sets_measure_swaps_the_network_and_extends_the_binding(tmp_pa
     net = pp.from_json(str(tmp_path / "c" / "network.json"))
     assert "T-ESS-III" in set(net.trafo["name"]) and set(net.trafo[net.trafo["name"].str.startswith("T-IT-")]["sn_mva"]) == {3.15}
     assert len(json.loads((CASE / "binding.json").read_text(encoding="utf-8"))["elements"]["sources"]) == len(b.sources) - 1
+
+
+def test_measure_that_only_shaves_the_excess_is_not_adopted(tmp_path):
+    """越限项数不变、只是越限量略减：不采纳（否则会为顺带的微小改善采纳代价高的措施）。"""
+    from wf import remedy
+
+    table = {frozenset(): [viol("n1.loading", "t", excess=0.07)], frozenset({"A"}): [viol("n1.loading", "t", excess=0.06)]}
+    rep = remedy.run(make_case(tmp_path, [measure("A", 3, ["n1."], "limits.m_A")]), tmp_path / "out", fake_assess(table),
+                     log=lambda *_: None)
+    assert rep["steps"][0]["decision"] == "rejected" and rep["steps"][0]["reason"] == "没有消除任何一项越限"
+    assert rep["status"] == "INFEASIBLE" and not rep["acceptedMeasures"]

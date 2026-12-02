@@ -27,8 +27,8 @@ pipeline                hard      流水线不变量不成立，或算例在该�
 * ``{"file": "network", "replaceWith": "算例目录内的另一个网络文件"}``：增减元件这类改接线的措施，换用预先生成的网络；
   不论措施顺序，替换总是先于按表改参数
 
-采纳规则：试用后越限严格减少（先比 hard 数，再比 margin 数，再比越限量之和），且没有引入新的 hard 越限，
-才采纳；否则否决并恢复。每项措施只试一次，措施表有限，所以闭环必然终止。
+采纳规则：试用后越限项数减少（先比 hard 数，再比 margin 数），且没有引入新的 hard 越限，才采纳；否则否决并恢复。
+只让越限量略有下降、没有消除任何一项的措施不采纳，避免为顺带的微小改善采纳代价高的措施。每项措施只试一次，措施表有限，所以闭环必然终止。
 结论：``FEASIBLE``（无越限）、``FEASIBLE_WITH_MARGIN``（只剩裕度类）、``INFEASIBLE``（措施用尽仍有 hard 越限，
 即不可行出口，须回到一次方案）。采纳了 tier 3 措施时 ``requiresDesignChange`` 为真，须设计确认。
 
@@ -283,7 +283,7 @@ def run(case_dir: Path, out_dir: Path, assess: Callable[[Path, Path], list[dict]
                 after = [{"kind": "pipeline", "severity": "hard", "key": "pipeline|measure", "detail": str(ex), "excess": 1.0}]
             before_keys = {x["key"] for x in current}
             new_hard = sorted(x["key"] for x in after if x["severity"] == "hard" and x["key"] not in before_keys)
-            better = score(after) < score(current)
+            better = score(after)[:2] < score(current)[:2]      # 须有越限项被消除；只是越限量略减不算
             ok = better and not new_hard
             step = {"measure": m["id"], "tier": m["tier"], "tierName": TIERS.get(m["tier"]), "title": m.get("title"),
                     "decision": "accepted" if ok else "rejected", "before": _summary(current), "after": _summary(after),
@@ -291,7 +291,7 @@ def run(case_dir: Path, out_dir: Path, assess: Callable[[Path, Path], list[dict]
                     "resolvedCount": len(before_keys - {x["key"] for x in after}),
                     "introducedHard": new_hard[:40], "trialDir": tag,
                     "reason": ("越限减少且未引入新的越限" if ok else
-                               ("引入新的越限：" + "；".join(new_hard[:3]) if new_hard else "越限没有减少"))}
+                               ("引入新的越限：" + "；".join(new_hard[:3]) if new_hard else "没有消除任何一项越限"))}
             pipe = [x for x in after if x["kind"] == "pipeline"]
             if pipe and not ok:
                 step["reason"] += "；" + (pipe[0].get("detail") or "")[:200]
