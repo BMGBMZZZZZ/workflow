@@ -48,3 +48,16 @@ fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`）
 | `remedy-report.v1` | 越限处置闭环结果（`remedy-report.json`） |
 | `case.v1` 新增字段 | `n1`（事故类别、筛选方式、自启动系数）、`remedy.measures`（候选措施表） |
 | `network-binding.v1` 新增字段 | `topology.transfers`（进线失去后的转供）、`aggregates.*.membersByFsmMode`（某主模式下并列的成员）、`elements.loads[].onElementLoss`、`contingencyResponse.shedOnSourceLoss`、`limits.n1` |
+
+## v0.6 新增
+
+| 契约 | 新增字段 |
+|---|---|
+| `network-binding.v1` | `topology.autoTransfer`（`close` 候选开关及优先顺序、`isolateIdle`、`reconnectSources`）；`topology.transfers` 改为按事故号（`infeed:`/`line:`/`trafo:`/`tie:`/`source:`）给转入方式或动作 `{close, open}`，旧写法（进线开关号）仍可用；`elements.switches[].ratedKA`；`limits.loadingPct.switch`（缺省 100）；`contingencyResponse.shedOnTransfer` |
+| `n1-report.v1` | 事故类别 `tie`；每个结论新增 `transferAction`、`transferSwitches`、`transferActionVaries`、`interruptedLoadMaxMW`、`worstLoadingAtMin`、`branchMaxKA` |
+| `network-binding.v1` | `shortCircuit.converterMinK` 允许取 0，表示最小方式不计该源（夜间光伏、可能停运的非黑启动储能）。原约束为大于 0，放宽后旧绑定仍然有效 |
+| `network-report.v1` | 只有变流器的断面，`sc[].results.min.relayEstimate`：按拓扑估算的保护安装处电流（`ikssKA`、`sources`、`meshed`），保护灵敏度改用它 |
+
+另外，`55-network.qsts.csv`（逐段表，不在契约内）末尾增加两列：`maxLoadingElement`（该段负载率最高的元件，含开关间隔和电源）和 `maxBranchLoadingPct`（只计线路和主变）。
+
+调度算例 `dispatch-case.v1` 由 el-banlance-mg 定义（见该仓库 `contracts/`）。v0.2 的可选字段：`policy.pcc.importLimit`（`hard` 缺省 / `soft`）、`policy.storage.reserveAtImportCap`、`policy.shed`（`enabled`、`restoreIslandSoc`、`restoreMarginMW`），以及 fsm-mg 配置里的 `config.autoShedPermitted`、`config.pcc`、各负荷组的 `stage` 和 `restoreHoldMin`。

@@ -1,4 +1,4 @@
-## tr4-S7-base（S7，base）
+## tr4-S7-base（S7，grid，base）
 
 workflow 运行：{'pass1': 'completed', 'pass2': 'completed', 'pass3': 'completed'}；不变量 {'pass1_vs_pass2': True, 'pass1_vs_pass3': True, 'balance_rebinning': True, 'dispatch_vs_ledger': True, 'contracts': True}；tr4 重跑 G01 用时 52.4 s。
 
@@ -9,37 +9,54 @@ tr4 重跑与入库的潮流年度指标完全一致。
 | 指标 | 入库 | tr4 重跑 | workflow |
 |---|---|---|---|
 | 能量层 demandMWh | 46976.4 | — | 46976.4 |
+| 能量层 servedPct | 100.0 | — | 100.0 |
+| 能量层 shedMWh | 0.0 | — | 0.0 |
+| 能量层 shedHours | 0 | — | 0 |
 | 能量层 importMWh | 14569.1 | — | 14569.1 |
 | 能量层 pvUsedPct | 92.71 | — | 92.71 |
 | 能量层 socMin | 0.3 | — | 0.3 |
-| 能量层 shedMWh | 0.0 | — | 0.0 |
+| 能量层 curtailedHours | 517 | — | 517 |
+| 能量层 importCapHours | 0 | — | 0 |
+| 能量层 servedPct[LOAD_F] | None | — | 100.0 |
+| 能量层 servedPct[LOAD_X] | None | — | 100.0 |
+| 能量层 sheds | None | — | 0 |
+| 能量层 restores | None | — | 0 |
 | 潮流 lossMWh | 317.9 | 317.9 | 317.9 |
 | 潮流 vminPu | 0.99653 | 0.99653 | 0.99653 |
 | 潮流 vmaxPu | 1.01218 | 1.01218 | 1.01218 |
 | 潮流 loadingMaxPct | 97.88 | 97.88 | 97.88 |
 | 潮流 loadingMaxBranch | C_PV1 | C_PV1 | C_PV1 |
+| 潮流 netShedMWh | 0.0 | 0.0 | None |
 | 潮流 netPvCutMWh | 0.0 | 0.0 | None |
 | 潮流 capOps | 0 | 0 | None |
 
 ### 能量层（逐时 8760 h）
 
-| 量 | 最大偏差 | 发生时刻 h | 偏差 >1e-6 的小时数 |
+调度分段 8760 段，其中 0 个小时被切负荷、复电或 SOC 边界切成几段（按小时汇总后比较）。
+
+| 量 | 最大偏差 | 发生时刻 h | 偏差超过容差的小时数（功率 1e-05 MW，SOC 1e-06） |
 |---|---|---|---|
+| demand_mw | 0.0 | 7 | 0 |
 | load_mw | 0.0 | 7 | 0 |
-| pv_mw | 2e-09 | 3014 | 0 |
-| ess_mw | 2e-09 | 3014 | 0 |
-| grid_mw | 2e-09 | 5257 | 0 |
-| soc | 0.0 | 4441 | 0 |
+| shed_mw | 0.0 | 0 | 0 |
+| pv_mw | 2e-06 | 3014 | 0 |
+| ess_mw | 2e-06 | 3014 | 0 |
+| grid_mw | 1.9e-06 | 5257 | 0 |
+| soc | 1.3e-08 | 3013 | 0 |
 
 | 年合计 | workflow | tr4 | 差 |
 |---|---|---|---|
 | demandMWh | 46976.4071 | 46976.4071 | 0.0 |
-| importMWh | 14569.0744 | 14569.0744 | 0.0 |
-| pvUsedMWh | 33102.0982 | 33102.0982 | -0.0 |
+| servedMWh | 46976.4071 | 46976.4071 | 0.0 |
+| shedMWh | 0.0 | 0.0 | 0.0 |
+| importMWh | 14569.0746 | 14569.0744 | 0.000265 |
+| pvUsedMWh | 33102.0979 | 33102.0982 | -0.000278 |
 | pvAvailMWh | 35703.9687 | 35703.9687 | 0.0 |
 | socMin | 0.3 | 0.3 | 0.0 |
 
-el-banlance 标志：{'CURTAILED': 517}；tr4 状态计数：{'G_IMPORT': 3388, 'G_ESS_DISCHARGE': 2761, 'G_PV_CHARGE': 2094, 'G_PV_CURTAIL': 517}；首个购电偏差小时：None
+切负荷小时：workflow 0，tr4 0，同时切 0，仅 workflow 0，仅 tr4 0。
+
+el-banlance 标志（小时数）：{'CURTAILED': 517}；tr4 状态计数：{'G_IMPORT': 3388, 'G_ESS_DISCHARGE': 2761, 'G_PV_CHARGE': 2094, 'G_PV_CURTAIL': 517}；首个注入偏差小时：None
 
 ### 全年潮流（逐时）
 
@@ -48,10 +65,10 @@ el-banlance 标志：{'CURTAILED': 517}；tr4 状态计数：{'G_IMPORT': 3388, 
 | 量 | 全年最大偏差 | 时刻 h | 控制与注入均一致时最大偏差 | 时刻 h |
 |---|---|---|---|---|
 | vmin | 0.0 | 104 | 0.0 | 104 |
-| vmax | 3e-09 | 8385 | 3e-09 | 8385 |
-| loadingMax | 9.168e-06 | 4840 | 9.168e-06 | 4840 |
-| lossMW | 1.5e-08 | 2673 | 1.5e-08 | 2673 |
-| slackMW | 1.982e-06 | 6872 | 1.982e-06 | 6872 |
+| vmax | 3e-09 | 7742 | 3e-09 | 7742 |
+| loadingMax | 1.8088e-05 | 7742 | 1.8088e-05 | 7742 |
+| lossMW | 4.6e-08 | 1357 | 4.6e-08 | 1357 |
+| slackMW | 2.294e-06 | 7135 | 2.294e-06 | 7135 |
 
 | 年度指标 | workflow | tr4 重跑 |
 |---|---|---|
@@ -74,6 +91,8 @@ el-banlance 标志：{'CURTAILED': 517}；tr4 状态计数：{'G_IMPORT': 3388, 
 | FX2 | 98.1 | 7 | 98.1 | 7 | -0.02 |
 
 ### 三相短路（G01）
+
+workflow 方法：最大 IEC 60909-0；最小 IEC 60909-0。
 
 | 母线 | wf max kA | tr4 max kA | 相对差 | wf min kA | tr4 min kA | 相对差 |
 |---|---|---|---|---|---|---|
@@ -112,12 +131,12 @@ workflow：4 组合 → 合法 2；tr4：含接地开关合法 4，主回路去�
 
 ### N-1（G01）
 
-workflow 覆盖：{'networkStates': 1, 'intervals': 8760, 'intervalsSelected': 161, 'solves': 1932, 'notConverged': 0}；事故后越限 0 条。
+workflow 覆盖：{'networkStates': 1, 'intervals': 8760, 'intervalsSelected': 161, 'solves': 2093, 'notConverged': 0}；事故后越限 0 条。
 
-| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | workflow 事故 | workflow 结论 | 最大失负荷 MW | 最重元件 |
-|---|---|---|---|---|---|---|---|
-| PCC | I01 | 无需操作 | 可转供 | infeed:PCC | ISLANDING | 0.0 | None |
-| BC10 | nan | nan | 失去单岛供电（部分或全部负荷失电） | None | 不在事故集 | None | None |
+| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | tr4 后继方式全年潮流：网络切负荷 MWh / h，最重 % | workflow 事故 | workflow 结论 | 转供操作 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % |
+|---|---|---|---|---|---|---|---|---|---|---|
+| PCC | I01 | 无需操作 | 可转供 | 0 / 0，C_PV1 97.88 | infeed:PCC | ISLANDING | — | None | 0.0（0.0） | None |
+| BC10 | — | — | 失去单岛供电（部分或全部负荷失电） | — | tie:BC10 | ok | — | None | 3.6（0.0） | ['source:ESS1', 100.0] |
 
 | 支路 | 正常最大 A | N-1 最大 A | N-1 由 | 整定基础值 A（×K_ss） | tr4 I_L.max A（场景） | tr4 含 N-1 A |
 |---|---|---|---|---|---|---|
@@ -129,3 +148,5 @@ workflow 覆盖：{'networkStates': 1, 'intervals': 8760, 'intervalsSelected': 1
 | line:FX2 | 98.1 | 98.1 | line:C_PV1 | 147.1 | 112.9（stress） | 112.9 |
 | line:LF1 | 213.5 | 213.5 | line:C_PV1 | 320.3 | 245.7（stress） | 245.7 |
 | line:LF2 | 213.5 | 213.5 | line:C_PV1 | 320.3 | 245.7（stress） | 245.7 |
+| switch:BC10 | 213.0 | 554.6 | line:C_PV2 | 831.9 | 245.2（stress） | 245.2 |
+| switch:PCC | 426.1 | 576.5 | line:C_PV1 | 864.8 | None（None） | None |

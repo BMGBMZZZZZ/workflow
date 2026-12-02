@@ -10,7 +10,8 @@
               （属失网事件，由能量层回放，不在这里算潮流）；
 * ``branch``  岛内一条线路或一台变压器退出；
 * ``tie``     一台闭合的母联/分段开关误跳（绑定里两端都在岛内的母线-母线开关，进线开关除外）；
-* ``source``  一台电源退出；成组电源的功率由同组其余在线成员按比例分担。
+* ``source``  一台电源退出；成组的可调度电源（储能、柴发、水电）的功率由同组其余在线成员按比例分担，
+              光伏、风电不分担（最大功率跟踪运行，不能多发）。
 
 转供（备自投、母联转供），在事故后、算潮流之前处理：
 
@@ -318,7 +319,9 @@ def _plan(b: Bound, mapper, pt: dict, ctg: dict, blackstart_ref: str | None, lim
             if int(r["bus"]) in island_dead:
                 net[tab].at[i, "in_service"] = False
 
-    # 成组电源：退出成员的份额由同组其余在线成员按比例分担
+    # 成组电源：退出成员的份额由同组其余在线的可调度成员按比例分担。光伏、风电按最大功率跟踪运行，
+    # 不能替退出的成员多发，退出成员的出力随之失去（并网由电网、孤网由构网源平衡）；
+    # 不计弃光时段电站控制器放开其余成员限发的情形
     pl.src_factor = {}
     for sid in b.sources:
         if not online.get(sid):
@@ -326,6 +329,9 @@ def _plan(b: Bound, mapper, pt: dict, ctg: dict, blackstart_ref: str | None, lim
         gid, shares = _group_of(mapper, sid, mode)
         if sid in dropped:
             pl.src_factor[sid] = 0.0
+            continue
+        if b.sources[sid]["kind"] in ("pv", "wind"):
+            pl.src_factor[sid] = 1.0
             continue
         alive = sum(v for m, v in shares.items() if online.get(m) and m not in dropped)
         total = sum(v for m, v in shares.items() if online.get(m))

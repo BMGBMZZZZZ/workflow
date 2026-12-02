@@ -2,6 +2,8 @@
  "caseId": "tr4-S7-base",
  "scheme": "S7",
  "scenario": "base",
+ "regime": "grid",
+ "modeId": "G01",
  "capSteps": {},
  "source": {
   "repo": "BMGBMZZZZZ/cases",
@@ -26,30 +28,46 @@
  },
  "energy": {
   "hours": 8760,
+  "segments": 8760,
+  "hoursSplit": 0,
+  "demand_mw": {
+   "maxAbsDiff": 0.0,
+   "atHour": 7,
+   "hoursOverTol": 0
+  },
   "load_mw": {
    "maxAbsDiff": 0.0,
    "atHour": 7,
-   "hoursOver1e-6": 0
+   "hoursOverTol": 0
+  },
+  "shed_mw": {
+   "maxAbsDiff": 0.0,
+   "atHour": 0,
+   "hoursOverTol": 0
   },
   "pv_mw": {
-   "maxAbsDiff": 2e-09,
+   "maxAbsDiff": 2e-06,
    "atHour": 3014,
-   "hoursOver1e-6": 0
+   "hoursOverTol": 0
   },
   "ess_mw": {
-   "maxAbsDiff": 2e-09,
+   "maxAbsDiff": 2e-06,
    "atHour": 3014,
-   "hoursOver1e-6": 0
+   "hoursOverTol": 0
   },
   "grid_mw": {
-   "maxAbsDiff": 2e-09,
+   "maxAbsDiff": 1.9e-06,
    "atHour": 5257,
-   "hoursOver1e-6": 0
+   "hoursOverTol": 0
   },
   "soc": {
-   "maxAbsDiff": 0.0,
-   "atHour": 4441,
-   "hoursOver1e-6": 0
+   "maxAbsDiff": 1.3e-08,
+   "atHour": 3013,
+   "hoursOverTol": 0
+  },
+  "tolerance": {
+   "MW": 1e-05,
+   "soc": 1e-06
   },
   "firstDivergentHour": null,
   "elbalanceFlags": {
@@ -61,21 +79,38 @@
    "G_PV_CHARGE": 2094,
    "G_PV_CURTAIL": 517
   },
+  "shedHours": {
+   "workflow": 0,
+   "tr4": 0,
+   "both": 0,
+   "onlyWorkflow": 0,
+   "onlyTr4": 0
+  },
   "totals": {
    "demandMWh": {
     "workflow": 46976.4071,
     "tr4": 46976.4071,
     "diff": 0.0
    },
-   "importMWh": {
-    "workflow": 14569.0744,
-    "tr4": 14569.0744,
+   "servedMWh": {
+    "workflow": 46976.4071,
+    "tr4": 46976.4071,
     "diff": 0.0
    },
+   "shedMWh": {
+    "workflow": 0.0,
+    "tr4": 0.0,
+    "diff": 0.0
+   },
+   "importMWh": {
+    "workflow": 14569.0746,
+    "tr4": 14569.0744,
+    "diff": 0.000265
+   },
    "pvUsedMWh": {
-    "workflow": 33102.0982,
+    "workflow": 33102.0979,
     "tr4": 33102.0982,
-    "diff": -0.0
+    "diff": -0.000278
    },
    "pvAvailMWh": {
     "workflow": 35703.9687,
@@ -102,27 +137,27 @@
   },
   "vmax": {
    "maxAbsDiffAll": 3e-09,
-   "atHour": 8385,
+   "atHour": 7742,
    "maxAbsDiffSameControl": 3e-09,
-   "atHourSameControl": 8385
+   "atHourSameControl": 7742
   },
   "loadingMax": {
-   "maxAbsDiffAll": 9.168e-06,
-   "atHour": 4840,
-   "maxAbsDiffSameControl": 9.168e-06,
-   "atHourSameControl": 4840
+   "maxAbsDiffAll": 1.8088e-05,
+   "atHour": 7742,
+   "maxAbsDiffSameControl": 1.8088e-05,
+   "atHourSameControl": 7742
   },
   "lossMW": {
-   "maxAbsDiffAll": 1.5e-08,
-   "atHour": 2673,
-   "maxAbsDiffSameControl": 1.5e-08,
-   "atHourSameControl": 2673
+   "maxAbsDiffAll": 4.6e-08,
+   "atHour": 1357,
+   "maxAbsDiffSameControl": 4.6e-08,
+   "atHourSameControl": 1357
   },
   "slackMW": {
-   "maxAbsDiffAll": 1.982e-06,
-   "atHour": 6872,
-   "maxAbsDiffSameControl": 1.982e-06,
-   "atHourSameControl": 6872
+   "maxAbsDiffAll": 2.294e-06,
+   "atHour": 7135,
+   "maxAbsDiffSameControl": 2.294e-06,
+   "atHourSameControl": 7135
   },
   "annual": {
    "lossMWh": {
@@ -240,6 +275,11 @@
   ]
  },
  "sc": {
+  "mode": "G01",
+  "method": {
+   "max": "IEC 60909-0",
+   "min": "IEC 60909-0"
+  },
   "buses": [
    {
     "bus": "ESS1",
@@ -381,24 +421,6 @@
    ],
    "min": [
     {
-     "id": "PV1",
-     "k": 1.1,
-     "irKA": 0.549857399228215,
-     "vnKv": 10.5
-    },
-    {
-     "id": "PV2",
-     "k": 1.1,
-     "irKA": 0.549857399228215,
-     "vnKv": 10.5
-    },
-    {
-     "id": "ESS1",
-     "k": 1.1,
-     "irKA": 0.549857399228215,
-     "vnKv": 10.5
-    },
-    {
      "id": "ESS2",
      "k": 1.1,
      "irKA": 0.549857399228215,
@@ -492,8 +514,8 @@
    "wfIk2KA": 3.418,
    "wfKSen": 15.972,
    "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:FX1",
-   "tr4BusIk2G01KA": 3.886,
-   "tr4BusKSenG01": 18.159,
+   "tr4BusIk2KA": 3.886,
+   "tr4BusKSen": 18.159,
    "tr4Status": "有解",
    "tr4InfeasibleModes": null,
    "tr4BasisHi": "末端两相最小 524 A / 1.5"
@@ -508,8 +530,8 @@
    "wfIk2KA": 3.418,
    "wfKSen": 15.972,
    "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:FX2",
-   "tr4BusIk2G01KA": 3.886,
-   "tr4BusKSenG01": 18.159,
+   "tr4BusIk2KA": 3.886,
+   "tr4BusKSen": 18.159,
    "tr4Status": "有解",
    "tr4InfeasibleModes": null,
    "tr4BasisHi": "末端两相最小 524 A / 1.5"
@@ -524,8 +546,8 @@
    "wfIk2KA": 3.6129,
    "wfKSen": 7.753,
    "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:LF1",
-   "tr4BusIk2G01KA": 4.108,
-   "tr4BusKSenG01": 8.815,
+   "tr4BusIk2KA": 4.108,
+   "tr4BusKSen": 8.815,
    "tr4Status": "部分方式无解",
    "tr4InfeasibleModes": "I01",
    "tr4BasisHi": "末端两相最小 526 A / 1.5"
@@ -540,8 +562,8 @@
    "wfIk2KA": 3.6129,
    "wfKSen": 7.753,
    "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:LF2",
-   "tr4BusIk2G01KA": 4.108,
-   "tr4BusKSenG01": 8.815,
+   "tr4BusIk2KA": 4.108,
+   "tr4BusKSen": 8.815,
    "tr4Status": "部分方式无解",
    "tr4InfeasibleModes": "I01",
    "tr4BasisHi": "末端两相最小 526 A / 1.5"
@@ -556,8 +578,8 @@
    "wfIk2KA": 3.1952,
    "wfKSen": 4.571,
    "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:C_PV1",
-   "tr4BusIk2G01KA": 3.633,
-   "tr4BusKSenG01": 5.197,
+   "tr4BusIk2KA": 3.633,
+   "tr4BusKSen": 5.197,
    "tr4Status": "部分方式无解",
    "tr4InfeasibleModes": "I01",
    "tr4BasisHi": "末端两相最小 521 A / 1.5"
@@ -572,8 +594,8 @@
    "wfIk2KA": 3.1952,
    "wfKSen": 4.571,
    "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:C_PV2",
-   "tr4BusIk2G01KA": 3.633,
-   "tr4BusKSenG01": 5.197,
+   "tr4BusIk2KA": 3.633,
+   "tr4BusKSen": 5.197,
    "tr4Status": "部分方式无解",
    "tr4InfeasibleModes": "I01",
    "tr4BasisHi": "末端两相最小 521 A / 1.5"
@@ -588,8 +610,8 @@
    "wfIk2KA": 3.7391,
    "wfKSen": 6.989,
    "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:C_ESS1",
-   "tr4BusIk2G01KA": 4.251,
-   "tr4BusKSenG01": 7.946,
+   "tr4BusIk2KA": 4.251,
+   "tr4BusKSen": 7.946,
    "tr4Status": "部分方式无解",
    "tr4InfeasibleModes": "I01",
    "tr4BasisHi": "末端两相最小 523 A / 1.5"
@@ -604,8 +626,8 @@
    "wfIk2KA": 3.7391,
    "wfKSen": 6.989,
    "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:C_ESS2",
-   "tr4BusIk2G01KA": 4.26,
-   "tr4BusKSenG01": 7.963,
+   "tr4BusIk2KA": 4.26,
+   "tr4BusKSen": 7.963,
    "tr4Status": "部分方式无解",
    "tr4InfeasibleModes": "I01",
    "tr4BasisHi": "末端两相最小 12 A / 1.5"
@@ -625,11 +647,12 @@
   "onlyWorkflow": []
  },
  "n1": {
+  "mode": "G01",
   "coverage": {
    "networkStates": 1,
    "intervals": 8760,
    "intervalsSelected": 161,
-   "solves": 1932,
+   "solves": 2093,
    "notConverged": 0
   },
   "vsTr4": [
@@ -640,20 +663,37 @@
     "tr4Result": "可转供",
     "wfContingency": "infeed:PCC",
     "wfStatus": "ISLANDING",
+    "wfTransfer": null,
+    "wfSwitchesMatchTr4Successor": null,
     "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 0.0,
     "wfWorst": null,
-    "wfViolations": 0
+    "wfViolations": 0,
+    "tr4SuccessorQsts": {
+     "netShedMWh": 0.0,
+     "netShedHours": 0,
+     "loadingMaxPct": 97.88,
+     "loadingMaxBranch": "C_PV1",
+     "nonConvergedHours": 0
+    }
    },
    {
     "outage": "BC10",
-    "tr4Successor": NaN,
-    "tr4Transfer": NaN,
+    "tr4Successor": null,
+    "tr4Transfer": null,
     "tr4Result": "失去单岛供电（部分或全部负荷失电）",
-    "wfContingency": null,
-    "wfStatus": "不在事故集",
-    "wfLostLoadMaxMW": null,
-    "wfWorst": null,
-    "wfViolations": null
+    "wfContingency": "tie:BC10",
+    "wfStatus": "ok",
+    "wfTransfer": null,
+    "wfSwitchesMatchTr4Successor": null,
+    "wfLostLoadMaxMW": 3.6,
+    "wfInterruptedLoadMaxMW": 0.0,
+    "wfWorst": [
+     "source:ESS1",
+     100.0
+    ],
+    "wfViolations": 0,
+    "tr4SuccessorQsts": null
    }
   ],
   "workflowOnly": [
@@ -683,7 +723,7 @@
     "contingency": "line:C_PV1",
     "status": "ok",
     "lostLoadMaxMW": 0.0,
-    "curtailedMaxMW": 10.0,
+    "curtailedMaxMW": 0.0,
     "violations": 0,
     "worst": [
      "source:PV2",
@@ -694,7 +734,7 @@
     "contingency": "line:C_PV2",
     "status": "ok",
     "lostLoadMaxMW": 0.0,
-    "curtailedMaxMW": 10.0,
+    "curtailedMaxMW": 0.0,
     "violations": 0,
     "worst": [
      "source:PV1",
@@ -771,7 +811,7 @@
     "contingency": "source:PV1",
     "status": "ok",
     "lostLoadMaxMW": 0.0,
-    "curtailedMaxMW": 10.0,
+    "curtailedMaxMW": 0.0,
     "violations": 0,
     "worst": [
      "source:PV2",
@@ -782,7 +822,7 @@
     "contingency": "source:PV2",
     "status": "ok",
     "lostLoadMaxMW": 0.0,
-    "curtailedMaxMW": 10.0,
+    "curtailedMaxMW": 0.0,
     "violations": 0,
     "worst": [
      "source:PV1",
@@ -870,6 +910,23 @@
     "tr4IlMaxA": 245.7,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 245.7
+   },
+   {
+    "branch": "switch:BC10",
+    "normalA": 213.0,
+    "n1A": 554.6,
+    "n1By": "line:C_PV2",
+    "settingBasisA": 831.9,
+    "tr4IlMaxA": 245.2,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 245.2
+   },
+   {
+    "branch": "switch:PCC",
+    "normalA": 426.1,
+    "n1A": 576.5,
+    "n1By": "line:C_PV1",
+    "settingBasisA": 864.8
    }
   ],
   "violations": 0
@@ -879,6 +936,18 @@
    "demandMWh": {
     "committed": 46976.4,
     "workflow": 46976.4
+   },
+   "servedPct": {
+    "committed": 100.0,
+    "workflow": 100.0
+   },
+   "shedMWh": {
+    "committed": 0.0,
+    "workflow": 0.0
+   },
+   "shedHours": {
+    "committed": 0,
+    "workflow": 0
    },
    "importMWh": {
     "committed": 14569.1,
@@ -892,9 +961,29 @@
     "committed": 0.3,
     "workflow": 0.3
    },
-   "shedMWh": {
-    "committed": 0.0,
-    "workflow": 0.0
+   "curtailedHours": {
+    "committed": 517,
+    "workflow": 517
+   },
+   "importCapHours": {
+    "committed": 0,
+    "workflow": 0
+   },
+   "servedPct[LOAD_F]": {
+    "committed": null,
+    "workflow": 100.0
+   },
+   "servedPct[LOAD_X]": {
+    "committed": null,
+    "workflow": 100.0
+   },
+   "sheds": {
+    "committed": null,
+    "workflow": 0
+   },
+   "restores": {
+    "committed": null,
+    "workflow": 0
    }
   },
   "qsts": {
@@ -922,6 +1011,11 @@
     "committed": "C_PV1",
     "tr4Rerun": "C_PV1",
     "workflow": "C_PV1"
+   },
+   "netShedMWh": {
+    "committed": 0.0,
+    "tr4Rerun": 0.0,
+    "workflow": null
    },
    "netPvCutMWh": {
     "committed": 0.0,

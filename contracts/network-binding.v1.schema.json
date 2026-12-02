@@ -456,9 +456,10 @@
         },
         "converterMinK": {
           "type": "object",
+          "description": "只有变流器的断面做限流估算时，最小方式各变流器的限流倍数 k（I = k·I_r）。0 表示最小方式不计该源（例如夜间光伏、可能停运的非黑启动储能）。",
           "additionalProperties": {
             "type": "number",
-            "exclusiveMinimum": 0
+            "minimum": 0
           }
         },
         "equipment": {

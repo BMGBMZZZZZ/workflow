@@ -18,7 +18,7 @@ import warnings
 from typing import Any
 
 from .binding import Bound
-from .descriptor import _actual_online, _outaged, energized_buses, switch_states
+from .descriptor import _actual_online, _outaged, energized_buses, network_graph, switch_states
 from .util import finite
 
 SQ3 = math.sqrt(3.0)
@@ -399,6 +399,8 @@ def converter_estimate(b: Bound, net, energized: list[str], which: str) -> dict:
         k = float(net.sgen.at[i, "k"]) if which == "max" else kmin.get(sid)
         if k is None:
             return {"status": "missing_parameter", "detail": f"shortCircuit.converterMinK.{sid} 未给出"}
+        if k == 0:
+            continue  # converterMinK = 0：最小方式不计该源（例如夜间光伏、非黑启动储能）
         vn = float(net.bus.at[int(net.sgen.at[i, "bus"]), "vn_kv"])
         contrib.append((sid, k * float(net.sgen.at[i, "sn_mva"]) / (SQ3 * vn), vn, k))
     buses = {}
@@ -408,6 +410,77 @@ def converter_estimate(b: Bound, net, energized: list[str], which: str) -> dict:
     return {"status": "estimate", "method": "converter current limit k·Ir, in-phase sum (not IEC 60909-0)",
             "sources": [{"id": sid, "k": k, "irKA": ika / k, "vnKv": vn} for sid, ika, vn, k in contrib],
             "buses": buses}
+
+
+def converter_relay_estimate(b: Bound, net, actual: dict, energized: list[str], which: str, opts: dict) -> dict:
+    """只有变流器的断面：保护安装处电流的限流估算（与 IEC 断面的 ``relay_currents`` 同一口径，非 IEC 60909）。
+
+    在保护所在支路处把网络切开：故障点所在一侧以外、经该支路向故障点馈流的在线变流器，其 k·I_r 同相相加，
+    就是保护安装处流过的电流（忽略负荷分流）。故障点一侧的变流器（例如保护背后就是故障点的电源本身）不经过
+    该支路。切开后故障点与某个变流器仍然连通（环网或并联回路），该变流器经本支路的分流无法按拓扑确定，
+    按 0 计（偏保守），``meshed`` 置真。k 的取法与 ``converter_estimate`` 相同（min 用 converterMinK）。
+    """
+    import networkx as nx
+
+    rows = [p for p in opts.get("protection", []) if p.get("branch") and p["faultBus"] in energized]
+    if not rows:
+        return {}
+    kmin = b.binding.get("shortCircuit", {}).get("converterMinK", {})
+    conv = []
+    for sid, s in b.sources.items():
+        if s["element"]["table"] != "sgen":
+            continue
+        i = b.index("sgen", s["element"]["name"])
+        if not bool(net.sgen.at[i, "in_service"]) or str(net.sgen.at[i, "generator_type"]) != "current_source":
+            continue
+        k = float(net.sgen.at[i, "k"]) if which == "max" else kmin.get(sid)
+        if k is None:
+            return {p["id"]: {"branch": p["branch"], "faultBus": p["faultBus"], "status": "missing_parameter",
+                              "ikssKA": None, "detail": f"shortCircuit.converterMinK.{sid} 未给出"} for p in rows}
+        if k == 0:
+            continue  # converterMinK = 0：最小方式不计该源
+        bus = int(net.sgen.at[i, "bus"])
+        conv.append((sid, bus, k * float(net.sgen.at[i, "sn_mva"]) / (SQ3 * float(net.bus.at[bus, "vn_kv"])),
+                     float(net.bus.at[bus, "vn_kv"])))
+    sw = switch_states(b, actual)
+    g = network_graph(b, sw)
+    # 线路、变压器开关断开即该支路断开；同一对母线之间的并联支路按元件逐个判断（network_graph 是简单图，会把并联支路并成一条边）。
+    open_el = {("line" if r["et"] == "l" else "trafo", int(r["element"])) for i, r in net.switch.iterrows()
+               if r["et"] in ("l", "t") and not sw.get(int(i), bool(r["closed"]))}
+    ends_of = {"line": ("from_bus", "to_bus"), "trafo": ("hv_bus", "lv_bus")}
+    out = {}
+    for p in rows:
+        tab, name, *side = p["branch"].split(":")
+        idx = b.index(tab, name)
+        a, c = ends_of[tab]
+        ends = (int(net[tab].at[idx, a]), int(net[tab].at[idx, c]))
+        vn_at = float(net.bus.at[ends[0] if tab == "line" or side[0] == "hv" else ends[1], "vn_kv"])
+        fb = b.bus_index(p["faultBus"])
+        rec = {"branch": p["branch"], "faultBus": p["faultBus"], "status": "estimate", "meshed": False, "sources": []}
+        here = [(t, int(i)) for t, (x, y) in ends_of.items() for i, r in net[t].iterrows()
+                if r["in_service"] and {int(r[x]), int(r[y])} == set(ends) and (t, int(i)) not in open_el]
+        if (tab, idx) not in here:
+            rec["ikssKA"] = 0.0  # 支路断开（开关分或退出）：不流过故障电流
+            out[p["id"]] = rec
+            continue
+        cut = g.copy()
+        if cut.has_edge(*ends):
+            cut.remove_edge(*ends)
+        fault_side = nx.node_connected_component(cut, fb)
+        if len(here) > 1 or (ends[0] in fault_side and ends[1] in fault_side):
+            rec |= {"ikssKA": 0.0, "meshed": True}
+            out[p["id"]] = rec
+            continue
+        far = ends[1] if ends[0] in fault_side else ends[0]
+        feed = nx.node_connected_component(cut, far)
+        total = 0.0
+        for sid, bus, ika, vn in conv:
+            if bus in feed:
+                total += ika * vn / vn_at
+                rec["sources"].append(sid)
+        rec["ikssKA"] = total
+        out[p["id"]] = rec
+    return out
 
 
 def run_sc_at(net, engine: str, case: str, opts: dict, bus: int) -> dict:
@@ -544,6 +617,10 @@ def solve_sections(b: Bound, points: list[dict], cases: list[dict], *, engine: s
                     if rc:
                         res["relayCurrents"] = rc
             res["converterEstimate"] = converter_estimate(b, net, energized, which)
+            if run["status"] != "ok" and which == "min":
+                re_ = converter_relay_estimate(b, net, case["actual"], energized, which, sc_opts)
+                if re_:
+                    res["relayEstimate"] = re_
             if twin is not None:
                 other = run_sc(twin, cross_check, which, sc_opts)
                 cc = {"engine": cross_check, "status": other["status"]}
@@ -583,8 +660,10 @@ def equipment_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
 def protection_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
     """Sensitivity of phase overcurrent elements at the end of their zone, per sc section.
 
-    IEC 结果按两相短路近似 I_k2 = (√3/2)·I_k3（远离发电机、Z2≈Z1）；孤网变流器主导时该近似不成立，
-    改用限流估算并在 method 中注明。
+    IEC 结果按两相短路近似 I_k2 = (√3/2)·I_k3（远离发电机、Z2≈Z1）。只有变流器的孤网断面 IEC 60909 不适用，
+    改用限流估算，同样取 I_k2 ≈ (√3/2)·Σk·I_r：变流器限的是正序电流、负序被抑制时，两相短路电流约为三相限流值的
+    √3/2（tr4 的序网迭代模型在本例给出的正是这个比值）；若变流器按相限流或注入负序，实际值更大，所以这一取法
+    偏保守。估算值只用于提示风险，不能替代厂家故障电流特性或电磁暂态仿真。
 
     给出 ``branch`` 的保护取校核点故障时该支路流过的电流（保护安装处电流）；不给时取故障母线总电流，
     校核点还有其它馈入时会高估灵敏系数，method 中注明。IEC 60909 最小方式不计变流器，背后只有变流器的
@@ -611,8 +690,20 @@ def protection_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
             else:
                 est = (r.get("converterEstimate") or {})
                 v = (est.get("buses") or {}).get(pr["faultBus"], {}).get("ikssKA")
-                i2 = v
-                method = "converter current-limit estimate (not IEC 60909-0)" if v is not None else None
+                rc = (r.get("relayEstimate") or {}).get(pr["id"]) or {}
+                if pr.get("branch") and rc.get("ikssKA") is not None:
+                    i3 = rc["ikssKA"]
+                    method = (f"converter current-limit estimate (not IEC 60909-0), Ik2 ≈ √3/2·Σk·Ir, current in {pr['branch']}"
+                              + (" (meshed or parallel path: share through this branch not determined, counted 0)"
+                                 if rc.get("meshed") else "")
+                              + (" (no min-case source feeds the fault through this branch)"
+                                 if i3 == 0 and not rc.get("meshed") else ""))
+                else:
+                    i3 = v
+                    method = None if v is None else (
+                        "converter current-limit estimate (not IEC 60909-0), Ik2 ≈ √3/2·Σk·Ir, bus total"
+                        + ("" if pr.get("branch") else " (no branch given: overestimates if the fault bus has other infeeds)"))
+                i2 = None if i3 is None else i3 * SQ3 / 2
             k = None if i2 is None else i2 * 1000.0 / pr["pickupA"]
             per.append({"signature": row["signature"], "mode": row["mode"], "hours": row["hours"], "ik2MinKA": i2,
                         "busIk3MinKA": (r.get("buses") or {}).get(pr["faultBus"], {}).get("ikssKA"),

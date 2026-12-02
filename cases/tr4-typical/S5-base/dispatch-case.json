@@ -1,7 +1,7 @@
 {
  "schema": "dispatch-case.v1",
  "id": "tr4-S5-base",
- "title": "tr4-typical S5（35 kV 并离网，50 MW 光伏 + 50 MW/200 MWh 储能，低负荷连续性）全年并网 base：自发自用、不上网、保留孤岛备用 SOC",
+ "title": "tr4-typical S5（35 kV 并离网，50 MW 光伏 + 50 MW/200 MWh 储能，低负荷连续性）全年并网 base：自发自用、不上网；购电达上限先动用备用 SOC，再按级切负荷",
  "dataClass": "project",
  "horizon": {
   "hours": 8760,
@@ -67,8 +67,9 @@
    "loads": [
     {
      "id": "LOAD_F",
-     "stage": "never",
-     "served": true
+     "stage": 2,
+     "served": true,
+     "restoreHoldMin": 10
     },
     {
      "id": "LOAD_X",
@@ -77,7 +78,12 @@
      "restoreHoldMin": 10
     }
    ],
-   "restMs": 300000
+   "autoShedPermitted": true,
+   "restMs": 300000,
+   "pcc": {
+    "maxImportMW": 30.0,
+    "maxExportMW": 0.0
+   }
   }
  },
  "policy": {
@@ -93,7 +99,8 @@
   },
   "pcc": {
    "maxImportMW": 30.0,
-   "maxExportMW": 0.0
+   "maxExportMW": 0.0,
+   "importLimit": "hard"
   },
   "island": {
    "resyncDelayMin": 0.5,

@@ -46,7 +46,8 @@ def test_engineering_findings_of_the_demo(run):
     assert g_only_ess["results"]["max"]["buses"]["MAIN-10"]["ikssKA"] == pytest.approx(8.7642, abs=1e-4)
     assert g_only_ess["results"]["min"]["buses"]["LOAD-10"]["ikssKA"] == pytest.approx(3.7581, abs=1e-4)
     prot = rep["protection"][0]
-    assert prot["status"] == "insufficient" and prot["worstKSen"] == pytest.approx(0.4763, abs=1e-3)
+    # 最弱的是孤网只有 PCS 的断面：限流估算 1.2·I_r（95.3 A）按两相 √3/2 折算后 82.5 A，对 200 A 为 0.41
+    assert prot["status"] == "insufficient" and prot["worstKSen"] == pytest.approx(0.4125, abs=1e-3)
     # 最弱的孤网断面（只有储能 PCS）只有限流估算；倍数必须把它算进去，否则会被低估（曾报 22.7 倍）。
     drop = next(f for f in rep["findings"] if f["code"] == "ISLAND_FAULT_LEVEL_DROP" and f["bus"] == "MAIN-10")
     assert drop["islandMinMethod"] == "converter current-limit estimate"

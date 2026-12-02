@@ -110,8 +110,13 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
             worse = v["value"] < d["worst"] if v["value"] < v["limit"] else v["value"] > d["worst"]
             if worse:
                 d["worst"], d["worstAtMin"] = v["value"], iv["startMin"]
+        lp = chk["loadingPct"]
+        top = max(lp, key=lp.get) if lp else None
+        branch = [x for k, x in lp.items() if k.startswith(("line:", "trafo:"))]
         rows.append(row | {"converged": True, "vmMin": chk["vmMin"], "vmMax": chk["vmMax"], "lossMW": chk["lossMW"],
-                           "maxLoadingPct": max(chk["loadingPct"].values(), default=None),
+                           "maxLoadingPct": lp[top] if top else None, "maxLoadingElement": top,
+                           # 只计线路和主变（不含开关间隔、电源）：与只统计支路的工具对拍时用
+                           "maxBranchLoadingPct": max(branch, default=None),
                            "slackMW": chk["slack"].get("pMW"), "violations": len(chk["violations"])})
     solved = sum(1 for r in rows if r["converged"])
     report = {
@@ -136,7 +141,7 @@ def write_csv(rows: list[dict], path) -> None:
     import csv
 
     cols = ["startMin", "endMin", "fsmMode", "topologyMode", "converged", "vmMin", "vmMax", "maxLoadingPct",
-            "lossMW", "slackMW", "violations"]
+            "lossMW", "slackMW", "violations", "maxLoadingElement", "maxBranchLoadingPct"]
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
         w.writeheader()

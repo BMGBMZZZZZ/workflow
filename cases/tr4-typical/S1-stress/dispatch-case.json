@@ -1,0 +1,138 @@
+{
+ "schema": "dispatch-case.v1",
+ "id": "tr4-S1-stress",
+ "title": "tr4-typical S1（35 kV 并离网，100 MW 光伏 + 100 MW/400 MWh 储能，8 回集电）全年并网 stress：自发自用、不上网；购电达上限先动用备用 SOC，再按级切负荷",
+ "dataClass": "project",
+ "horizon": {
+  "hours": 8760,
+  "stepMin": 60
+ },
+ "profiles": {
+  "file": "profiles.csv",
+  "modifiers": [
+   {
+    "id": "stress-load",
+    "startHour": 0,
+    "endHour": 8760,
+    "factors": {
+     "LOAD_F": 1.15,
+     "LOAD_X": 1.15
+    }
+   },
+   {
+    "id": "stress-cloudy-1",
+    "startHour": 336,
+    "endHour": 504,
+    "factors": {
+     "PV": 0.2
+    }
+   },
+   {
+    "id": "stress-cloudy-2",
+    "startHour": 4704,
+    "endHour": 4872,
+    "factors": {
+     "PV": 0.2
+    }
+   }
+  ]
+ },
+ "fsm": {
+  "islandId": "TR4-S1",
+  "init": {
+   "projectType": "grid_tied",
+   "initialMode": "G",
+   "approved": true
+  },
+  "config": {
+   "reference": {
+    "kind": "grid",
+    "id": "PCC"
+   },
+   "pccSwitchId": "PCC",
+   "switches": [
+    {
+     "id": "PCC",
+     "closed": true
+    }
+   ],
+   "sources": [
+    {
+     "id": "ESS",
+     "kind": "ess",
+     "online": true
+    },
+    {
+     "id": "PV",
+     "kind": "pv",
+     "online": true
+    }
+   ],
+   "storage": [
+    {
+     "id": "ESS",
+     "baseMWh": 400.0,
+     "energyMWh": 200.0,
+     "minMWh": 40.0,
+     "maxMWh": 400.0,
+     "chargeEfficiency": 1.0,
+     "dischargeEfficiency": 0.95,
+     "chargeMaxMW": 100.0,
+     "dischargeMaxMW": 100.0
+    }
+   ],
+   "soc": {
+    "ids": [
+     "ESS"
+    ],
+    "bs": null,
+    "shed": 0.3,
+    "start": null,
+    "delta": 0.01
+   },
+   "units": [],
+   "loads": [
+    {
+     "id": "LOAD_F",
+     "stage": 2,
+     "served": true,
+     "restoreHoldMin": 10
+    },
+    {
+     "id": "LOAD_X",
+     "stage": 1,
+     "served": true,
+     "restoreHoldMin": 10
+    }
+   ],
+   "autoShedPermitted": true,
+   "restMs": 300000,
+   "pcc": {
+    "maxImportMW": 30.0,
+    "maxExportMW": 0.0
+   }
+  }
+ },
+ "policy": {
+  "storage": {
+   "chargeHours": [],
+   "dischargeHours": [
+    [
+     0,
+     24
+    ]
+   ],
+   "gridReserveSoc": 0.3
+  },
+  "pcc": {
+   "maxImportMW": 30.0,
+   "maxExportMW": 0.0,
+   "importLimit": "hard"
+  },
+  "island": {
+   "resyncDelayMin": 0.5,
+   "minGapMin": 120
+  }
+ },
+ "outages": []
+}

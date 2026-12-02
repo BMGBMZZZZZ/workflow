@@ -1,0 +1,1030 @@
+{
+ "caseId": "tr4-S7-island-base",
+ "scheme": "S7",
+ "scenario": "base",
+ "regime": "island",
+ "modeId": "I01",
+ "capSteps": {},
+ "source": {
+  "repo": "BMGBMZZZZZ/cases",
+  "branch": "claude/serene-franklin-cyl51a",
+  "path": "projects/tr4-typical",
+  "commit": "db74192b72d0fa40a12c8371b75938935f40ec91"
+ },
+ "tr4RerunSeconds": 40.0,
+ "run": {
+  "fsm": {
+   "pass1": "completed",
+   "pass2": "completed",
+   "pass3": "completed"
+  },
+  "invariants": {
+   "pass1_vs_pass2": true,
+   "pass1_vs_pass3": true,
+   "balance_rebinning": true,
+   "dispatch_vs_ledger": true,
+   "contracts": true
+  }
+ },
+ "energy": {
+  "hours": 8760,
+  "segments": 10733,
+  "hoursSplit": 1097,
+  "demand_mw": {
+   "maxAbsDiff": 0.0,
+   "atHour": 4975,
+   "hoursOverTol": 0
+  },
+  "load_mw": {
+   "maxAbsDiff": 7.065396084,
+   "atHour": 1338,
+   "hoursOverTol": 1728
+  },
+  "shed_mw": {
+   "maxAbsDiff": 7.065396084,
+   "atHour": 1338,
+   "hoursOverTol": 1728
+  },
+  "pv_mw": {
+   "maxAbsDiff": 6.42849892,
+   "atHour": 1887,
+   "hoursOverTol": 103
+  },
+  "ess_mw": {
+   "maxAbsDiff": 7.065396084,
+   "atHour": 1338,
+   "hoursOverTol": 1831
+  },
+  "grid_mw": {
+   "maxAbsDiff": 0.0,
+   "atHour": 0,
+   "hoursOverTol": 0
+  },
+  "soc": {
+   "maxAbsDiff": 0.111550541,
+   "atHour": 6011,
+   "hoursOverTol": 5715
+  },
+  "tolerance": {
+   "MW": 1e-05,
+   "soc": 1e-06
+  },
+  "firstDivergentHour": 5,
+  "elbalanceFlags": {
+   "CURTAILED": 269,
+   "LOAD_SHED": 3210
+  },
+  "tr4States": {
+   "I_ESS_DISCHARGE": 3112,
+   "I_SHED_L2": 2601,
+   "I_PV_CHARGE": 2398,
+   "I_SHED_L3": 436,
+   "I_PV_CURTAIL": 213
+  },
+  "shedHours": {
+   "workflow": 3210,
+   "tr4": 3037,
+   "both": 2866,
+   "onlyWorkflow": 344,
+   "onlyTr4": 171
+  },
+  "totals": {
+   "demandMWh": {
+    "workflow": 46976.4071,
+    "tr4": 46976.4071,
+    "diff": 0.0
+   },
+   "servedMWh": {
+    "workflow": 33626.7833,
+    "tr4": 33881.4533,
+    "diff": -254.66998
+   },
+   "shedMWh": {
+    "workflow": 13349.6238,
+    "tr4": 13094.9539,
+    "diff": 254.66998
+   },
+   "importMWh": {
+    "workflow": 0.0,
+    "tr4": 0.0,
+    "diff": 0.0
+   },
+   "pvUsedMWh": {
+    "workflow": 34441.6755,
+    "tr4": 34637.804,
+    "diff": -196.128492
+   },
+   "pvAvailMWh": {
+    "workflow": 35703.9687,
+    "tr4": 35703.9687,
+    "diff": 0.0
+   },
+   "socMin": {
+    "workflow": 0.1,
+    "tr4": 0.1,
+    "diff": 0.0
+   }
+  }
+ },
+ "qsts": {
+  "hours": 8760,
+  "controlStateMatchesStatic": 6899,
+  "controlOrInjectionDiffers": 1861,
+  "firstControlDiffHours": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   18,
+   30,
+   31,
+   32
+  ],
+  "vmin": {
+   "maxAbsDiffAll": 0.004558541,
+   "atHour": 1842,
+   "maxAbsDiffSameControl": 0.001085062,
+   "atHourSameControl": 666
+  },
+  "vmax": {
+   "maxAbsDiffAll": 0.004458758,
+   "atHour": 1887,
+   "maxAbsDiffSameControl": 0.000919737,
+   "atHourSameControl": 6185
+  },
+  "loadingMax": {
+   "maxAbsDiffAll": 45.277335958,
+   "atHour": 1842,
+   "maxAbsDiffSameControl": 10.732635776,
+   "atHourSameControl": 2119
+  },
+  "lossMW": {
+   "maxAbsDiffAll": 0.106848219,
+   "atHour": 5246,
+   "maxAbsDiffSameControl": 0.001088604,
+   "atHourSameControl": 2791
+  },
+  "slackMW": {
+   "maxAbsDiffAll": 7.588183294,
+   "atHour": 227,
+   "maxAbsDiffSameControl": 7.588183294,
+   "atHourSameControl": 227
+  },
+  "annual": {
+   "lossMWh": {
+    "workflow": 319.05,
+    "tr4Rerun": 317.1
+   },
+   "vmin": {
+    "workflow": [
+     0.99544,
+     "X1",
+     210
+    ],
+    "tr4Rerun": [
+     0.99653,
+     "X1",
+     42
+    ]
+   },
+   "vmax": {
+    "workflow": [
+     1.01285,
+     "PV1",
+     1956
+    ],
+    "tr4Rerun": [
+     1.01218,
+     null,
+     1500
+    ]
+   },
+   "loadingMax": {
+    "workflow": [
+     "line:C_PV1",
+     97.86107781842905
+    ],
+    "tr4Rerun": [
+     "C_PV1",
+     97.88
+    ]
+   },
+   "violationHours": {
+    "workflow": 0,
+    "tr4PreControl": 0
+   },
+   "nonConverged": {
+    "workflow": 0,
+    "tr4": 0
+   }
+  },
+  "branchMaxCurrent": [
+   {
+    "branch": "C_PV1",
+    "workflowA": 543.1,
+    "workflowHour": 1500,
+    "tr4RerunA": 543.2,
+    "tr4Hour": 1500,
+    "diffA": -0.07
+   },
+   {
+    "branch": "C_PV2",
+    "workflowA": 543.1,
+    "workflowHour": 1500,
+    "tr4RerunA": 543.2,
+    "tr4Hour": 1500,
+    "diffA": -0.07
+   },
+   {
+    "branch": "C_ESS1",
+    "workflowA": 456.3,
+    "workflowHour": 1956,
+    "tr4RerunA": 413.8,
+    "tr4Hour": 227,
+    "diffA": 42.5
+   },
+   {
+    "branch": "C_ESS2",
+    "workflowA": 449.5,
+    "workflowHour": 1956,
+    "tr4RerunA": 413.8,
+    "tr4Hour": 227,
+    "diffA": 35.73
+   },
+   {
+    "branch": "LF1",
+    "workflowA": 213.7,
+    "workflowHour": 210,
+    "tr4RerunA": 213.5,
+    "tr4Hour": 42,
+    "diffA": 0.24
+   },
+   {
+    "branch": "FX1",
+    "workflowA": 98.2,
+    "workflowHour": 210,
+    "tr4RerunA": 98.1,
+    "tr4Hour": 42,
+    "diffA": 0.09
+   },
+   {
+    "branch": "LF2",
+    "workflowA": 213.7,
+    "workflowHour": 210,
+    "tr4RerunA": 213.5,
+    "tr4Hour": 42,
+    "diffA": 0.24
+   },
+   {
+    "branch": "FX2",
+    "workflowA": 98.2,
+    "workflowHour": 210,
+    "tr4RerunA": 98.1,
+    "tr4Hour": 42,
+    "diffA": 0.09
+   }
+  ]
+ },
+ "sc": {
+  "mode": "I01",
+  "method": {
+   "max": "iec60909_not_applicable：限流估算",
+   "min": "iec60909_not_applicable：限流估算"
+  },
+  "buses": [
+   {
+    "bus": "ESS1",
+    "wfMaxKA": 3.299,
+    "tr4MaxKA": 5.678,
+    "maxRel": -0.419,
+    "wfMinKA": 0.605,
+    "tr4MinKA": 0.605,
+    "minRel": -0.0003,
+    "wfIpKA": null,
+    "tr4IpKA": 16.041
+   },
+   {
+    "bus": "ESS2",
+    "wfMaxKA": 3.299,
+    "tr4MaxKA": 5.678,
+    "maxRel": -0.419,
+    "wfMinKA": 0.605,
+    "tr4MinKA": 0.605,
+    "minRel": -0.0003,
+    "wfIpKA": null,
+    "tr4IpKA": 16.041
+   },
+   {
+    "bus": "F1",
+    "wfMaxKA": 3.299,
+    "tr4MaxKA": 5.574,
+    "maxRel": -0.4081,
+    "wfMinKA": 0.605,
+    "tr4MinKA": 0.605,
+    "minRel": -0.0003,
+    "wfIpKA": null,
+    "tr4IpKA": 15.599
+   },
+   {
+    "bus": "F2",
+    "wfMaxKA": 3.299,
+    "tr4MaxKA": 5.574,
+    "maxRel": -0.4081,
+    "wfMinKA": 0.605,
+    "tr4MinKA": 0.605,
+    "minRel": -0.0003,
+    "wfIpKA": null,
+    "tr4IpKA": 15.599
+   },
+   {
+    "bus": "L1",
+    "wfMaxKA": 3.299,
+    "tr4MaxKA": 5.724,
+    "maxRel": -0.4236,
+    "wfMinKA": 0.605,
+    "tr4MinKA": 0.605,
+    "minRel": -0.0003,
+    "wfIpKA": null,
+    "tr4IpKA": 16.19
+   },
+   {
+    "bus": "L2",
+    "wfMaxKA": 3.299,
+    "tr4MaxKA": 5.724,
+    "maxRel": -0.4236,
+    "wfMinKA": 0.605,
+    "tr4MinKA": 0.605,
+    "minRel": -0.0003,
+    "wfIpKA": null,
+    "tr4IpKA": 16.19
+   },
+   {
+    "bus": "PV1",
+    "wfMaxKA": 3.299,
+    "tr4MaxKA": 5.3,
+    "maxRel": -0.3775,
+    "wfMinKA": 0.605,
+    "tr4MinKA": 0.605,
+    "minRel": -0.0003,
+    "wfIpKA": null,
+    "tr4IpKA": 14.37
+   },
+   {
+    "bus": "PV2",
+    "wfMaxKA": 3.299,
+    "tr4MaxKA": 5.3,
+    "maxRel": -0.3775,
+    "wfMinKA": 0.605,
+    "tr4MinKA": 0.605,
+    "minRel": -0.0003,
+    "wfIpKA": null,
+    "tr4IpKA": 14.37
+   },
+   {
+    "bus": "X1",
+    "wfMaxKA": 3.299,
+    "tr4MaxKA": 5.419,
+    "maxRel": -0.3912,
+    "wfMinKA": 0.605,
+    "tr4MinKA": 0.605,
+    "minRel": -0.0003,
+    "wfIpKA": null,
+    "tr4IpKA": 14.903
+   },
+   {
+    "bus": "X2",
+    "wfMaxKA": 3.299,
+    "tr4MaxKA": 5.419,
+    "maxRel": -0.3912,
+    "wfMinKA": 0.605,
+    "tr4MinKA": 0.605,
+    "minRel": -0.0003,
+    "wfIpKA": null,
+    "tr4IpKA": 14.903
+   }
+  ],
+  "converterEstimate": {
+   "max": [
+    {
+     "id": "PV1",
+     "k": 1.5,
+     "irKA": 0.549857399228215,
+     "vnKv": 10.5
+    },
+    {
+     "id": "PV2",
+     "k": 1.5,
+     "irKA": 0.549857399228215,
+     "vnKv": 10.5
+    },
+    {
+     "id": "ESS1",
+     "k": 1.5,
+     "irKA": 0.549857399228215,
+     "vnKv": 10.5
+    },
+    {
+     "id": "ESS2",
+     "k": 1.5,
+     "irKA": 0.549857399228215,
+     "vnKv": 10.5
+    }
+   ],
+   "min": [
+    {
+     "id": "ESS2",
+     "k": 1.1,
+     "irKA": 0.549857399228215,
+     "vnKv": 10.5
+    }
+   ]
+  },
+  "crossCheck": {
+   "max": {
+    "engine": "pandapower",
+    "status": "iec60909_not_applicable",
+    "error": "ZeroDivisionError: division by zero"
+   },
+   "min": {
+    "engine": "pandapower",
+    "status": "iec60909_not_applicable",
+    "error": "ZeroDivisionError: division by zero"
+   }
+  },
+  "equipment": [
+   {
+    "bus": "L1",
+    "wfMaxIkssKA": null,
+    "ratingKA": 31.5,
+    "status": "unknown"
+   },
+   {
+    "bus": "F1",
+    "wfMaxIkssKA": null,
+    "ratingKA": 31.5,
+    "status": "unknown"
+   },
+   {
+    "bus": "X1",
+    "wfMaxIkssKA": null,
+    "ratingKA": 31.5,
+    "status": "unknown"
+   },
+   {
+    "bus": "L2",
+    "wfMaxIkssKA": null,
+    "ratingKA": 31.5,
+    "status": "unknown"
+   },
+   {
+    "bus": "F2",
+    "wfMaxIkssKA": null,
+    "ratingKA": 31.5,
+    "status": "unknown"
+   },
+   {
+    "bus": "X2",
+    "wfMaxIkssKA": null,
+    "ratingKA": 31.5,
+    "status": "unknown"
+   },
+   {
+    "bus": "PV1",
+    "wfMaxIkssKA": null,
+    "ratingKA": 31.5,
+    "status": "unknown"
+   },
+   {
+    "bus": "PV2",
+    "wfMaxIkssKA": null,
+    "ratingKA": 31.5,
+    "status": "unknown"
+   },
+   {
+    "bus": "ESS1",
+    "wfMaxIkssKA": null,
+    "ratingKA": 31.5,
+    "status": "unknown"
+   },
+   {
+    "bus": "ESS2",
+    "wfMaxIkssKA": null,
+    "ratingKA": 31.5,
+    "status": "unknown"
+   }
+  ]
+ },
+ "protection": [
+  {
+   "relay": "FX1",
+   "faultBus": "X1",
+   "branch": "line:FX1",
+   "pickupA": 214.0,
+   "wfRelayIk3KA": 0.6048,
+   "wfBusIk3KA": null,
+   "wfIk2KA": 0.5238,
+   "wfKSen": 2.448,
+   "wfMethod": "converter current-limit estimate (not IEC 60909-0), Ik2 ≈ √3/2·Σk·Ir, current in line:FX1",
+   "tr4BusIk2KA": NaN,
+   "tr4BusKSen": null,
+   "tr4Status": "有解",
+   "tr4InfeasibleModes": null,
+   "tr4BasisHi": "末端两相最小 524 A / 1.5"
+  },
+  {
+   "relay": "FX2",
+   "faultBus": "X2",
+   "branch": "line:FX2",
+   "pickupA": 214.0,
+   "wfRelayIk3KA": 0.6048,
+   "wfBusIk3KA": null,
+   "wfIk2KA": 0.5238,
+   "wfKSen": 2.448,
+   "wfMethod": "converter current-limit estimate (not IEC 60909-0), Ik2 ≈ √3/2·Σk·Ir, current in line:FX2",
+   "tr4BusIk2KA": NaN,
+   "tr4BusKSen": null,
+   "tr4Status": "有解",
+   "tr4InfeasibleModes": null,
+   "tr4BasisHi": "末端两相最小 524 A / 1.5"
+  },
+  {
+   "relay": "LF1",
+   "faultBus": "F1",
+   "branch": "line:LF1",
+   "pickupA": 466.0,
+   "wfRelayIk3KA": 0.6048,
+   "wfBusIk3KA": null,
+   "wfIk2KA": 0.5238,
+   "wfKSen": 1.124,
+   "wfMethod": "converter current-limit estimate (not IEC 60909-0), Ik2 ≈ √3/2·Σk·Ir, current in line:LF1",
+   "tr4BusIk2KA": NaN,
+   "tr4BusKSen": null,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01",
+   "tr4BasisHi": "末端两相最小 526 A / 1.5"
+  },
+  {
+   "relay": "LF2",
+   "faultBus": "F2",
+   "branch": "line:LF2",
+   "pickupA": 466.0,
+   "wfRelayIk3KA": 0.6048,
+   "wfBusIk3KA": null,
+   "wfIk2KA": 0.5238,
+   "wfKSen": 1.124,
+   "wfMethod": "converter current-limit estimate (not IEC 60909-0), Ik2 ≈ √3/2·Σk·Ir, current in line:LF2",
+   "tr4BusIk2KA": NaN,
+   "tr4BusKSen": null,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01",
+   "tr4BasisHi": "末端两相最小 526 A / 1.5"
+  },
+  {
+   "relay": "PV1",
+   "faultBus": "PV1",
+   "branch": "line:C_PV1",
+   "pickupA": 699.0,
+   "wfRelayIk3KA": 0.6048,
+   "wfBusIk3KA": null,
+   "wfIk2KA": 0.5238,
+   "wfKSen": 0.749,
+   "wfMethod": "converter current-limit estimate (not IEC 60909-0), Ik2 ≈ √3/2·Σk·Ir, current in line:C_PV1",
+   "tr4BusIk2KA": NaN,
+   "tr4BusKSen": null,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01",
+   "tr4BasisHi": "末端两相最小 521 A / 1.5"
+  },
+  {
+   "relay": "PV2",
+   "faultBus": "PV2",
+   "branch": "line:C_PV2",
+   "pickupA": 699.0,
+   "wfRelayIk3KA": 0.6048,
+   "wfBusIk3KA": null,
+   "wfIk2KA": 0.5238,
+   "wfKSen": 0.749,
+   "wfMethod": "converter current-limit estimate (not IEC 60909-0), Ik2 ≈ √3/2·Σk·Ir, current in line:C_PV2",
+   "tr4BusIk2KA": NaN,
+   "tr4BusKSen": null,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01",
+   "tr4BasisHi": "末端两相最小 521 A / 1.5"
+  },
+  {
+   "relay": "ESS1",
+   "faultBus": "ESS1",
+   "branch": "line:C_ESS1",
+   "pickupA": 535.0,
+   "wfRelayIk3KA": 0.6048,
+   "wfBusIk3KA": null,
+   "wfIk2KA": 0.5238,
+   "wfKSen": 0.979,
+   "wfMethod": "converter current-limit estimate (not IEC 60909-0), Ik2 ≈ √3/2·Σk·Ir, current in line:C_ESS1",
+   "tr4BusIk2KA": NaN,
+   "tr4BusKSen": null,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01",
+   "tr4BasisHi": "末端两相最小 523 A / 1.5"
+  },
+  {
+   "relay": "ESS2",
+   "faultBus": "ESS2",
+   "branch": "line:C_ESS2",
+   "pickupA": 535.0,
+   "wfRelayIk3KA": 0.0,
+   "wfBusIk3KA": null,
+   "wfIk2KA": 0.0,
+   "wfKSen": 0.0,
+   "wfMethod": "converter current-limit estimate (not IEC 60909-0), Ik2 ≈ √3/2·Σk·Ir, current in line:C_ESS2 (no min-case source feeds the fault through this branch)",
+   "tr4BusIk2KA": NaN,
+   "tr4BusKSen": null,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01",
+   "tr4BasisHi": "末端两相最小 12 A / 1.5"
+  }
+ ],
+ "modes": {
+  "switches": [
+   "PCC",
+   "BC10"
+  ],
+  "workflowCombinations": 4,
+  "workflowLegal": 2,
+  "tr4LegalWithGrounding": 4,
+  "tr4MainDistinct": 2,
+  "common": 2,
+  "onlyTr4": [],
+  "onlyWorkflow": []
+ },
+ "n1": {
+  "mode": "I01",
+  "coverage": {
+   "networkStates": 1,
+   "intervals": 11143,
+   "intervalsSelected": 111,
+   "solves": 1443,
+   "notConverged": 0
+  },
+  "vsTr4": [
+   {
+    "outage": "BC10",
+    "tr4Successor": null,
+    "tr4Transfer": null,
+    "tr4Result": "失去单岛供电（部分或全部负荷失电）",
+    "wfContingency": "tie:BC10",
+    "wfStatus": "ok",
+    "wfTransfer": null,
+    "wfSwitchesMatchTr4Successor": null,
+    "wfLostLoadMaxMW": 3.6,
+    "wfInterruptedLoadMaxMW": 0.0,
+    "wfWorst": [
+     "source:PV2",
+     100.0
+    ],
+    "wfViolations": 0,
+    "tr4SuccessorQsts": null
+   }
+  ],
+  "workflowOnly": [
+   {
+    "contingency": "line:C_ESS1",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 2,
+    "worst": [
+     "source:ESS2",
+     163.8
+    ]
+   },
+   {
+    "contingency": "line:C_ESS2",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 2,
+    "worst": [
+     "source:ESS1",
+     163.8
+    ]
+   },
+   {
+    "contingency": "source:ESS1",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 2,
+    "worst": [
+     "source:ESS2",
+     163.8
+    ]
+   },
+   {
+    "contingency": "source:ESS2",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 2,
+    "worst": [
+     "source:ESS1",
+     163.8
+    ]
+   },
+   {
+    "contingency": "line:C_PV1",
+    "status": "ok",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 0,
+    "worst": [
+     "source:PV2",
+     100.0
+    ]
+   },
+   {
+    "contingency": "line:C_PV2",
+    "status": "ok",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 0,
+    "worst": [
+     "source:PV1",
+     100.0
+    ]
+   },
+   {
+    "contingency": "line:FX1",
+    "status": "ok",
+    "lostLoadMaxMW": 1.6,
+    "curtailedMaxMW": 0.0,
+    "violations": 0,
+    "worst": [
+     "source:PV1",
+     100.0
+    ]
+   },
+   {
+    "contingency": "line:FX2",
+    "status": "ok",
+    "lostLoadMaxMW": 1.6,
+    "curtailedMaxMW": 0.0,
+    "violations": 0,
+    "worst": [
+     "source:PV1",
+     100.0
+    ]
+   },
+   {
+    "contingency": "line:LF1",
+    "status": "ok",
+    "lostLoadMaxMW": 3.6,
+    "curtailedMaxMW": 0.0,
+    "violations": 0,
+    "worst": [
+     "source:PV1",
+     100.0
+    ]
+   },
+   {
+    "contingency": "line:LF2",
+    "status": "ok",
+    "lostLoadMaxMW": 3.6,
+    "curtailedMaxMW": 0.0,
+    "violations": 0,
+    "worst": [
+     "source:PV1",
+     100.0
+    ]
+   },
+   {
+    "contingency": "source:PV1",
+    "status": "ok",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 0,
+    "worst": [
+     "source:PV2",
+     100.0
+    ]
+   },
+   {
+    "contingency": "source:PV2",
+    "status": "ok",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 0,
+    "worst": [
+     "source:PV1",
+     100.0
+    ]
+   },
+   {
+    "contingency": "infeed:PCC",
+    "status": "notApplicable",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 0,
+    "worst": null
+   }
+  ],
+  "loadCurrent": [
+   {
+    "branch": "line:C_ESS1",
+    "normalA": 456.3,
+    "n1A": 900.9,
+    "n1By": "line:C_ESS2",
+    "settingBasisA": 1351.4,
+    "tr4IlMaxA": 419.8,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 419.8
+   },
+   {
+    "branch": "line:C_ESS2",
+    "normalA": 449.5,
+    "n1A": 900.9,
+    "n1By": "line:C_ESS1",
+    "settingBasisA": 1351.4,
+    "tr4IlMaxA": 419.8,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 419.8
+   },
+   {
+    "branch": "line:C_PV1",
+    "normalA": 543.1,
+    "n1A": 543.4,
+    "n1By": "line:C_PV2",
+    "settingBasisA": 815.1,
+    "tr4IlMaxA": 552.7,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 552.7
+   },
+   {
+    "branch": "line:C_PV2",
+    "normalA": 543.1,
+    "n1A": 543.4,
+    "n1By": "line:C_PV1",
+    "settingBasisA": 815.1,
+    "tr4IlMaxA": 552.7,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 552.7
+   },
+   {
+    "branch": "line:FX1",
+    "normalA": 98.2,
+    "n1A": 98.2,
+    "n1By": "line:C_ESS1",
+    "settingBasisA": 147.4,
+    "tr4IlMaxA": 112.9,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 112.9
+   },
+   {
+    "branch": "line:FX2",
+    "normalA": 98.2,
+    "n1A": 98.2,
+    "n1By": "line:C_ESS1",
+    "settingBasisA": 147.4,
+    "tr4IlMaxA": 112.9,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 112.9
+   },
+   {
+    "branch": "line:LF1",
+    "normalA": 213.7,
+    "n1A": 213.8,
+    "n1By": "line:C_ESS1",
+    "settingBasisA": 320.8,
+    "tr4IlMaxA": 245.7,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 245.7
+   },
+   {
+    "branch": "line:LF2",
+    "normalA": 213.7,
+    "n1A": 213.8,
+    "n1By": "line:C_ESS1",
+    "settingBasisA": 320.8,
+    "tr4IlMaxA": 245.7,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 245.7
+   },
+   {
+    "branch": "switch:BC10",
+    "normalA": 80.2,
+    "n1A": 450.5,
+    "n1By": "line:C_ESS2",
+    "settingBasisA": 675.7,
+    "tr4IlMaxA": 91.8,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 91.8
+   }
+  ],
+  "violations": 8
+ },
+ "committed": {
+  "energy": {
+   "demandMWh": {
+    "committed": 46976.4,
+    "workflow": 46976.4
+   },
+   "servedPct": {
+    "committed": 72.124,
+    "workflow": 71.582
+   },
+   "shedMWh": {
+    "committed": 13095.0,
+    "workflow": 13349.6
+   },
+   "shedHours": {
+    "committed": 3037,
+    "workflow": 3210
+   },
+   "importMWh": {
+    "committed": 0.0,
+    "workflow": 0.0
+   },
+   "pvUsedPct": {
+    "committed": 97.01,
+    "workflow": 96.46
+   },
+   "socMin": {
+    "committed": 0.1,
+    "workflow": 0.1
+   },
+   "curtailedHours": {
+    "committed": 213,
+    "workflow": 269
+   },
+   "shedHoursX": {
+    "committed": 436,
+    "workflow": null
+   },
+   "shedHoursF": {
+    "committed": 2601,
+    "workflow": null
+   },
+   "servedPct[LOAD_F]": {
+    "committed": null,
+    "workflow": 74.454
+   },
+   "servedPct[LOAD_X]": {
+    "committed": null,
+    "workflow": 67.992
+   },
+   "sheds": {
+    "committed": null,
+    "workflow": 659
+   },
+   "restores": {
+    "committed": null,
+    "workflow": 657
+   }
+  },
+  "qsts": {
+   "lossMWh": {
+    "committed": 317.1,
+    "tr4Rerun": 317.1,
+    "workflow": 319.1
+   },
+   "vminPu": {
+    "committed": 0.99653,
+    "tr4Rerun": 0.99653,
+    "workflow": 0.99544
+   },
+   "vmaxPu": {
+    "committed": 1.01218,
+    "tr4Rerun": 1.01218,
+    "workflow": 1.01285
+   },
+   "loadingMaxPct": {
+    "committed": 97.88,
+    "tr4Rerun": 97.88,
+    "workflow": 97.86
+   },
+   "loadingMaxBranch": {
+    "committed": "C_PV1",
+    "tr4Rerun": "C_PV1",
+    "workflow": "C_PV1"
+   },
+   "netShedMWh": {
+    "committed": 0.0,
+    "tr4Rerun": 0.0,
+    "workflow": null
+   },
+   "netPvCutMWh": {
+    "committed": 0.0,
+    "tr4Rerun": 0.0,
+    "workflow": null
+   },
+   "capOps": {
+    "committed": 0,
+    "tr4Rerun": 0,
+    "workflow": null
+   }
+  },
+  "tr4RerunEqualsCommitted": true
+ }
+}

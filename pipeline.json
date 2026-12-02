@@ -16,8 +16,8 @@
     },
     "el-banlance-mg": {
       "url": "https://github.com/BMGBMZZZZZ/el-banlance-mg",
-      "ref": "41f8e0df21a691d9d5c2ea348227e6908541e3e2",
-      "role": "闭环调度宿主：把源荷曲线和失网窗口编译成 fsm-mg 全年场景（v0.1）；下游的电量核算阶段仍由 wf.balance 参考实现承担",
+      "ref": "a81575e4175b7328c01cb515a2653361eaf57db2",
+      "role": "闭环调度宿主 v0.2：把源荷曲线和失网窗口编译成 fsm-mg 全年场景；可从孤网起算；购电上限为硬约束（先动用备用 SOC，再按级整组切负荷）；孤网按 SOC_shed 和放电下限分级切负荷、条件恢复后复电。下游的电量核算阶段仍由 wf.balance 参考实现承担",
       "requires": []
     },
     "front-mg": {

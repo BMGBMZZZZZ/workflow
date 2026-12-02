@@ -284,9 +284,9 @@
   "lvTolPercent": 10,
   "tkS": 3.0,
   "converterMinK": {
-   "PV1": 1.1,
-   "PV2": 1.1,
-   "ESS1": 1.1,
+   "PV1": 0.0,
+   "PV2": 0.0,
+   "ESS1": 0.0,
    "ESS2": 1.1
   },
   "equipment": [

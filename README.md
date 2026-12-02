@@ -8,6 +8,13 @@
 
 > v0.5 更新：用 tr4 典型方案（[cases/tr4-typical](cases/tr4-typical/README.md)，S1/S3/S5/S7 并网方案）做跑通测试，测试报告见 [REPORT](cases/tr4-typical/REPORT.md)。据此修了四处：保护灵敏度改按保护所在支路流过的电流（绑定新增可选字段 `shortCircuit.protection[].branch`；不给时仍按母线总电流，校核点有其它馈入时会高估）；孤网下判合环；调度宿主的购电越限、孤网缺电标志转成告警；全年逐段潮流与 N-1 的越限进入 findings 和运行摘要。
 
+> **v0.6 更新（本次）**：
+> - **N-1 母联转供与备自投**：绑定新增 `topology.autoTransfer`（按优先顺序试合母联、分段、备用进线，取第一台能恢复全部失电负荷母线且不合环的开关，随后断开空充的串联元件）和按事故号声明的 `topology.transfers`；母联误跳（`tie:`）进入事故集；母联、进线开关按 `ratedKA` / `in_ka` 校核负载率；`contingencyResponse.shedOnTransfer` 为备自投联切。转供后另一台主变是否过载、转供期间短时失电的负荷（`interruptedLoadMaxMW`）都给出。
+> - **调度宿主升到 el-banlance-mg v0.2**：可从孤网起算；购电上限为硬约束，先动用孤岛备用 SOC，再按 fsm-mg 负荷级别整组切负荷；孤网按 SOC_shed 和放电下限分级切负荷，条件恢复后复电。切负荷、动用备用 SOC 进入 findings（`DISPATCH_LOAD_SHED`、`DISPATCH_RESERVE_USED`），调度与账本的核对增加实际供电、缺供和分组供电。
+> - **修正**：N-1 里同组光伏、风电成员退出后，其余成员不再按份额多发（原先孤网会报出 200% 的虚假电源过载）。全年逐段潮流的逐段表增加 `maxLoadingElement` 和只计线路、主变的 `maxBranchLoadingPct`。
+> - **修正（孤网保护灵敏度）**：只有变流器的孤网断面，过流保护灵敏度原先用故障母线的限流估算总电流（全部在线变流器 k·I_r 相加）且不折算两相，结论偏不安全。现按拓扑取保护安装处流过的电流（保护背后的电源不计），两相按 √3/2 折算；`converterMinK` 可取 0，表示最小方式不计该源。
+> - tr4 算例增加 S1 压力场景和 S7 全年孤网（base、stress），测试报告更新为 [REPORT v2](cases/tr4-typical/REPORT.md)。
+
 演示数据全部是合成的（`dataClass: synthetic`），只用于打通流程和暴露失效模式，**不能用于工程结论**。
 
 ## 架构
@@ -42,7 +49,7 @@ flowchart LR
 |---|---|---|---|
 | [fsm-mg](https://github.com/BMGBMZZZZZ/fsm-mg) | `ec11035` | 单岛状态机 TR4 V1.8：事件回放、能量账本、断面索引、网络校核回传 | `wf/fsm.py`（调用 `node bin/fsm-mg.cjs`） |
 | [my-project](https://github.com/BMGBMZZZZZ/my-project) | `30f8f0c` | perunit：交流潮流与 IEC 60909-0:2016 三相短路，直接读 pandapower 网络 | `wf/solve.py` |
-| [el-banlance-mg](https://github.com/BMGBMZZZZZ/el-banlance-mg) | `41f8e0d` | 闭环调度宿主（v0.1）：把源荷曲线和失网窗口编译成 fsm-mg 全年场景（算例用 `scenario.dispatchCase` 引用） | 契约 `contracts/balance-report.v1`，参考实现 `wf/balance.py` |
+| [el-banlance-mg](https://github.com/BMGBMZZZZZ/el-banlance-mg) | `a81575e` | 闭环调度宿主（v0.2）：把源荷曲线和失网窗口编译成 fsm-mg 全年场景（算例用 `scenario.dispatchCase` 引用）；可从孤网起算，购电上限硬约束、动用备用 SOC、分级切负荷与复电 | 契约 `contracts/balance-report.v1`，参考实现 `wf/balance.py` |
 | [front-mg](https://github.com/BMGBMZZZZZ/front-mg) | `4cf74a9` | 前端展示（仓库目前只有 README） | 契约 `contracts/front-bundle.v1`，参考实现 `wf/front.py` |
 
 完整提交号、阶段定义和外部命令模板见 [`pipeline.json`](pipeline.json)。
@@ -159,7 +166,7 @@ python tools/bench_qsts.py
 |---|---|---|
 | IEC 60909 不适用 | 只有储能 PCS 带孤网的断面（约 0.13 h） | 全功率变流器按电流源处理，网内没有电压源，等效电压源法不成立。这里给的是限流估算（k·I_r 同相叠加），不是标准方法，须用厂家故障电流特性或 EMT 校核 |
 | 孤网故障水平骤降 | MAIN-10：并网 Ik″max 9.113 kA，仅 PCS 孤网约 0.104 kA，约 88 倍 | 按并网方式整定的过流保护在孤网可能拒动 |
-| 保护灵敏度不足 | F-LOAD-OC（动作值 200 A）最低灵敏系数 0.48（仅 PCS 孤网），门槛 1.5 | 需要孤网整定组、方向/电压闭锁或差动等方案 |
+| 保护灵敏度不足 | F-LOAD-OC（动作值 200 A）最低灵敏系数 0.41（仅 PCS 孤网，限流估算按两相 √3/2 折算），门槛 1.5 | 需要孤网整定组、方向/电压闭锁或差动等方案 |
 | 开断裕度偏低 | ESS-04 Ik″max 45.35 kA，达 50 kA 额定的 90.7% | 上级短路容量增大或扩容并机后可能越限 |
 | 账本不含网损 | 平衡源有功比 fsm-mg 账本多 7～18 kW | fsm-mg 的 `lossMW` 不含网络损耗，平衡与网络两侧口径不同 |
 
@@ -168,12 +175,12 @@ python tools/bench_qsts.py
 - **只算三相对称工况**：潮流是平衡三相；短路只算三相（两相按 Ik2 ≈ √3/2·Ik3 近似）。单相接地、不对称故障、零序网络和接地方式的影响都没有算。
 - **变流器短路**：IEC 60909-0:2016 只把全功率变流器当作电流源（k·I_r）；构网型（grid-forming）PCS 的故障电流取决于控制和限流策略，标准方法覆盖不到。孤网保护结论必须用厂家数据复核。
 - **回传给 fsm-mg 的仍是代表点潮流**：每个断面只回传 `representativePoints` 选出的几个时刻。算例启用 `qsts` 后另算全年逐段潮流，但结果目前只出报告，不回写调度。
-- **N-1 只算事故后稳态**：不含备自投动作过程、电压和频率暂态、N-1-1。默认只算筛选出的时刻，换网络后应用 `"sample": "all"` 核对一次。
+- **N-1 只算事故后稳态**：转供只算动作后的开关位置和潮流，不含备自投的动作时间、闭锁逻辑（母线故障时应闭锁）、电压和频率暂态、N-1-1。默认只算筛选出的时刻，换网络后应用 `"sample": "all"` 核对一次。
 - **整定用负荷电流只是基础值**：正常与 N-1 取大后乘统一的自启动系数（算例取 2.0，是假设）。电流来自逐时均值，不含小时内峰值。
 - **处置闭环不生成措施**：措施表由人给出，程序按固定顺序试用和取舍，不比较经济性，不保证组合最少。`out/<算例>-remedy/remedy-report.json` 是处置结果，`final-case/` 是采纳措施后的算例。
 - **单岛**：fsm-mg 是单岛状态机，绑定文件只描述一个岛。多回进线和母联由适配层按方式表映射，但两段母线分别孤网（多岛）不在范围内。
 - **限值来源**：电压限值按 GB/T 12325-2008（20 kV 及以下三相 ±7%）。该标准约束的是供电点，用到岛内各母线是偏保守的简化。地区未定，其他标准体系的取值见 [docs/design.md](docs/design.md)。
-- **el-banlance-mg / front-mg 未实现**：当前平衡阶段只做事后核算（accounting），不做调度优化。
+- **调度是规则式的**：el-banlance-mg v0.2 按固定规则调度（不是优化），切负荷只能按 fsm-mg 的负荷级别整组切（1～3 级），缺额小于组负荷时切掉的电量多于缺额。电量核算阶段仍由 `wf.balance` 参考实现承担；front-mg 未实现。
 
 ## 接入 el-banlance-mg / front-mg 的真实实现
 

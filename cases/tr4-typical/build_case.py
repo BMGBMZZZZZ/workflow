@@ -7,30 +7,38 @@
 
 用法：
     python cases/tr4-typical/build_case.py --source <tr4-typical 目录> --scheme S7 --scenario base \
-        --out cases/tr4-typical/S7-base [--cap-steps VC1=1,VC2=1]
+        --out cases/tr4-typical/S7-base [--cap-steps VC1=1,VC2=1] [--regime island]
 
 输入：
     --source     tr4-typical 目录（含 mgflow/、schemes/、profiles/、results/）
     --scheme     方案号，须为并网方案（S1、S3、S5、S7）
     --scenario   base / stress（tr4 mgflow.energy.SCENARIOS）
+    --regime     grid（缺省，全年并网，对应 tr4 01_energy 的 grid/<场景>）/ island（全年孤网，对应 island/<场景>）【v2】
     --cap-steps  10 kV 电容器组的静态投入档数（缺省全部 0）。tr4 逐时控制、档位逐时继承；
                  workflow 的网络是静态的，按 tr4 全年主导档位给定（见 README“口径差”）
 输出（--out 目录）：
     network.json        pandapower 网络（含并网点外侧母线 GRID、外网 ext_grid、方式开关）
     binding.json        network-binding.v1
-    dispatch-case.json  el-banlance-mg 的 dispatch-case.v1（无失网窗口，全年并网）
+    dispatch-case.json  el-banlance-mg 的 dispatch-case.v1（无失网窗口；全年并网，或【v2】从孤网起算、全年孤网）
     profiles.csv        逐时负荷组与光伏可用功率，MW
     case.json           case.v1
     provenance.json     来源提交、输入文件 sha256、生成参数
 假设（与 tr4 的对应关系，详见 README）：
-    1. 能量层：tr4 并网策略“缺电先放电到孤岛备用 SOC、再购电；富余先充电、不上网、余量弃光”
-       映射为 el-banlance 的 dischargeHours=[[0,24]]、chargeHours=[]、gridReserveSoc=soc_island_reserve、
-       maxExportMW=export_cap_mw、maxImportMW=import_cap_mw。tr4 在购电达上限时动用备用 SOC 和切负荷，
-       el-banlance 只记 IMPORT_LIMIT_EXCEEDED，这部分时段不等价（S1 base 有 263 h）。
+    1. 能量层（el-banlance-mg v0.2）：
+       并网：tr4 策略“缺电先放电到孤岛备用 SOC、再购电；购电达上限时动用备用 SOC（放到 soc_min），仍不够再切负荷；
+       富余先充电、不上网、余量弃光”映射为 dischargeHours=[[0,24]]、chargeHours=[]、gridReserveSoc=soc_island_reserve、
+       maxExportMW=export_cap_mw、maxImportMW=import_cap_mw（硬约束），fsm-mg 的 config.pcc 按同一上限自查。
+       孤网【v2】：从孤网起算，储能作参考源，放到 soc_min 后切负荷；fsm-mg 要求 soc.shed 严格高于 soc_min，
+       取 soc_min + 0.01，SOC 降到该值时 fsm-mg 自动切 X 点（1 级），F 点（2 级）继续放到 soc_min 再切。
+       切负荷：tr4 先切 X 点（三级）、再切 F 点（二级及以上），只切缺额（连续）；fsm-mg 只能整组切，
+       映射为 LOAD_X 1 级、LOAD_F 2 级，缺供电量因此大于等于 tr4（见 REPORT）。
+       复电：每级恢复条件保持 restoreHoldMin = 10 min 后启动 restMs = 5 min 计时，再提交；tr4 没有复电延时。
     2. 储能、光伏按台数均分（tr4 set_injections 同式）；SVG 不进潮流（tr4 qsts 同口径）。
-    3. 短路：变流器按电流源，k 取 tr4 限流倍数区间上限（与 tr4 θ_max 一致），converterMinK 取区间下限；
+    3. 短路：变流器按电流源，k 取 tr4 限流倍数区间上限（与 tr4 θ_max 一致）。最小方式【v2】按 tr4 θ_min：
+       光伏不在线、储能只有黑启动机组在线，所以 converterMinK 黑启动储能取 PCS 限流倍数区间下限，其余储能和光伏取 0；
        线路短路终温 70 °C（R 修正 1.2，与 tr4 θ_min 的 r_temp 一致）；不含电动机反馈（workflow 不建模）。
-适用范围：tr4 两段镜像模板的并网方案；纯离网方案（S2、S4、S6、S8）el-banlance 不支持（只能从 G 起算）。
+适用范围：tr4 两段镜像模板的并网方案（S1、S3、S5、S7），全年并网或全年孤网；不含柴发（base.json diesel.enabled=false）。
+纯离网方案（S2、S4、S6、S8）的网络没有并网点，本转换器不支持（调度宿主 v0.2 已能从孤网起算，缺的是网络转换）。
 """
 
 from __future__ import annotations
@@ -48,6 +56,8 @@ SOURCE_REPO = "BMGBMZZZZZ/cases"
 SOURCE_BRANCH = "claude/serene-franklin-cyl51a"
 SOURCE_PATH = "projects/tr4-typical"
 TIE_RATED_KA = 1.25   # tr4 mgflow/qsts.py：母联、进线间隔额定电流 1250 A
+RESTORE_HOLD_MIN = 10  # 复电前恢复条件保持时间（fsm-mg restoreHoldMin）；tr4 没有复电延时，取值为假设
+SOC_SHED_MARGIN = 0.01  # 孤网 soc.shed = soc_min + 0.01（fsm-mg 要求 soc.shed 严格高于放电下限）
 
 
 def sha256(p: Path) -> str:
@@ -196,7 +206,6 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict]) -> dict
     pv = [s for s in m.sources if s["kind"] == "pv"]
     ess = [s for s in m.sources if s["kind"] == "ess"]
     bs = [s["id"] for s in ess if s.get("blackstart")] or [ess[0]["id"]]
-    kmin_pv = M_interval(cfg["pv_inverter"]["k_limit"])[0]
     kmin_ess = M_interval(cfg["pcs"]["k_limit"])[0]
     sources = [{"id": s["id"], "kind": "pv", "bus": s["bus"], "element": {"table": "sgen", "name": s["id"]},
                 "capacityMW": s["sn"], "pf": {"cosPhi": 1.0}} for s in pv]
@@ -259,7 +268,8 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict]) -> dict
             "cases": ["max", "min"],
             "lvTolPercent": 10,
             "tkS": eq["thermal_s"],
-            "converterMinK": {**{s["id"]: kmin_pv for s in pv}, **{s["id"]: kmin_ess for s in ess}},
+            # tr4 sc.theta_anchor("min")：pv_on=False，ess_units 只取黑启动机组（mgflow/sc.py）
+            "converterMinK": {**{s["id"]: 0.0 for s in pv}, **{s["id"]: kmin_ess if s["id"] in bs else 0.0 for s in ess}},
             "equipment": [{"bus": b, "ratingKA": eq["breaker_ka"],
                            "basis": f"tr4 schemes/base.json equipment：{eq['basis']}"} for b in island_buses],
             "protection": prot,
@@ -276,52 +286,74 @@ def M_interval(x):
 
 
 # ---------------------------------------------------------------- dispatch
-def build_dispatch(cfg: dict, sid: str, scenario: str, mods: list[dict]) -> dict:
+def build_dispatch(cfg: dict, sid: str, scenario: str, mods: list[dict], regime: str = "grid") -> dict:
+    """el-banlance-mg v0.2 的调度算例（dispatch-case.v1）。
+
+    regime="grid"：全年并网，对应 tr4 01_energy 的 grid/<场景>。购电上限为硬约束：先放到孤岛备用 SOC 再购电，
+    达上限时动用备用 SOC（放到 soc_min），仍不够按级整组切负荷；fsm-mg 的 config.pcc 按同一上限自查。
+    regime="island"：从孤网起算、全年孤网，对应 island/<场景>。储能作参考源，并网点开关分位。
+    """
     pcs, g = cfg["pcs"], cfg["grid"]
     e = float(cfg["ess_mwh"])
     p = float(cfg["ess_mw"])
+    island = regime == "island"
     prof = {"file": "profiles.csv"}
     if mods:
         prof["modifiers"] = mods
+    shed_soc = round(pcs["soc_min"] + SOC_SHED_MARGIN, 6) if island else pcs["soc_island_reserve"]
+    config = {
+        "reference": {"kind": "ess", "id": "ESS"} if island else {"kind": "grid", "id": "PCC"},
+        "pccSwitchId": "PCC",
+        "switches": [{"id": "PCC", "closed": not island}],
+        "sources": [{"id": "ESS", "kind": "ess", "online": True}, {"id": "PV", "kind": "pv", "online": True}],
+        "storage": [{"id": "ESS", "baseMWh": e, "energyMWh": pcs["soc_init"] * e, "minMWh": pcs["soc_min"] * e,
+                     "maxMWh": pcs["soc_max"] * e, "chargeEfficiency": pcs["eff_charge"],
+                     "dischargeEfficiency": pcs["eff_discharge"], "chargeMaxMW": p, "dischargeMaxMW": p}],
+        "soc": {"ids": ["ESS"], "bs": None, "shed": shed_soc, "start": None, "delta": 0.01},
+        "units": [],
+        # tr4：先切 X 点（三级），再切 F 点（二级及以上）
+        "loads": [{"id": "LOAD_F", "stage": 2, "served": True, "restoreHoldMin": RESTORE_HOLD_MIN},
+                  {"id": "LOAD_X", "stage": 1, "served": True, "restoreHoldMin": RESTORE_HOLD_MIN}],
+        "autoShedPermitted": True,
+        "restMs": 300000,
+    }
+    if not island:
+        config["pcc"] = {"maxImportMW": g["import_cap_mw"], "maxExportMW": g["export_cap_mw"]}
+    name = cfg.get("name", "")
+    title = (f"tr4-typical {sid}（{name}）全年孤网 {scenario}：储能作参考源，放到 soc_min 后按级切负荷（先 X 后 F）" if island
+             else f"tr4-typical {sid}（{name}）全年并网 {scenario}：自发自用、不上网；购电达上限先动用备用 SOC，再按级切负荷")
     return {
         "schema": "dispatch-case.v1",
-        "id": f"tr4-{sid}-{scenario}",
-        "title": f"tr4-typical {sid}（{cfg.get('name', '')}）全年并网 {scenario}：自发自用、不上网、保留孤岛备用 SOC",
+        "id": case_id(sid, scenario, regime),
+        "title": title,
         "dataClass": "project",
         "horizon": {"hours": 8760, "stepMin": 60},
         "profiles": prof,
         "fsm": {
             "islandId": f"TR4-{sid}",
-            "init": {"projectType": "grid_tied", "initialMode": "G", "approved": True},
-            "config": {
-                "reference": {"kind": "grid", "id": "PCC"},
-                "pccSwitchId": "PCC",
-                "switches": [{"id": "PCC", "closed": True}],
-                "sources": [{"id": "ESS", "kind": "ess", "online": True}, {"id": "PV", "kind": "pv", "online": True}],
-                "storage": [{"id": "ESS", "baseMWh": e, "energyMWh": pcs["soc_init"] * e, "minMWh": pcs["soc_min"] * e,
-                             "maxMWh": pcs["soc_max"] * e, "chargeEfficiency": pcs["eff_charge"],
-                             "dischargeEfficiency": pcs["eff_discharge"], "chargeMaxMW": p, "dischargeMaxMW": p}],
-                "soc": {"ids": ["ESS"], "bs": None, "shed": pcs["soc_island_reserve"], "start": None, "delta": 0.01},
-                "units": [],
-                "loads": [{"id": "LOAD_F", "stage": "never", "served": True},
-                          {"id": "LOAD_X", "stage": 1, "served": True, "restoreHoldMin": 10}],
-                "restMs": 300000,
-            },
+            "init": {"projectType": "grid_tied", "initialMode": "I" if island else "G", "approved": True},
+            "config": config,
         },
         "policy": {
             "storage": {"chargeHours": [], "dischargeHours": [[0, 24]], "gridReserveSoc": pcs["soc_island_reserve"]},
-            "pcc": {"maxImportMW": g["import_cap_mw"], "maxExportMW": g["export_cap_mw"]},
+            "pcc": {} if island else {"maxImportMW": g["import_cap_mw"], "maxExportMW": g["export_cap_mw"],
+                                      "importLimit": "hard"},
             "island": {"resyncDelayMin": 0.5, "minGapMin": 120},
         },
         "outages": [],
     }
 
 
-def build_case(cfg: dict, sid: str, scenario: str, kss: float) -> dict:
+def case_id(sid: str, scenario: str, regime: str) -> str:
+    return f"tr4-{sid}-island-{scenario}" if regime == "island" else f"tr4-{sid}-{scenario}"
+
+
+def build_case(cfg: dict, sid: str, scenario: str, kss: float, regime: str = "grid") -> dict:
     return {
         "schema": "case.v1",
-        "id": f"tr4-{sid}-{scenario}",
-        "title": f"tr4-typical {sid}（{cfg.get('name', '')}）全年并网 {scenario}：与 tr4 入库结果对拍",
+        "id": case_id(sid, scenario, regime),
+        "title": f"tr4-typical {sid}（{cfg.get('name', '')}）全年{'孤网' if regime == 'island' else '并网'} {scenario}："
+                 f"与 tr4 入库结果对拍",
         "dataClass": "design",
         "scenario": {"dispatchCase": "dispatch-case.json"},
         "binding": "binding.json",
@@ -339,6 +371,7 @@ def main(argv=None) -> int:
     ap.add_argument("--scheme", required=True)
     ap.add_argument("--scenario", default="base", choices=["base", "stress"])
     ap.add_argument("--cap-steps", default="")
+    ap.add_argument("--regime", default="grid", choices=["grid", "island"])
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     src = a.source.resolve()
@@ -347,7 +380,9 @@ def main(argv=None) -> int:
 
     cfg = M.load_scheme(a.scheme)
     if not cfg["grid_connected"]:
-        raise SystemExit(f"{a.scheme} 是纯离网方案：el-banlance-mg 只能从并网起算，本转换器不支持")
+        raise SystemExit(f"{a.scheme} 是纯离网方案：网络没有并网点，本转换器不支持（并网方案的全年孤网用 --regime island）")
+    if a.regime == "island" and cfg["diesel"]["enabled"]:
+        raise SystemExit(f"{a.scheme} 的柴发已投（diesel.enabled）：孤网的柴发本转换器未转换")
     m = M.build(cfg)
     modes = pick_modes(m, MD)
     steps = parse_steps(a.cap_steps)
@@ -366,9 +401,9 @@ def main(argv=None) -> int:
             w.writerow({k: repr(v) for k, v in r.items()})
     prot = protection_rows(src, a.scheme, m)
     binding = build_binding(cfg, m, modes, a.scheme, prot)
-    dispatch = build_dispatch(cfg, a.scheme, a.scenario, mods)
+    dispatch = build_dispatch(cfg, a.scheme, a.scenario, mods, a.regime)
     kss = float(M.val(cfg["motor"]["kss"]))
-    case = build_case(cfg, a.scheme, a.scenario, kss)
+    case = build_case(cfg, a.scheme, a.scenario, kss, a.regime)
     for name, obj in (("binding.json", binding), ("dispatch-case.json", dispatch), ("case.json", case)):
         (out / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     inputs = [src / "schemes" / "base.json", src / "schemes" / f"{a.scheme}.json",
@@ -379,7 +414,7 @@ def main(argv=None) -> int:
         inputs.append(src / "mgflow" / f)
     prov = {
         "source": {"repo": SOURCE_REPO, "branch": SOURCE_BRANCH, "path": SOURCE_PATH, "commit": git_head(src)},
-        "scheme": a.scheme, "scenario": a.scenario, "capSteps": steps,
+        "scheme": a.scheme, "scenario": a.scenario, "regime": a.regime, "capSteps": steps,
         "modes": {k: {"switches": v["switches"], "grounds": v["grounds"], "category": v["category"]}
                   for k, v in modes.items()},
         "inputs": {str(p.relative_to(src)): sha256(p) for p in inputs},

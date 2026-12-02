@@ -1,4 +1,4 @@
-## tr4-S1-base（S1，base）
+## tr4-S1-base（S1，grid，base）
 
 workflow 运行：{'pass1': 'completed', 'pass2': 'completed', 'pass3': 'completed'}；不变量 {'pass1_vs_pass2': True, 'pass1_vs_pass3': True, 'balance_rebinning': True, 'dispatch_vs_ledger': True, 'contracts': True}；tr4 重跑 G01 用时 100.4 s。
 
@@ -9,53 +9,70 @@ tr4 重跑与入库的潮流年度指标完全一致。
 | 指标 | 入库 | tr4 重跑 | workflow |
 |---|---|---|---|
 | 能量层 demandMWh | 234882.0 | — | 234882.0 |
-| 能量层 importMWh | 72773.2 | — | 72845.4 |
-| 能量层 pvUsedPct | 92.75 | — | 92.71 |
-| 能量层 socMin | 0.209 | — | 0.3 |
+| 能量层 servedPct | 100.0 | — | 100.0 |
 | 能量层 shedMWh | 0.0 | — | 0.0 |
-| 潮流 lossMWh | 3327.7 | 3327.7 | 3327.2 |
+| 能量层 shedHours | 0 | — | 0 |
+| 能量层 importMWh | 72773.2 | — | 72773.2 |
+| 能量层 pvUsedPct | 92.75 | — | 92.75 |
+| 能量层 socMin | 0.209 | — | 0.209 |
+| 能量层 curtailedHours | 513 | — | 513 |
+| 能量层 importCapHours | 263 | — | 263 |
+| 能量层 servedPct[LOAD_F] | None | — | 100.0 |
+| 能量层 servedPct[LOAD_X] | None | — | 100.0 |
+| 能量层 sheds | None | — | 0 |
+| 能量层 restores | None | — | 0 |
+| 潮流 lossMWh | 3327.7 | 3327.7 | 3327.4 |
 | 潮流 vminPu | 0.95877 | 0.95877 | 0.95969 |
 | 潮流 vmaxPu | 1.00282 | 1.00282 | 1.00282 |
 | 潮流 loadingMaxPct | 76.87 | 76.87 | 76.87 |
 | 潮流 loadingMaxBranch | T1 | T1 | T1 |
+| 潮流 netShedMWh | 0.0 | 0.0 | None |
 | 潮流 netPvCutMWh | 0.0 | 0.0 | None |
 | 潮流 capOps | 2 | 2 | None |
 
 ### 能量层（逐时 8760 h）
 
-| 量 | 最大偏差 | 发生时刻 h | 偏差 >1e-6 的小时数 |
+调度分段 8760 段，其中 0 个小时被切负荷、复电或 SOC 边界切成几段（按小时汇总后比较）。
+
+| 量 | 最大偏差 | 发生时刻 h | 偏差超过容差的小时数（功率 1e-05 MW，SOC 1e-06） |
 |---|---|---|---|
+| demand_mw | 0.0 | 6 | 0 |
 | load_mw | 0.0 | 6 | 0 |
-| pv_mw | 10.593516635 | 1213 | 13 |
-| ess_mw | 18.190151488 | 1722 | 379 |
-| grid_mw | 18.190151488 | 1722 | 366 |
-| soc | 0.090929892 | 1718 | 2170 |
+| shed_mw | 0.0 | 0 | 0 |
+| pv_mw | 2e-06 | 3709 | 0 |
+| ess_mw | 2e-06 | 3709 | 0 |
+| grid_mw | 1.9e-06 | 1370 | 0 |
+| soc | 3e-09 | 7915 | 0 |
 
 | 年合计 | workflow | tr4 | 差 |
 |---|---|---|---|
 | demandMWh | 234882.0356 | 234882.0356 | 0.0 |
-| importMWh | 72845.3719 | 72773.2186 | 72.153275 |
-| pvUsedMWh | 165510.4909 | 165574.7832 | -64.292237 |
+| servedMWh | 234882.0356 | 234882.0356 | 0.0 |
+| shedMWh | 0.0 | 0.0 | 0.0 |
+| importMWh | 72773.2189 | 72773.2186 | 0.000263 |
+| pvUsedMWh | 165574.7829 | 165574.7832 | -0.000276 |
 | pvAvailMWh | 178519.8435 | 178519.8435 | 0.0 |
-| socMin | 0.3 | 0.2091 | 0.09093 |
+| socMin | 0.2091 | 0.2091 | 0.0 |
 
-el-banlance 标志：{'CURTAILED': 517, 'IMPORT_LIMIT_EXCEEDED': 252}；tr4 状态计数：{'G_IMPORT': 3157, 'G_ESS_DISCHARGE': 2729, 'G_PV_CHARGE': 2098, 'G_PV_CURTAIL': 513, 'G_RESERVE_USED': 263}；首个购电偏差小时：19
+切负荷小时：workflow 0，tr4 0，同时切 0，仅 workflow 0，仅 tr4 0。
+
+el-banlance 标志（小时数）：{'CURTAILED': 513, 'IMPORT_CAP_BINDING': 263, 'RESERVE_USED': 263}；tr4 状态计数：{'G_IMPORT': 3157, 'G_ESS_DISCHARGE': 2729, 'G_PV_CHARGE': 2098, 'G_PV_CURTAIL': 513, 'G_RESERVE_USED': 263}；首个注入偏差小时：None
 
 ### 全年潮流（逐时）
 
-控制状态与静态网络一致且能量层注入相同的小时：8374，其余：386（前几个：[0, 1, 2, 3, 4, 5, 6, 19, 20, 44]）
+控制状态与静态网络一致且能量层注入相同的小时：8753，其余：7（前几个：[0, 1, 2, 3, 4, 5, 6]）
 
 | 量 | 全年最大偏差 | 时刻 h | 控制与注入均一致时最大偏差 | 时刻 h |
 |---|---|---|---|---|
 | vmin | 0.011708739 | 6 | 0.0 | 50 |
-| vmax | 0.000295713 | 1213 | 0.0 | 6302 |
-| loadingMax | 4.142468617 | 6 | 2.3e-08 | 50 |
-| lossMW | 0.051863139 | 1213 | 0.0 | 3944 |
-| slackMW | 18.188649635 | 1722 | 4e-09 | 3579 |
+| vmax | 0.0 | 5269 | 0.0 | 5269 |
+| loadingMax | 4.142468617 | 6 | 1.482e-06 | 2413 |
+| lossMW | 0.049377907 | 6 | 1e-08 | 6972 |
+| slackMW | 0.049377907 | 6 | 1.902e-06 | 3915 |
 
 | 年度指标 | workflow | tr4 重跑 |
 |---|---|---|
-| lossMWh | 3327.23 | 3327.7 |
+| lossMWh | 3327.4 | 3327.7 |
 | vmin | [0.95969, 'X1', 7] | [0.95877, 'X1', 6] |
 | vmax | [1.00282, 'PV1', 1500] | [1.00282, None, 1500] |
 | loadingMax | ('trafo:T1', 76.87348717980923) | ['T1', 76.87] |
@@ -80,6 +97,8 @@ el-banlance 标志：{'CURTAILED': 517, 'IMPORT_LIMIT_EXCEEDED': 252}；tr4 状�
 | FX2 | 509.2 | 7 | 509.2 | 7 | 0.04 |
 
 ### 三相短路（G01）
+
+workflow 方法：最大 IEC 60909-0；最小 IEC 60909-0。
 
 | 母线 | wf max kA | tr4 max kA | 相对差 | wf min kA | tr4 min kA | 相对差 |
 |---|---|---|---|---|---|---|
@@ -110,8 +129,8 @@ workflow 按保护所在支路流过的电流（branch）；tr4 结论取 G01 �
 
 | 保护 | 支路 | 校核点 | 定值 A | wf 支路 I_k3 kA | wf 母线 I_k3 kA | wf K_sen | tr4 母线折算 K | tr4 结论（无解方式） | tr4 依据 |
 |---|---|---|---|---|---|---|---|---|---|
-| FX1 | line:FX1 | X1 | 1120.0 | 5.3625 | 5.3625 | 4.146 | 5.413 | 有解（nan） | 末端两相最小 2590 A / 1.5 |
-| FX2 | line:FX2 | X2 | 1120.0 | 5.3625 | 5.3625 | 4.146 | 5.413 | 有解（nan） | 末端两相最小 2590 A / 1.5 |
+| FX1 | line:FX1 | X1 | 1120.0 | 5.3625 | 5.3625 | 4.146 | 5.413 | 有解 | 末端两相最小 2590 A / 1.5 |
+| FX2 | line:FX2 | X2 | 1120.0 | 5.3625 | 5.3625 | 4.146 | 5.413 | 有解 | 末端两相最小 2590 A / 1.5 |
 | LF1 | line:LF1 | F1 | 2340.0 | 5.7926 | 5.7926 | 2.144 | 2.799 | 部分方式无解（I01、I03） | 末端两相最小 2624 A / 1.5 |
 | LF2 | line:LF2 | F2 | 2340.0 | 5.7926 | 5.7926 | 2.144 | 2.799 | 部分方式无解（I01、I03） | 末端两相最小 2624 A / 1.5 |
 | TL1 | line:TL1 | H1 | 782.0 | 2.8548 | 2.8548 | 3.162 | 4.124 | 部分方式无解（I01、I03） | 末端两相最小 404 A / 1.5 |
@@ -120,9 +139,9 @@ workflow 按保护所在支路流过的电流（branch）；tr4 结论取 G01 �
 | PV2 | line:C_PV2 | PV2 | 569.0 | 2.8598 | 2.8598 | 4.353 | 5.678 | 部分方式无解（I01、I03） | 末端两相最小 777 A / 1.5 |
 | PV3 | line:C_PV3 | PV3 | 569.0 | 2.8598 | 2.8598 | 4.353 | 5.678 | 部分方式无解（I01、I03） | 末端两相最小 777 A / 1.5 |
 | PV4 | line:C_PV4 | PV4 | 569.0 | 2.8598 | 2.8598 | 4.353 | 5.678 | 部分方式无解（I01、I03） | 末端两相最小 777 A / 1.5 |
-| ESS1 | line:C_ESS1 | ESS1 | 453.0 | 2.958 | 2.958 | 5.655 | 7.375 | 有解（nan） | 末端两相最小 778 A / 1.5 |
+| ESS1 | line:C_ESS1 | ESS1 | 453.0 | 2.958 | 2.958 | 5.655 | 7.375 | 有解 | 末端两相最小 778 A / 1.5 |
 | ESS2 | line:C_ESS2 | ESS2 | 453.0 | 2.958 | 2.958 | 5.655 | 7.38 | 部分方式无解（I01、I03） | 末端两相最小 397 A / 1.5 |
-| ESS3 | line:C_ESS3 | ESS3 | 453.0 | 2.958 | 2.958 | 5.655 | 7.375 | 有解（nan） | 末端两相最小 778 A / 1.5 |
+| ESS3 | line:C_ESS3 | ESS3 | 453.0 | 2.958 | 2.958 | 5.655 | 7.375 | 有解 | 末端两相最小 778 A / 1.5 |
 | ESS4 | line:C_ESS4 | ESS4 | 453.0 | 2.958 | 2.958 | 5.655 | 7.38 | 部分方式无解（I01、I03） | 末端两相最小 397 A / 1.5 |
 
 ### 运行方式
@@ -144,16 +163,16 @@ workflow：128 组合 → 合法 12；tr4：含接地开关合法 24，主回路
 
 ### N-1（G01）
 
-workflow 覆盖：{'networkStates': 1, 'intervals': 8760, 'intervalsSelected': 161, 'solves': 3864, 'notConverged': 0}；事故后越限 0 条。
+workflow 覆盖：{'networkStates': 1, 'intervals': 8760, 'intervalsSelected': 152, 'solves': 3800, 'notConverged': 0}；事故后越限 46 条。
 
-| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | workflow 事故 | workflow 结论 | 最大失负荷 MW | 最重元件 |
-|---|---|---|---|---|---|---|---|
-| PCC | I01 | 无需操作 | 可转供 | infeed:PCC | ISLANDING | 0.0 | None |
-| BC35 | G03 | 合 BC10 | 可转供 | None | 不在事故集 | None | None |
-| TL1 | G09 | 合 BC10 | 可转供 | line:TL1 | ok | 18.0 | ['source:PV1', 100.0] |
-| TL2 | G05 | 合 BC10 | 可转供 | line:TL2 | ok | 18.0 | ['source:PV1', 100.0] |
-| T1 | G09 | 合 BC10 | 可转供 | trafo:T1 | ok | 18.0 | ['source:PV1', 100.0] |
-| T2 | G05 | 合 BC10 | 可转供 | trafo:T2 | ok | 18.0 | ['source:PV1', 100.0] |
+| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | tr4 后继方式全年潮流：网络切负荷 MWh / h，最重 % | workflow 事故 | workflow 结论 | 转供操作 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % |
+|---|---|---|---|---|---|---|---|---|---|---|
+| PCC | I01 | 无需操作 | 可转供 | 0 / 0，T1 76.87 | infeed:PCC | ISLANDING | — | None | 0.0（0.0） | None |
+| BC35 | G03 | 合 BC10 | 可转供 | 193121 / 8760，T1 89.72（不收敛 8596 h） | tie:BC35 | violations | 合 BC10 | True | 0.0（18.0） | ['trafo:T1', 146.2] |
+| TL1 | G09 | 合 BC10 | 可转供 | 39690.2 / 6612，T2 99.39 | line:TL1 | violations | 合 BC10，断 T1 | True | 0.0（18.0） | ['trafo:T2', 159.9] |
+| TL2 | G05 | 合 BC10 | 可转供 | 39690.2 / 6612，T1 99.39 | line:TL2 | violations | 合 BC10，断 T2 | True | 0.0（18.0） | ['trafo:T1', 159.9] |
+| T1 | G09 | 合 BC10 | 可转供 | 39690.2 / 6612，T2 99.39 | trafo:T1 | violations | 合 BC10，断 TL1 | True | 0.0（18.0） | ['trafo:T2', 159.9] |
+| T2 | G05 | 合 BC10 | 可转供 | 39690.2 / 6612，T1 99.39 | trafo:T2 | violations | 合 BC10，断 TL2 | True | 0.0（18.0） | ['trafo:T1', 159.9] |
 
 | 支路 | 正常最大 A | N-1 最大 A | N-1 由 | 整定基础值 A（×K_ss） | tr4 I_L.max A（场景） | tr4 含 N-1 A |
 |---|---|---|---|---|---|---|
@@ -163,15 +182,18 @@ workflow 覆盖：{'networkStates': 1, 'intervals': 8760, 'intervalsSelected': 1
 | line:C_ESS4 | 313.0 | 412.5 | line:C_ESS1 | 618.8 | 317.2（stress） | 357.2 |
 | line:C_PV1 | 411.2 | 411.2 | line:TL1 | 616.9 | 449.8（stress） | 449.8 |
 | line:C_PV2 | 411.2 | 411.2 | line:TL1 | 616.9 | 449.8（stress） | 449.8 |
-| line:C_PV3 | 411.2 | 411.2 | line:TL1 | 616.9 | 449.8（stress） | 449.8 |
-| line:C_PV4 | 411.2 | 411.2 | line:TL1 | 616.9 | 449.8（stress） | 449.8 |
-| line:FX1 | 509.2 | 509.2 | line:TL2 | 763.9 | 591.0（stress） | 591.0 |
-| line:FX2 | 509.2 | 509.2 | line:TL1 | 763.9 | 591.0（stress） | 591.0 |
-| line:LF1 | 1056.8 | 1056.8 | line:TL2 | 1585.2 | 1232.4（stress） | 1232.4 |
-| line:LF2 | 1056.8 | 1056.8 | line:TL1 | 1585.2 | 1232.4（stress） | 1232.4 |
-| line:TL1 | 317.0 | 317.0 | line:TL2 | 475.5 | 369.7（stress） | 411.3 |
-| line:TL2 | 317.0 | 317.0 | line:TL1 | 475.5 | 369.7（stress） | 411.3 |
-| trafo:T1:hv | 317.0 | 317.0 | line:TL2 | 475.5 | 369.7（stress） | 411.3 |
-| trafo:T1:lv | 1056.7 | 1056.7 | line:TL2 | 1585.1 | None（None） | None |
-| trafo:T2:hv | 317.0 | 317.0 | line:TL1 | 475.5 | 369.7（stress） | 411.3 |
-| trafo:T2:lv | 1056.7 | 1056.7 | line:TL1 | 1585.1 | None（None） | None |
+| line:C_PV3 | 411.2 | 423.4 | tie:BC35 | 635.1 | 449.8（stress） | 449.8 |
+| line:C_PV4 | 411.2 | 423.4 | tie:BC35 | 635.1 | 449.8（stress） | 449.8 |
+| line:FX1 | 509.2 | 528.4 | line:TL1 | 792.6 | 591.0（stress） | 591.0 |
+| line:FX2 | 509.2 | 528.4 | line:TL1 | 792.6 | 591.0（stress） | 591.0 |
+| line:LF1 | 1056.8 | 1099.0 | line:TL1 | 1648.6 | 1232.4（stress） | 1232.4 |
+| line:LF2 | 1056.8 | 1099.0 | line:TL1 | 1648.6 | 1232.4（stress） | 1232.4 |
+| line:TL1 | 317.0 | 659.4 | line:TL2 | 989.1 | 369.7（stress） | 411.3 |
+| line:TL2 | 317.0 | 659.4 | line:TL1 | 989.1 | 369.7（stress） | 411.3 |
+| switch:BC10 | None | 1098.9 | line:TL2 | 1648.4 | None（None） | None |
+| switch:BC35 | 267.2 | 610.2 | line:TL1 | 915.3 | 281.2（stress） | 408.5 |
+| switch:PCC | 534.4 | 562.3 | line:TL1 | 843.5 | None（None） | None |
+| trafo:T1:hv | 317.0 | 659.4 | line:TL2 | 989.1 | 369.7（stress） | 411.3 |
+| trafo:T1:lv | 1056.7 | 2197.9 | line:TL2 | 3296.8 | None（None） | None |
+| trafo:T2:hv | 317.0 | 659.4 | line:TL1 | 989.1 | 369.7（stress） | 411.3 |
+| trafo:T2:lv | 1056.7 | 2197.9 | line:TL1 | 3296.8 | None（None） | None |

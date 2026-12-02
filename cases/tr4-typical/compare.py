@@ -1,16 +1,20 @@
 """workflow 产物与 tr4-typical 结果对拍。
 
 输入：
-    --source  tr4-typical 目录（重跑 tr4 自己的 G01 全年时序潮流，取逐时轨迹；读 results/ 下的入库结果）
+    --source  tr4-typical 目录（重跑 tr4 自己的 G01 或 I01 全年时序潮流，取逐时轨迹；读 results/ 下的入库结果）
     --case    由 build_case.py 生成的算例目录（读 provenance.json 得方案、场景、静态电容器档位）
     --run     workflow 产物目录（python -m wf run 的 out/<算例目录名>）
     --out     对拍结果目录：<id>.json（全部指标）、<id>.md（本算例小结）、<id>.tr4-hourly.csv（tr4 重跑的逐时表）
 口径：
-    能量层逐时比较负荷、光伏、储能、购电、SOC；网络层逐时比较最低/最高电压、最大负载率、网损、平衡节点有功；
+    能量层逐时比较需求、实际供电、切负荷、光伏、储能、购电、SOC（调度分段先按小时汇总：功率取时间加权平均，
+    能量取小时末值；v0.2 的切负荷、复电和 SOC 边界会把一个小时切成几段）；
+    网络层逐时比较最低/最高电压、最大负载率、网损、平衡节点有功；
     短路比较 workflow（IEC 60909-0 等效电压源法，perunit）与 tr4 第一层线性模型（06_fault_levels.csv 的 3ph_L1_*）；
-    保护比较过流Ⅲ段在 G01 的灵敏系数（workflow 用 √3/2·I_k3min，tr4 用序网两相短路 2ph_L1_min）；
-    方式比较“主回路开关”空间的合法集合（tr4 去掉接地开关后去重）；N-1 比较 tr4 拓扑后继表与 workflow 稳态结果。
-适用范围：并网方案、全年 G01、无失网窗口的算例。
+    保护比较过流Ⅲ段在 G01（全年孤网为 I01）的灵敏系数（workflow 用 √3/2·I_k3min，tr4 用序网两相短路 2ph_L1_min）；
+    方式比较“主回路开关”空间的合法集合（tr4 去掉接地开关后去重）；N-1 比较 tr4 拓扑后继表与 workflow 稳态结果：
+    转供后的开关位置逐位对照 tr4 后继方式（02_modes.csv），并列出 tr4 对后继方式做的全年潮流（03_qsts_summary.csv）
+    的网络切负荷，与 workflow 转供后的最重负载率对照。
+适用范围：并网方案的全年 G01（build_case.py --regime grid）或全年孤网 I01（--regime island），无失网窗口。
 """
 
 from __future__ import annotations
@@ -27,6 +31,10 @@ import numpy as np
 import pandas as pd
 
 SQ3 = math.sqrt(3)
+# 逐时“相等”的容差。调度宿主 v0.2 距储能能量边界留 1 Wh（EPS_MWH = 1e-6 MWh），充满、放空的小时功率因此差约 1e-6 MW，
+# 不是口径差；功率取 1e-5 MW（10 W），SOC 取 1e-6。
+TOL_MW = 1e-5
+TOL_SOC = 1e-6
 
 
 def tr4_modules(src: Path):
@@ -56,12 +64,17 @@ def r(x, n=6):
 
 
 # ---------------------------------------------------------------- tr4 rerun
-def tr4_rerun(src: Path, scheme: str, scenario: str, cache: Path):
+def mode_of(regime: str) -> tuple[str, str]:
+    """(fsm-mg 运行状态, tr4 方式号)：全年并网 G / G01，全年孤网 I / I01。"""
+    return ("I", "I01") if regime == "island" else ("G", "G01")
+
+
+def tr4_rerun(src: Path, scheme: str, scenario: str, cache: Path, regime: str = "grid"):
     M, EN, MD, Q = tr4_modules(src)
     cfg = M.load_scheme(scheme)
     m = M.build(cfg)
     legal, stats = MD.enumerate_modes(m)
-    rec = next(x for x in legal if x["id"] == "G01")
+    rec = next(x for x in legal if x["id"] == mode_of(regime)[1])
     shapes = M.load_shapes()
     if cache.exists():
         df = pd.read_csv(cache)
@@ -69,7 +82,7 @@ def tr4_rerun(src: Path, scheme: str, scenario: str, cache: Path):
     else:
         t0 = time.time()
         df, summ, il, _ = Q.run_mode(m, rec, scenario, shapes)
-        en = EN.run(cfg, "grid", scenario, shapes)
+        en = EN.run(cfg, regime, scenario, shapes)
         df["pv_avail_mw"] = en.pv_avail_mw.to_numpy()
         df["curtail_mw"] = en.curtail_mw.to_numpy()
         df.to_csv(cache, index=False)
@@ -80,42 +93,70 @@ def tr4_rerun(src: Path, scheme: str, scenario: str, cache: Path):
 
 
 # ---------------------------------------------------------------- comparisons
-def cmp_energy(df: pd.DataFrame, run: Path, cfg: dict) -> dict:
+def hourly(run: Path, n: int) -> pd.DataFrame:
+    """调度分段按小时汇总：功率取时间加权平均（MW），储能能量取小时末值（MWh）。分段不跨小时（主步长 60 min）。"""
     seg = read_csv(run / "05-dispatch" / "dispatch.segments.csv")
-    if len(seg) != len(df) or not np.allclose(seg.endMin - seg.startMin, 60.0):
-        return {"status": "skipped", "detail": f"调度分段不是逐时 8760 段（{len(seg)} 段）"}
+    h = (seg.startMin // 60).astype(int)
+    if ((seg.endMin - 1e-9) // 60 != h).any():
+        raise ValueError("调度分段跨小时，不能按小时汇总")
+    w = (seg.endMin - seg.startMin) / 60.0
+    cols = ["demandMW", "servedMW", "renewableAvailableMW", "renewableMW", "storageMW", "dieselMW", "gridMW"]
+    out = pd.DataFrame({c: (seg[c] * w).groupby(h).sum() for c in cols}).reindex(range(n))
+    out["energyEndMWh"] = seg.groupby(h).energyEndMWh.last().reindex(range(n))
+    out["segments"] = seg.groupby(h).size().reindex(range(n)).fillna(0).astype(int)
+    fl = seg["flags"].fillna("").astype(str)
+    out["flags"] = fl.groupby(h).agg(lambda xs: "|".join(sorted({f for x in xs for f in x.split("|") if f}))).reindex(range(n))
+    out["shedMW"] = out.demandMW - out.servedMW
+    return out
+
+
+def cmp_energy(df: pd.DataFrame, run: Path, cfg: dict) -> dict:
+    hr = hourly(run, len(df))
     e = float(cfg["ess_mwh"])
-    out = {"hours": len(df)}
-    pairs = {"load_mw": ("demandMW", "load_mw"), "pv_mw": ("renewableMW", "pv_mw"),
-             "ess_mw": ("storageMW", "ess_mw"), "grid_mw": ("gridMW", "grid_mw")}
-    for k, (wcol, tcol) in pairs.items():
-        d, i = maxabs(seg[wcol], df[tcol])
-        out[k] = {"maxAbsDiff": r(d, 9), "atHour": i, "hoursOver1e-6": int((np.abs(seg[wcol] - df[tcol]) > 1e-6).sum())}
-    soc_w = seg.energyEndMWh / e
+    out = {"hours": len(df), "segments": int(hr.segments.sum()), "hoursSplit": int((hr.segments > 1).sum())}
+    tr4_demand = df.load_mw + df.shed_mw
+    pairs = {"demand_mw": (hr.demandMW, tr4_demand), "load_mw": (hr.servedMW, df.load_mw), "shed_mw": (hr.shedMW, df.shed_mw),
+             "pv_mw": (hr.renewableMW, df.pv_mw), "ess_mw": (hr.storageMW, df.ess_mw), "grid_mw": (hr.gridMW, df.grid_mw)}
+    for k, (a, b) in pairs.items():
+        d, i = maxabs(a, b)
+        out[k] = {"maxAbsDiff": r(d, 9), "atHour": i, "hoursOverTol": int((np.abs(a - b) > TOL_MW).sum())}
+    soc_w = hr.energyEndMWh / e
     d, i = maxabs(soc_w, df.soc)
-    out["soc"] = {"maxAbsDiff": r(d, 9), "atHour": i, "hoursOver1e-6": int((np.abs(soc_w - df.soc) > 1e-6).sum())}
-    bad = np.abs(seg.gridMW - df.grid_mw) > 1e-6
+    out["soc"] = {"maxAbsDiff": r(d, 9), "atHour": i, "hoursOverTol": int((np.abs(soc_w - df.soc) > TOL_SOC).sum())}
+    out["tolerance"] = {"MW": TOL_MW, "soc": TOL_SOC}
+    bad = ((np.abs(hr.gridMW - df.grid_mw) > TOL_MW) | (np.abs(hr.storageMW - df.ess_mw) > TOL_MW)
+           | (np.abs(hr.servedMW - df.load_mw) > TOL_MW))
     out["firstDivergentHour"] = int(np.argmax(bad.to_numpy())) if bad.any() else None
-    flags = seg["flags"].fillna("").astype(str)
-    out["elbalanceFlags"] = {f: int((flags.str.contains(f)).sum()) for f in sorted({x for s in flags for x in s.split("|") if x})}
+    out["elbalanceFlags"] = {f: int(hr["flags"].str.split("|").apply(lambda xs: f in xs).sum())
+                             for f in sorted({x for v in hr["flags"] for x in v.split("|") if x})}
     if "state" in df:
         out["tr4States"] = df.state.value_counts().to_dict()
-    tot = {"demandMWh": (seg.demandMW.sum(), df.load_mw.sum()),
-           "importMWh": (seg.gridMW.clip(lower=0).sum(), df.grid_mw.clip(lower=0).sum()),
-           "pvUsedMWh": (seg.renewableMW.sum(), df.pv_mw.sum()),
-           "pvAvailMWh": (seg.renewableAvailableMW.sum(), df.pv_avail_mw.sum()),
+    ws, ts = hr.shedMW.to_numpy() > 1e-6, df.shed_mw.to_numpy() > 1e-6
+    out["shedHours"] = {"workflow": int(ws.sum()), "tr4": int(ts.sum()), "both": int((ws & ts).sum()),
+                        "onlyWorkflow": int((ws & ~ts).sum()), "onlyTr4": int((~ws & ts).sum())}
+    tot = {"demandMWh": (hr.demandMW.sum(), tr4_demand.sum()),
+           "servedMWh": (hr.servedMW.sum(), df.load_mw.sum()),
+           "shedMWh": (hr.shedMW.sum(), df.shed_mw.sum()),
+           "importMWh": (hr.gridMW.clip(lower=0).sum(), df.grid_mw.clip(lower=0).sum()),
+           "pvUsedMWh": (hr.renewableMW.sum(), df.pv_mw.sum()),
+           "pvAvailMWh": (hr.renewableAvailableMW.sum(), df.pv_avail_mw.sum()),
            "socMin": (soc_w.min(), df.soc.min())}
     out["totals"] = {k: {"workflow": r(a, 4), "tr4": r(b, 4), "diff": r(a - b, 6)} for k, (a, b) in tot.items()}
     return out
 
 
-def cmp_qsts(df: pd.DataFrame, run: Path, meta: dict, cap_static: dict) -> dict:
+def cmp_qsts(df: pd.DataFrame, run: Path, meta: dict, cap_static: dict, mode_id: str = "G01") -> dict:
     q = read_csv(run / "55-network.qsts.csv")
     q["hour"] = (q.startMin // 60).astype(int)
     if ((q.endMin - 1e-9) // 60 != q.hour).any():
         return {"status": "skipped", "detail": "有跨小时的区间"}
+    if "maxBranchLoadingPct" in q:   # tr4 的 load_max 只计线路和主变；workflow 的 maxLoadingPct 还含开关间隔
+        q["maxLoadingPct"] = q["maxBranchLoadingPct"]
+    q["dur"] = q.endMin - q.startMin
+    q["lossE"], q["slackE"] = q.lossMW * q.dur, q.slackMW * q.dur
     w = q.groupby("hour").agg(vmMin=("vmMin", "min"), vmMax=("vmMax", "max"), maxLoadingPct=("maxLoadingPct", "max"),
-                              lossMW=("lossMW", "mean"), slackMW=("slackMW", "mean"))
+                              lossE=("lossE", "sum"), slackE=("slackE", "sum"), dur=("dur", "sum"))
+    w["lossMW"], w["slackMW"] = w.lossE / w.dur, w.slackE / w.dur   # 一个小时被切成几段时按时长加权
     # 静态电容器档位与 tr4 逐时控制不一致的时刻单列
     same = np.ones(len(df), bool)
     for cid, step in cap_static.items():
@@ -124,13 +165,13 @@ def cmp_qsts(df: pd.DataFrame, run: Path, meta: dict, cap_static: dict) -> dict:
             same &= df[col].to_numpy() == step
     for c in [c for c in df.columns if c.startswith("tap_")]:
         same &= df[c].to_numpy() == 0
-    # 能量层注入也一致的小时（S1 动用备用 SOC 后两边注入不同，网络对拍只看注入相同的时刻）
-    seg = read_csv(run / "05-dispatch" / "dispatch.segments.csv")
-    if len(seg) == len(df):
-        inj = ((np.abs(seg.demandMW.to_numpy() - df.load_mw.to_numpy()) < 1e-6)
-               & (np.abs(seg.renewableMW.to_numpy() - df.pv_mw.to_numpy()) < 1e-6)
-               & (np.abs(seg.storageMW.to_numpy() - df.ess_mw.to_numpy()) < 1e-6))
-        same &= inj
+    # 能量层注入也一致、且整小时只有一段的小时（切负荷的整组与连续口径不同，网络对拍只看注入相同的时刻）
+    hr = hourly(run, len(df))
+    inj = ((np.abs(hr.servedMW.to_numpy() - df.load_mw.to_numpy()) < TOL_MW)
+           & (np.abs(hr.renewableMW.to_numpy() - df.pv_mw.to_numpy()) < TOL_MW)
+           & (np.abs(hr.storageMW.to_numpy() - df.ess_mw.to_numpy()) < TOL_MW)
+           & (hr.segments.to_numpy() == 1))
+    same &= inj
     out = {"hours": len(df), "controlStateMatchesStatic": int(same.sum()),
            "controlOrInjectionDiffers": int((~same).sum()),
            "firstControlDiffHours": [int(h) for h in np.where(~same)[0][:10]]}
@@ -151,13 +192,14 @@ def cmp_qsts(df: pd.DataFrame, run: Path, meta: dict, cap_static: dict) -> dict:
                  "tr4Rerun": [summ["vmin_pu"], summ["vmin_bus"], summ["vmin_hour"]]},
         "vmax": {"workflow": [r(s["voltage"]["max"]["value"], 5), s["voltage"]["max"]["bus"], s["voltage"]["max"]["timeMin"] // 60],
                  "tr4Rerun": [summ["vmax_pu"], None, summ["vmax_hour"]]},
-        "loadingMax": {"workflow": max(((k, v["value"]) for k, v in s["maxLoadingPct"].items()), key=lambda x: x[1]),
+        "loadingMax": {"workflow": max(((k, v["value"]) for k, v in s["maxLoadingPct"].items()
+                                        if k.startswith(("line:", "trafo:"))), key=lambda x: x[1]),
                        "tr4Rerun": [summ["loading_max_branch"], summ["loading_max_pct"]]},
         "violationHours": {"workflow": s["violationHours"], "tr4PreControl": summ["pre_control_violation_h"]},
         "nonConverged": {"workflow": s["coverage"]["notConverged"], "tr4": summ["nonconverged_h"]},
     }
     # 各支路最大电流
-    wmax = s["maxBranchCurrentKA"].get("G01", {})
+    wmax = s["maxBranchCurrentKA"].get(mode_id, {})
     rows = []
     for it in meta["il"]:
         key = ("trafo:" if it["role"] == "trafo" else "line:") + it["branch"]
@@ -170,27 +212,45 @@ def cmp_qsts(df: pd.DataFrame, run: Path, meta: dict, cap_static: dict) -> dict:
     return out
 
 
-def cmp_committed(src: Path, scheme: str, scenario: str, run: Path, meta: dict, cfg: dict) -> dict:
+def cmp_committed(src: Path, scheme: str, scenario: str, run: Path, meta: dict, cfg: dict, regime: str = "grid") -> dict:
     """入库结果（results/<方案>/01_energy.json、03_qsts_summary.csv）与 tr4 重跑、workflow 的年度指标。
 
     01_energy 是能量层结果（网络闭环之前），03_qsts_summary 是网络闭环之后；两者分别对 workflow 的调度与潮流。"""
-    en = json.loads((src / "results" / scheme / "01_energy.json").read_text(encoding="utf-8"))["result"][f"grid/{scenario}"]
-    t = json.loads((run / "05-dispatch" / "dispatch.report.json").read_text(encoding="utf-8"))["totals"]
-    seg = read_csv(run / "05-dispatch" / "dispatch.segments.csv")
-    soc_min = float(seg.energyEndMWh.min()) / float(cfg["ess_mwh"])
+    en = json.loads((src / "results" / scheme / "01_energy.json").read_text(encoding="utf-8"))["result"][f"{regime}/{scenario}"]
+    rep = json.loads((run / "05-dispatch" / "dispatch.report.json").read_text(encoding="utf-8"))
+    t = rep["totals"]
+    hr = hourly(run, 8760)
+    soc_min = float(hr.energyEndMWh.min()) / float(cfg["ess_mwh"])
+    st = en.get("states_triggered") or {}
     energy = {
         "demandMWh": {"committed": en["demand_mwh"], "workflow": r(t["demandMWh"], 1)},
+        "servedPct": {"committed": en["served_pct"], "workflow": r(t["servedPct"], 3)},
+        "shedMWh": {"committed": en["shed_mwh"], "workflow": r(t["shedMWh"], 1)},
+        "shedHours": {"committed": en["shed_hours"], "workflow": int((hr.shedMW > 1e-6).sum())},
         "importMWh": {"committed": en["import_mwh"], "workflow": r(t["gridImportMWh"], 1)},
         "pvUsedPct": {"committed": en["pv_used_pct"],
                       "workflow": r(100 * t["renewableMWh"] / t["renewableAvailableMWh"], 2)},
         "socMin": {"committed": en["soc_min"], "workflow": r(soc_min, 3)},
-        "shedMWh": {"committed": en["shed_mwh"], "workflow": 0.0},  # el-banlance-mg 并网不减载
+        "curtailedHours": {"committed": st.get("G_PV_CURTAIL" if regime == "grid" else "I_PV_CURTAIL", 0),
+                           "workflow": int(hr["flags"].str.contains("CURTAILED").sum())},
     }
+    if regime == "grid":
+        # tr4：购电达上限时为 G_RESERVE_USED，仍不够切负荷时为 G_SHED（两者都是购电达上限的小时）
+        energy["importCapHours"] = {"committed": st.get("G_RESERVE_USED", 0) + st.get("G_SHED", 0),
+                                    "workflow": int(hr["flags"].str.contains("IMPORT_CAP_BINDING").sum())}
+    else:
+        energy["shedHoursX"] = {"committed": st.get("I_SHED_L3", 0), "workflow": None}
+        energy["shedHoursF"] = {"committed": st.get("I_SHED_L2", 0), "workflow": None}
+    for g, v in (t.get("loads") or {}).items():
+        energy[f"servedPct[{g}]"] = {"committed": None, "workflow": r(100 * v["servedMWh"] / v["demandMWh"], 3)}
+    acts = rep.get("actions") or []
+    energy["sheds"] = {"committed": None, "workflow": sum(1 for x in acts if x["kind"] in ("SHED", "SOC_SHED"))}
+    energy["restores"] = {"committed": None, "workflow": sum(1 for x in acts if x["kind"] == "LOAD_RESTORE")}
     qs = read_csv(src / "results" / scheme / "03_qsts_summary.csv")
-    row = qs[(qs["mode"] == "G01") & (qs["scenario"] == scenario)].iloc[0]
+    row = qs[(qs["mode"] == mode_of(regime)[1]) & (qs["scenario"] == scenario)].iloc[0]
     summ = meta["summary"]
     s = json.loads((run / "55-network.qsts.json").read_text(encoding="utf-8"))
-    wl = max(((k, v["value"]) for k, v in s["maxLoadingPct"].items()), key=lambda x: x[1])
+    wl = max(((k, v["value"]) for k, v in s["maxLoadingPct"].items() if k.startswith(("line:", "trafo:"))), key=lambda x: x[1])
     qsts = {
         "lossMWh": {"committed": float(row["loss_mwh"]), "tr4Rerun": summ["loss_mwh"], "workflow": r(s["lossMWh"], 1)},
         "vminPu": {"committed": float(row["vmin_pu"]), "tr4Rerun": summ["vmin_pu"], "workflow": r(s["voltage"]["min"]["value"], 5)},
@@ -198,6 +258,7 @@ def cmp_committed(src: Path, scheme: str, scenario: str, run: Path, meta: dict, 
         "loadingMaxPct": {"committed": float(row["loading_max_pct"]), "tr4Rerun": summ["loading_max_pct"], "workflow": r(wl[1], 2)},
         "loadingMaxBranch": {"committed": row["loading_max_branch"], "tr4Rerun": summ["loading_max_branch"],
                              "workflow": wl[0].split(":", 1)[1]},
+        "netShedMWh": {"committed": float(row["net_shed_mwh"]), "tr4Rerun": summ["net_shed_mwh"], "workflow": None},
         "netPvCutMWh": {"committed": float(row["net_pv_cut_mwh"]), "tr4Rerun": summ["net_pv_cut_mwh"], "workflow": None},
         "capOps": {"committed": int(row["cap_ops"]), "tr4Rerun": summ["cap_ops"], "workflow": None},
     }
@@ -205,20 +266,30 @@ def cmp_committed(src: Path, scheme: str, scenario: str, run: Path, meta: dict, 
     return {"energy": energy, "qsts": qsts, "tr4RerunEqualsCommitted": rerun_ok}
 
 
-def cmp_sc(run: Path, src: Path, scheme: str) -> dict:
+def cmp_sc(run: Path, src: Path, scheme: str, mode: str = "G", mode_id: str = "G01") -> dict:
+    """三相短路：workflow 的 IEC 60909-0 结果（只有变流器的孤网断面 IEC 60909 不适用，取限流估算）与 tr4 第一层模型。"""
     rep = json.loads((run / "50-network.report.json").read_text(encoding="utf-8"))
-    rows = [x for x in rep["sc"] if x.get("mode") == "G"]
+    rows = [x for x in rep["sc"] if x.get("mode") == mode]
     if not rows:
         return {"status": "skipped"}
     res = rows[0]["results"]
     fl = read_csv(src / "results" / scheme / "06_fault_levels.csv")
-    fl = fl[fl["mode"] == "G01"].set_index("bus")
+    fl = fl[fl["mode"] == mode_id].set_index("bus")
+
+    def buses(which):
+        x = res[which]
+        if x.get("status") == "ok":
+            return x.get("buses") or {}, "IEC 60909-0"
+        return (x.get("converterEstimate") or {}).get("buses") or {}, f"{x.get('status')}：限流估算"
+
+    bmax, how_max = buses("max")
+    bmin, how_min = buses("min")
     out = []
-    for bus, v in sorted(res["max"].get("buses", {}).items()):
-        if bus not in fl.index:
+    for bus, v in sorted(bmax.items()):
+        if bus not in fl.index or bus not in bmin:
             continue
         t = fl.loc[bus]
-        wmax, wmin = v["ikssKA"], res["min"]["buses"][bus]["ikssKA"]
+        wmax, wmin = v["ikssKA"], bmin[bus]["ikssKA"]
         out.append({"bus": bus, "wfMaxKA": r(wmax, 3), "tr4MaxKA": float(t["3ph_L1_max_ka"]),
                     "maxRel": r(wmax / float(t["3ph_L1_max_ka"]) - 1, 4),
                     "wfMinKA": r(wmin, 3), "tr4MinKA": float(t["3ph_L1_min_ka"]),
@@ -228,23 +299,24 @@ def cmp_sc(run: Path, src: Path, scheme: str) -> dict:
     cc = {w: res[w].get("crossCheck") for w in ("max", "min")}
     eq = [{"bus": e["bus"], "wfMaxIkssKA": r(e["maxIkssKA"], 3), "ratingKA": e["ratingKA"], "status": e["status"]}
           for e in rep["equipment"]]
-    return {"buses": out, "converterEstimate": conv, "crossCheck": cc, "equipment": eq}
+    return {"mode": mode_id, "method": {"max": how_max, "min": how_min}, "buses": out, "converterEstimate": conv,
+            "crossCheck": cc, "equipment": eq}
 
 
-def cmp_protection(run: Path, src: Path, scheme: str) -> list:
-    """workflow 过流Ⅲ段灵敏系数（G 断面）与 tr4 的 G01 所在保护区结论。
+def cmp_protection(run: Path, src: Path, scheme: str, mode: str = "G", mode_id: str = "G01") -> list:
+    """workflow 过流Ⅲ段灵敏系数（G 或 I 断面）与 tr4 的 G01（或 I01）所在保护区结论。
 
-    tr4 的灵敏系数按保护安装处电流、全部方式取最小（basis_hi 里的“末端两相最小”）；这里另列按 tr4 G01
+    tr4 的灵敏系数按保护安装处电流、全部方式取最小（basis_hi 里的“末端两相最小”）；这里另列按 tr4 该方式
     母线两相最小电流折算的值，仅作参考：校核点有其它馈入时它会高估。"""
     rep = json.loads((run / "50-network.report.json").read_text(encoding="utf-8"))
     fl = read_csv(src / "results" / scheme / "06_fault_levels.csv")
-    fl = fl[fl["mode"] == "G01"].set_index("bus")
+    fl = fl[fl["mode"] == mode_id].set_index("bus")
     st = read_csv(src / "results" / scheme / "07_settings.csv")
-    st = st[(st.function == "过流Ⅲ段") & st.modes.str.split("、").apply(lambda m: "G01" in m)]
+    st = st[(st.function == "过流Ⅲ段") & st.modes.str.split("、").apply(lambda m: mode_id in m)]
     out = []
     for p in rep["protection"]:
         relay = p["id"].removesuffix("-OC3")
-        sec = next((s for s in p["sections"] if s["mode"] == "G"), None)
+        sec = next((s for s in p["sections"] if s["mode"] == mode), None)
         t2 = float(fl.loc[p["faultBus"], "2ph_L1_min_ka"]) if p["faultBus"] in fl.index else None
         row = st[st.relay == relay]
         out.append({"relay": relay, "faultBus": p["faultBus"], "branch": p.get("branch"), "pickupA": p["pickupA"],
@@ -252,7 +324,7 @@ def cmp_protection(run: Path, src: Path, scheme: str) -> list:
                     "wfBusIk3KA": r(sec.get("busIk3MinKA"), 4) if sec else None,
                     "wfIk2KA": r(sec["ik2MinKA"], 4) if sec else None, "wfKSen": r(sec["kSen"], 3) if sec else None,
                     "wfMethod": sec["method"] if sec else None,
-                    "tr4BusIk2G01KA": t2, "tr4BusKSenG01": r(1000 * t2 / p["pickupA"], 3) if t2 else None,
+                    "tr4BusIk2KA": t2, "tr4BusKSen": r(1000 * t2 / p["pickupA"], 3) if t2 else None,
                     "tr4Status": row.iloc[0]["status"] if len(row) else None,
                     "tr4InfeasibleModes": (row.iloc[0]["infeasible_modes"] if len(row) and isinstance(row.iloc[0]["infeasible_modes"], str)
                                            else None),
@@ -277,31 +349,54 @@ def cmp_modes(run: Path, src: Path, scheme: str) -> dict:
             "common": len(set(w_legal) & set(t_main)), "onlyTr4": only_tr4, "onlyWorkflow": only_wf}
 
 
-def cmp_n1(run: Path, src: Path, scheme: str) -> dict:
+def cmp_n1(run: Path, src: Path, scheme: str, mode_id: str = "G01", scenario: str = "base") -> dict:
+    """tr4 的开关类 N-1（02_n1.csv）与 workflow 的稳态 N-1。
+
+    tr4 的“可转供”只看拓扑：后继方式能否给全部母线供电。workflow 按转供后的开关位置重算潮流，校核另一台主变、
+    母联是否过载。这里逐位核对转供后的开关位置与 tr4 后继方式（02_modes.csv），并列出 tr4 对该后继方式
+    单独做的全年潮流（03_qsts_summary.csv）给出的网络切负荷：tr4 判“可转供”的方式，长期运行时可能要切负荷。"""
     n1 = json.loads((run / "56-network.n1.json").read_text(encoding="utf-8"))
+    sw = json.loads((run / "32-network.modes.json").read_text(encoding="utf-8"))["switches"]
     t = read_csv(src / "results" / scheme / "02_n1.csv")
-    t = t[t["mode"] == "G01"]
-    wf = {o["contingency"]: o for o in n1["outcomes"] if o["topologyMode"] == "G01"}
+    t = t[t["mode"] == mode_id]
+    tm = read_csv(src / "results" / scheme / "02_modes.csv").set_index("mode")
+    qs = read_csv(src / "results" / scheme / "03_qsts_summary.csv")
+    qs = qs[qs["scenario"] == scenario].set_index("mode")
+    wf = {o["contingency"]: o for o in n1["outcomes"] if o["topologyMode"] == mode_id}
     rows = []
     for _, x in t.iterrows():
         el = x["outage"]
-        key = next((k for k in (f"infeed:{el}", f"line:{el}", f"trafo:{el}") if k in wf), None)
+        key = next((k for k in (f"infeed:{el}", f"line:{el}", f"trafo:{el}", f"tie:{el}") if k in wf), None)
         o = wf.get(key) if key else None
-        rows.append({"outage": el, "tr4Successor": x["successor"], "tr4Transfer": x["transfer"], "tr4Result": x["result"],
-                     "wfContingency": key, "wfStatus": o["status"] if o else "不在事故集",
+        succ = x["successor"] if isinstance(x["successor"], str) else None
+        act = (o or {}).get("transferAction")
+        tsw = (o or {}).get("transferSwitches")
+        match = None
+        if succ and succ in tm.index and tsw:
+            match = all(int(tm.loc[succ, k]) == int(bool(tsw[k])) for k in sw if k in tsw)
+        q = qs.loc[succ] if succ and succ in qs.index else None
+        rows.append({"outage": el, "tr4Successor": succ, "tr4Transfer": x["transfer"] if isinstance(x["transfer"], str) else None,
+                     "tr4Result": x["result"], "wfContingency": key, "wfStatus": o["status"] if o else "不在事故集",
+                     "wfTransfer": ({"close": act["close"], "open": act["open"], "by": act["by"]} if act else None),
+                     "wfSwitchesMatchTr4Successor": match,
                      "wfLostLoadMaxMW": r(o["lostLoadMaxMW"], 3) if o else None,
+                     "wfInterruptedLoadMaxMW": r(o.get("interruptedLoadMaxMW"), 3) if o else None,
                      "wfWorst": [o["worstLoadingElement"], r(o["worstLoadingPct"], 1)] if o and o["worstLoadingPct"] else None,
-                     "wfViolations": o["violations"] if o else None})
+                     "wfViolations": o["violations"] if o else None,
+                     "tr4SuccessorQsts": None if q is None else {
+                         "netShedMWh": float(q["net_shed_mwh"]), "netShedHours": int(q["net_shed_h"]),
+                         "loadingMaxPct": float(q["loading_max_pct"]), "loadingMaxBranch": q["loading_max_branch"],
+                         "nonConvergedHours": int(q["nonconverged_h"])}})
     extra = [{"contingency": k, "status": o["status"], "lostLoadMaxMW": r(o["lostLoadMaxMW"], 3),
               "curtailedMaxMW": r(o["curtailedMaxMW"], 3), "violations": o["violations"],
               "worst": [o["worstLoadingElement"], r(o["worstLoadingPct"], 1)] if o["worstLoadingPct"] else None}
              for k, o in wf.items() if k not in {x["wfContingency"] for x in rows}]
-    lc = [{"branch": x["branch"], "normalA": r(1000 * x["normalMax"]["kA"], 1),
+    lc = [{"branch": x["branch"], "normalA": r(1000 * x["normalMax"]["kA"], 1) if x.get("normalMax") else None,
            "n1A": r(1000 * x["n1Max"]["kA"], 1) if x.get("n1Max") else None,
            "n1By": (x.get("n1Max") or {}).get("contingency"), "settingBasisA": r(1000 * x["settingBasisKA"], 1)}
           for x in n1["loadCurrent"]]
     il = read_csv(src / "results" / scheme / "03_ilmax.csv")
-    il = il[il["mode"] == "G01"].set_index("branch")
+    il = il[il["mode"] == mode_id].set_index("branch")
     for x in lc:
         b = x["branch"].split(":")[1]
         if x["branch"].startswith("trafo:") and not x["branch"].endswith(":hv"):
@@ -310,14 +405,15 @@ def cmp_n1(run: Path, src: Path, scheme: str) -> dict:
             x["tr4IlMaxA"] = float(il.loc[b, "i_lmax_a"])
             x["tr4IlMaxScenario"] = il.loc[b, "scenario"]
             x["tr4IlMaxInclN1A"] = float(il.loc[b, "i_lmax_incl_n1_a"])
-    return {"coverage": n1["coverage"], "vsTr4": rows, "workflowOnly": extra, "loadCurrent": lc,
+    return {"mode": mode_id, "coverage": n1["coverage"], "vsTr4": rows, "workflowOnly": extra, "loadCurrent": lc,
             "violations": len(n1["violations"])}
 
 
 # ---------------------------------------------------------------- report
 def md(res: dict) -> str:
-    L = [f"## {res['caseId']}（{res['scheme']}，{res['scenario']}）", ""]
-    L.append(f"workflow 运行：{res['run']['fsm']}；不变量 {res['run']['invariants']}；tr4 重跑 G01 用时 {res['tr4RerunSeconds']} s。")
+    mid = res["modeId"]
+    L = [f"## {res['caseId']}（{res['scheme']}，{res['regime']}，{res['scenario']}）", ""]
+    L.append(f"workflow 运行：{res['run']['fsm']}；不变量 {res['run']['invariants']}；tr4 重跑 {mid} 用时 {res['tr4RerunSeconds']} s。")
     L.append("")
     co = res["committed"]
     L += ["### 与入库结果（results/）对照", "",
@@ -330,15 +426,20 @@ def md(res: dict) -> str:
     L.append("")
     en = res["energy"]
     if en.get("status") != "skipped":
-        L += ["### 能量层（逐时 8760 h）", "", "| 量 | 最大偏差 | 发生时刻 h | 偏差 >1e-6 的小时数 |", "|---|---|---|---|"]
-        for k in ("load_mw", "pv_mw", "ess_mw", "grid_mw", "soc"):
+        L += ["### 能量层（逐时 8760 h）", "",
+              f"调度分段 {en['segments']} 段，其中 {en['hoursSplit']} 个小时被切负荷、复电或 SOC 边界切成几段（按小时汇总后比较）。", "",
+              f"| 量 | 最大偏差 | 发生时刻 h | 偏差超过容差的小时数（功率 {TOL_MW:g} MW，SOC {TOL_SOC:g}） |", "|---|---|---|---|"]
+        for k in ("demand_mw", "load_mw", "shed_mw", "pv_mw", "ess_mw", "grid_mw", "soc"):
             v = en[k]
-            L.append(f"| {k} | {v['maxAbsDiff']} | {v['atHour']} | {v['hoursOver1e-6']} |")
+            L.append(f"| {k} | {v['maxAbsDiff']} | {v['atHour']} | {v['hoursOverTol']} |")
         L += ["", "| 年合计 | workflow | tr4 | 差 |", "|---|---|---|---|"]
         for k, v in en["totals"].items():
             L.append(f"| {k} | {v['workflow']} | {v['tr4']} | {v['diff']} |")
-        L += ["", f"el-banlance 标志：{en['elbalanceFlags'] or '无'}；tr4 状态计数：{en.get('tr4States')}；"
-                  f"首个购电偏差小时：{en['firstDivergentHour']}", ""]
+        sh = en["shedHours"]
+        L += ["", f"切负荷小时：workflow {sh['workflow']}，tr4 {sh['tr4']}，同时切 {sh['both']}，仅 workflow {sh['onlyWorkflow']}，"
+                  f"仅 tr4 {sh['onlyTr4']}。", "",
+              f"el-banlance 标志（小时数）：{en['elbalanceFlags'] or '无'}；tr4 状态计数：{en.get('tr4States')}；"
+              f"首个注入偏差小时：{en['firstDivergentHour']}", ""]
     q = res["qsts"]
     L += ["### 全年潮流（逐时）", "",
           f"控制状态与静态网络一致且能量层注入相同的小时：{q['controlStateMatchesStatic']}，其余：{q['controlOrInjectionDiffers']}"
@@ -354,19 +455,25 @@ def md(res: dict) -> str:
     for x in q["branchMaxCurrent"]:
         L.append(f"| {x['branch']} | {x['workflowA']} | {x['workflowHour']} | {x['tr4RerunA']} | {x['tr4Hour']} | {x['diffA']} |")
     sc = res["sc"]
-    L += ["", "### 三相短路（G01）", "", "| 母线 | wf max kA | tr4 max kA | 相对差 | wf min kA | tr4 min kA | 相对差 |",
+    L += ["", f"### 三相短路（{mid}）", ""]
+    if sc.get("status") == "skipped":
+        L += ["workflow 没有该运行状态的短路断面。", ""]
+        sc = {"buses": [], "crossCheck": None}
+    else:
+        L += [f"workflow 方法：最大 {sc['method']['max']}；最小 {sc['method']['min']}。", ""]
+    L += ["| 母线 | wf max kA | tr4 max kA | 相对差 | wf min kA | tr4 min kA | 相对差 |",
           "|---|---|---|---|---|---|---|"]
     for x in sc["buses"]:
         L.append(f"| {x['bus']} | {x['wfMaxKA']} | {x['tr4MaxKA']} | {x['maxRel']} | {x['wfMinKA']} | {x['tr4MinKA']} | {x['minRel']} |")
     L += ["", f"perunit 与 pandapower 交叉校核：{sc['crossCheck']}", ""]
-    L += ["### 保护灵敏度（过流Ⅲ段，G01）", "",
-          "workflow 按保护所在支路流过的电流（branch）；tr4 结论取 G01 所在保护区、全部方式的最小值。"
-          "“母线折算”列按 tr4 G01 母线两相最小电流除以定值，校核点有其它馈入时会高估，仅作参考。", "",
+    L += [f"### 保护灵敏度（过流Ⅲ段，{mid}）", "",
+          f"workflow 按保护所在支路流过的电流（branch）；tr4 结论取 {mid} 所在保护区、全部方式的最小值。"
+          f"“母线折算”列按 tr4 {mid} 母线两相最小电流除以定值，校核点有其它馈入时会高估，仅作参考。", "",
           "| 保护 | 支路 | 校核点 | 定值 A | wf 支路 I_k3 kA | wf 母线 I_k3 kA | wf K_sen | tr4 母线折算 K | tr4 结论（无解方式） | tr4 依据 |",
           "|---|---|---|---|---|---|---|---|---|---|"]
     for x in res["protection"]:
         L.append(f"| {x['relay']} | {x['branch']} | {x['faultBus']} | {x['pickupA']} | {x['wfRelayIk3KA']} | {x['wfBusIk3KA']} | "
-                 f"{x['wfKSen']} | {x['tr4BusKSenG01']} | {x['tr4Status']}" + (f"（{x['tr4InfeasibleModes']}）" if x['tr4InfeasibleModes'] else "")
+                 f"{x['wfKSen']} | {x['tr4BusKSen']} | {x['tr4Status']}" + (f"（{x['tr4InfeasibleModes']}）" if x['tr4InfeasibleModes'] else "")
                  + f" | {x['tr4BasisHi']} |")
     mo = res["modes"]
     L += ["", "### 运行方式", "", f"workflow：{mo['workflowCombinations']} 组合 → 合法 {mo['workflowLegal']}；"
@@ -376,12 +483,21 @@ def md(res: dict) -> str:
     for x in mo["onlyWorkflow"]:
         L.append(f"- 仅 workflow 合法：{x['switches']}（{x['kind']}）")
     n1 = res["n1"]
-    L += ["", "### N-1（G01）", "", f"workflow 覆盖：{n1['coverage']}；事故后越限 {n1['violations']} 条。", "",
-          "| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | workflow 事故 | workflow 结论 | 最大失负荷 MW | 最重元件 |",
-          "|---|---|---|---|---|---|---|---|"]
+    L += ["", f"### N-1（{mid}）", "", f"workflow 覆盖：{n1['coverage']}；事故后越限 {n1['violations']} 条。", "",
+          "| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | tr4 后继方式全年潮流：网络切负荷 MWh / h，最重 % | workflow 事故 | "
+          "workflow 结论 | 转供操作 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for x in n1["vsTr4"]:
-        L.append(f"| {x['outage']} | {x['tr4Successor']} | {x['tr4Transfer']} | {x['tr4Result']} | {x['wfContingency']} | "
-                 f"{x['wfStatus']} | {x['wfLostLoadMaxMW']} | {x['wfWorst']} |")
+        q = x["tr4SuccessorQsts"]
+        qtxt = f"{q['netShedMWh']:g} / {q['netShedHours']}，{q['loadingMaxBranch']} {q['loadingMaxPct']:g}" if q else "—"
+        if q and q["nonConvergedHours"]:
+            qtxt += f"（不收敛 {q['nonConvergedHours']} h）"
+        act = x["wfTransfer"]
+        atxt = "—" if not act else "，".join(([f"合 {'、'.join(act['close'])}"] if act["close"] else [])
+                                            + ([f"断 {'、'.join(act['open'])}"] if act["open"] else [])) or "—"
+        L.append(f"| {x['outage']} | {x['tr4Successor'] or '—'} | {x['tr4Transfer'] or '—'} | {x['tr4Result']} | {qtxt} | "
+                 f"{x['wfContingency']} | {x['wfStatus']} | {atxt} | {x['wfSwitchesMatchTr4Successor']} | "
+                 f"{x['wfLostLoadMaxMW']}（{x['wfInterruptedLoadMaxMW']}） | {x['wfWorst']} |")
     L += ["", "| 支路 | 正常最大 A | N-1 最大 A | N-1 由 | 整定基础值 A（×K_ss） | tr4 I_L.max A（场景） | tr4 含 N-1 A |",
           "|---|---|---|---|---|---|---|"]
     for x in n1["loadCurrent"]:
@@ -400,23 +516,24 @@ def main(argv=None) -> int:
     src = a.source.resolve()
     prov = json.loads((a.case / "provenance.json").read_text(encoding="utf-8"))
     case = json.loads((a.case / "case.json").read_text(encoding="utf-8"))
-    scheme, scenario = prov["scheme"], prov["scenario"]
+    scheme, scenario, regime = prov["scheme"], prov["scenario"], prov.get("regime", "grid")
+    mode, mid = mode_of(regime)
     a.out.mkdir(parents=True, exist_ok=True)
     cid = case["id"]
-    cfg, m, legal, stats, df, meta = tr4_rerun(src, scheme, scenario, a.out / f"{cid}.tr4-hourly.csv")
+    cfg, m, legal, stats, df, meta = tr4_rerun(src, scheme, scenario, a.out / f"{cid}.tr4-hourly.csv", regime)
     man = json.loads((a.run / "run-manifest.json").read_text(encoding="utf-8"))
     res = {
-        "caseId": cid, "scheme": scheme, "scenario": scenario, "capSteps": prov.get("capSteps"),
+        "caseId": cid, "scheme": scheme, "scenario": scenario, "regime": regime, "modeId": mid, "capSteps": prov.get("capSteps"),
         "source": prov["source"], "tr4RerunSeconds": meta.get("seconds"),
         "run": {"fsm": {k: v["status"] for k, v in man["fsm"].items()},
                 "invariants": {k: v["ok"] for k, v in man["invariants"].items()}},
         "energy": cmp_energy(df, a.run, cfg),
-        "qsts": cmp_qsts(df, a.run, meta, prov.get("capSteps") or {c["id"]: 0 for c in m.caps}),
-        "sc": cmp_sc(a.run, src, scheme),
-        "protection": cmp_protection(a.run, src, scheme),
+        "qsts": cmp_qsts(df, a.run, meta, prov.get("capSteps") or {c["id"]: 0 for c in m.caps}, mid),
+        "sc": cmp_sc(a.run, src, scheme, mode, mid),
+        "protection": cmp_protection(a.run, src, scheme, mode, mid),
         "modes": cmp_modes(a.run, src, scheme),
-        "n1": cmp_n1(a.run, src, scheme),
-        "committed": cmp_committed(src, scheme, scenario, a.run, meta, cfg),
+        "n1": cmp_n1(a.run, src, scheme, mid, scenario),
+        "committed": cmp_committed(src, scheme, scenario, a.run, meta, cfg, regime),
     }
     (a.out / f"{cid}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
     (a.out / f"{cid}.md").write_text(md(res), encoding="utf-8")

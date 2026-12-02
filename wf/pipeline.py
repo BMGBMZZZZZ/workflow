@@ -102,16 +102,20 @@ def _compile_dispatch(repo: dict, case_file: Path, out: Path) -> dict:
 
 
 def _dispatch_findings(report: dict, case: dict, seg_csv: Path) -> list[dict]:
-    """调度宿主（el-banlance-mg）的标志转成 findings。
+    """调度宿主（el-banlance-mg）的处置结果和标志转成 findings。
 
-    el-banlance-mg 对购电上限和孤网功率/能量不足只记标志、不处置，场景照常编译，fsm-mg 按越限功率回放；
-    若不在这里升级为告警，硬约束越限只留在 05-dispatch 里，汇总会显示“无告警”。
+    v0.2 起宿主会处置容量不足：并网时购电上限默认是硬约束，先动用孤岛备用 SOC，再按 fsm-mg 的负荷级别整组切负荷；
+    孤网按 SOC_shed 和放电下限分级切负荷，条件恢复后复电。切负荷、动用备用 SOC 是处置结果而不是越限，
+    但若不在这里列出，汇总会显示“无告警”，缺供电量和失网桥接裕度的下降只留在 05-dispatch 里。
+    IMPORT_LIMIT_EXCEEDED、ISLAND_*_SHORT 在 v0.2 只在已无可切负荷组（或购电上限设为软约束）时出现，场景按越限功率回放。
     """
     out: list[dict] = []
     flags = set(report.get("flags") or [])
     tot = report.get("totals") or {}
+    pol = case.get("policy") or {}
+    hard = ((pol.get("pcc") or {}).get("importLimit") or "hard") == "hard"
     if "IMPORT_LIMIT_EXCEEDED" in flags:
-        cap = ((case.get("policy") or {}).get("pcc") or {}).get("maxImportMW")
+        cap = (pol.get("pcc") or {}).get("maxImportMW")
         pmax, excess = None, 0.0
         if seg_csv.is_file() and cap is not None:
             with open(seg_csv, newline="", encoding="utf-8") as fh:
@@ -121,16 +125,47 @@ def _dispatch_findings(report: dict, case: dict, seg_csv: Path) -> list[dict]:
                         pmax = g if pmax is None else max(pmax, g)
                         excess += (g - float(cap)) * (float(r["endMin"]) - float(r["startMin"])) / 60.0
         detail = f"（最大 {pmax:.3f} MW，超限电量 {excess:.1f} MWh）" if pmax is not None else ""
+        why = ("购电上限为硬约束，但备用 SOC 已放到下限、且已无可切负荷组（只剩不可切的组）" if hard
+               else "policy.pcc.importLimit 为 soft，宿主只记录不处置")
         out.append({"severity": "warning", "code": "DISPATCH_IMPORT_LIMIT_EXCEEDED",
                     "message": f"调度宿主有 {tot.get('importLimitExceededHours', '?')} h 购电超过 policy.pcc.maxImportMW "
-                               f"{cap} MW{detail}；el-banlance-mg 只记录不处置（不动用备用 SOC、不减载），场景按越限功率回放",
+                               f"{cap} MW{detail}；{why}，场景按越限功率回放",
                     "hours": tot.get("importLimitExceededHours"), "limitMW": cap, "maxImportMW": pmax,
-                    "excessMWh": excess if pmax is not None else None})
+                    "excessMWh": excess if pmax is not None else None, "importLimit": "hard" if hard else "soft"})
+    shed = float(tot.get("shedMWh") or 0.0)
+    if shed > 1e-6:
+        loads = tot.get("loads") or {}
+        pct = {g: 100.0 * v["servedMWh"] / v["demandMWh"] for g, v in loads.items() if v.get("demandMWh")}
+        acts = report.get("actions") or []
+        n_shed = sum(1 for x in acts if x.get("kind") in ("SHED", "SOC_SHED"))
+        n_rest = sum(1 for x in acts if x.get("kind") == "LOAD_RESTORE")
+        served = tot.get("servedPct")
+        out.append({"severity": "warning", "code": "DISPATCH_LOAD_SHED",
+                    "message": f"调度宿主切负荷 {n_shed} 次、复电 {n_rest} 次：切除 {tot.get('shedHours', 0):g} h，缺供 {shed:.1f} MWh"
+                               + (f"，供电率 {served:.3f}%" if served is not None else "")
+                               + (f"（{'，'.join(f'{g} {v:.3f}%' for g, v in pct.items())}）" if pct else "")
+                               + "；按 fsm-mg 负荷级别整组切除，缺额小于组负荷时切掉的电量多于缺额",
+                    "shedMWh": shed, "shedHours": tot.get("shedHours"), "servedPct": served,
+                    "servedPctByGroup": pct, "sheds": n_shed, "restores": n_rest})
+    if "RESERVE_USED" in flags:
+        res = (pol.get("storage") or {}).get("gridReserveSoc")
+        soc = tot.get("minSoc")
+        out.append({"severity": "info", "code": "DISPATCH_RESERVE_USED",
+                    "message": f"购电达上限 {tot.get('importCapBindingHours', '?'):g} h，其中 {tot.get('reserveUsedHours', '?'):g} h "
+                               f"动用孤岛备用 SOC（放到 gridReserveSoc {res} 以下）"
+                               + (f"，全年最低 SOC {soc:.3f}" if soc is not None else "")
+                               + "；这些时段若失网，储能可用于桥接的能量低于设计预留",
+                    "hours": tot.get("reserveUsedHours"), "capBindingHours": tot.get("importCapBindingHours"),
+                    "minSoc": soc, "reserveSoc": res})
+    if "SOC_SHED_EDGE_UNACTED" in flags:
+        out.append({"severity": "warning", "code": "DISPATCH_SOC_SHED_UNACTED",
+                    "message": "孤网 SOC 降到 soc.shed 时没有自动切负荷（fsm-mg config.autoShedPermitted 未开）；"
+                               "储能继续放电，到放电下限才切负荷，SOC_shed 预留的能量不起作用"})
     short = sorted(flags & {"ISLAND_POWER_SHORT", "ISLAND_ENERGY_SHORT"})
     if short:
         out.append({"severity": "warning", "code": "DISPATCH_ISLAND_SHORT",
-                    "message": f"调度宿主孤网有 {tot.get('islandShortHours', '?')} h 标记 {', '.join(short)}（储能放电超额定或放空）；"
-                               f"el-banlance-mg 本版不做减载，按标记前的功率编译场景", "flags": short,
+                    "message": f"调度宿主孤网有 {tot.get('islandShortHours', '?')} h 标记 {', '.join(short)}（储能放电超额定或放空），"
+                               f"且已无可切负荷组；场景按标记前的功率编译，fsm-mg 按自身规则失电或停算", "flags": short,
                     "hours": tot.get("islandShortHours")})
     return out
 
@@ -189,6 +224,7 @@ def _study_findings(qsts_report: dict | None, n1_report: dict | None) -> list[di
 
 
 def _dispatch_vs_ledger(report: dict, result: dict, tol: float = 1e-6) -> dict:
+    """调度宿主的电量汇总与 fsm-mg 账本逐项比较（MWh）。v0.2 的报告另有实际供电和分组供电，一并核对。"""
     t, f = report["totals"], result["totals"]
     pairs = {
         "demandMWh": (t["demandMWh"], f["demandMWh"]),
@@ -198,6 +234,11 @@ def _dispatch_vs_ledger(report: dict, result: dict, tol: float = 1e-6) -> dict:
         "storageChargeMWh": (t["storageChargeMWh"], f["storageChargeMWh"]),
         "dieselMWh": (t["dieselMWh"], f["dieselMWh"]),
     }
+    if "servedMWh" in t:
+        pairs["servedMWh"] = (t["servedMWh"], f["servedMWh"])
+        pairs["physicalENSMWh"] = (t["shedMWh"], f["physicalENSMWh"])
+        for g, row in (t.get("loads") or {}).items():
+            pairs[f"servedMWh[{g}]"] = (row["servedMWh"], (result.get("loadTotals") or {}).get(g, {}).get("servedMWh", float("nan")))
     rows = {k: {"host": a, "fsm": c, "diff": a - c, "ok": abs(a - c) <= tol} for k, (a, c) in pairs.items()}
     done = result["status"] == "completed" and abs(result["throughMin"] - report["horizon"]["hours"] * 60) < 1e-6
     return {"rows": rows, "completed": done, "ok": done and all(r["ok"] for r in rows.values())}
