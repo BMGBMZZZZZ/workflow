@@ -15,9 +15,9 @@ import math
 
 import pytest
 
-from conftest import state
+from conftest import require, state
 
-pp_sc = pytest.importorskip("pandapower.shortcircuit")
+require("pandapower.shortcircuit")
 
 
 def hand(b, case):
@@ -47,7 +47,7 @@ def hand(b, case):
 @pytest.mark.parametrize("engine", ["perunit", "pandapower"])
 def test_grid_only_fault_at_load_bus(demo_binding, engine, case):
     if engine == "perunit":
-        pytest.importorskip("perunit")
+        require("perunit")
     from wf import solve
 
     b = demo_binding
@@ -69,7 +69,7 @@ def test_handcalc_numbers_are_the_documented_ones(demo_binding):
 
 
 def test_converter_only_island_is_refused_and_estimated(demo_binding):
-    pytest.importorskip("perunit")
+    require("perunit")
     from wf import solve
 
     b = demo_binding
@@ -86,7 +86,7 @@ def test_converter_only_island_is_refused_and_estimated(demo_binding):
 
 
 def test_perunit_matches_pandapower_with_genset_in_island(demo_binding):
-    pytest.importorskip("perunit")
+    require("perunit")
     from wf import solve
 
     b = demo_binding

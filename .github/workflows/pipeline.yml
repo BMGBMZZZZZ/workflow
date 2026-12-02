@@ -126,8 +126,12 @@ jobs:
           python -m pip install --no-deps --force-reinstall "$RUNNER_TEMP"/wheels/perunit-*.whl
           python -c "import perunit; print('perunit', perunit.__version__, perunit.__file__)"
 
+      # pytest.ini 只收集 tests/（不跑 repos/ 里上游仓库的测试）；WF_REQUIRE_E2E=1 让端到端测试
+      # 在缺仓库或缺 perunit 时失败，而不是静默跳过。
       - name: Tests
-        run: python -m pytest -q
+        env:
+          WF_REQUIRE_E2E: "1"
+        run: python -m pytest -q -rs
 
       # 退出码：0 正常；1 输入不合契约、仓库缺失、提交号不符或外部阶段失败；3 不变量不成立。
       # 工程发现（灵敏度不足、IEC 60909 不适用等）不使本步失败，写在报告和页面里。

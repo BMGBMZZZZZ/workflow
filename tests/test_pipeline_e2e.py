@@ -2,9 +2,9 @@
 
 import pytest
 
-from conftest import DEMO
+from conftest import DEMO, require
 
-pytest.importorskip("perunit")
+require("perunit")
 
 
 @pytest.fixture(scope="module")
