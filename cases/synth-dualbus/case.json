@@ -81,6 +81,65 @@
     ]
    },
    {
+    "id": "ESS-3SETS",
+    "tier": 3,
+    "title": "储能 2 套 → 3 套（每套仍为 8 MW / 8.8 MVA，第三套接 I 段；总放电功率限值不变）",
+    "targets": [
+     "n1."
+    ],
+    "changes": [
+     {
+      "file": "network",
+      "replaceWith": "network-ess3.json"
+     },
+     {
+      "file": "binding",
+      "path": "islandBuses",
+      "append": "ESS-III"
+     },
+     {
+      "file": "binding",
+      "path": "elements.sources",
+      "append": {
+       "id": "ESS-III",
+       "kind": "ess",
+       "bus": "ESS-III",
+       "element": {
+        "table": "sgen",
+        "name": "ESS-III"
+       },
+       "gridForming": true,
+       "pf": {
+        "cosPhi": 1.0
+       }
+      }
+     },
+     {
+      "file": "binding",
+      "path": "aggregates.ESS.members",
+      "value": [
+       "ESS-I",
+       "ESS-II",
+       "ESS-III"
+      ]
+     },
+     {
+      "file": "binding",
+      "path": "aggregates.ESS.shares",
+      "value": [
+       0.3333333333333333,
+       0.3333333333333333,
+       0.3333333333333333
+      ]
+     },
+     {
+      "file": "binding",
+      "path": "shortCircuit.converterMinK.ESS-III",
+      "value": 1.1
+     }
+    ]
+   },
+   {
     "id": "TIT-3150-UK6",
     "tier": 3,
     "title": "站内变 2.5 → 3.15 MVA，阻抗电压保持 6%",

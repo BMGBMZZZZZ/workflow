@@ -22,8 +22,10 @@ pipeline                hard      流水线不变量不成立，或算例在该�
 措施：``{id, tier, title, targets, changes}``。``tier`` 1 控制、2 运行方式、3 一次设备；``targets`` 是该措施
 针对的越限类别前缀，当前没有对应越限时跳过；``changes`` 是对算例文件的参数修改：
 
-* ``{"file": "binding"|"case"|"dispatch", "path": "a.b[k=v].c", "value": ...}``
+* ``{"file": "binding"|"case"|"dispatch", "path": "a.b[k=v].c", "value": ...}``，或用 ``"append": ...`` 往列表末尾加一项
 * ``{"file": "network", "table": "trafo", "names": [...] 或 "pattern": 正则, "set": {列: 值}}``
+* ``{"file": "network", "replaceWith": "算例目录内的另一个网络文件"}``：增减元件这类改接线的措施，换用预先生成的网络；
+  不论措施顺序，替换总是先于按表改参数
 
 采纳规则：试用后越限严格减少（先比 hard 数，再比 margin 数，再比越限量之和），且没有引入新的 hard 越限，
 才采纳；否则否决并恢复。每项措施只试一次，措施表有限，所以闭环必然终止。
@@ -143,6 +145,21 @@ def set_path(doc: dict, path: str, value) -> None:
             cur = rows[0]
 
 
+def _find_parent(doc, probe):
+    """找到含 ``__probe__`` 标记的字典并取下标记。"""
+    stack = [doc]
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, dict):
+            if cur.get("__probe__") is probe:
+                del cur["__probe__"]
+                return cur
+            stack.extend(cur.values())
+        elif isinstance(cur, list):
+            stack.extend(cur)
+    raise ValueError("内部错误：未找到父节点")
+
+
 def materialize(src: Path, dst: Path, measures: list[dict]) -> None:
     """把算例目录复制到 dst 并应用措施的参数修改。"""
     if dst.exists():
@@ -154,12 +171,21 @@ def materialize(src: Path, dst: Path, measures: list[dict]) -> None:
         paths["dispatch"] = dst / case["scenario"]["dispatchCase"]
     docs = {k: read_json(p) for k, p in paths.items()}
     net = None
+    net_path = dst / docs["binding"]["network"]["file"]
+    swaps = [(m, ch) for m in measures for ch in m["changes"] if ch["file"] == "network" and "replaceWith" in ch]
+    if len(swaps) > 1:
+        raise ValueError(f"多项措施都要替换网络文件，无法叠加：{[m['id'] for m, _ in swaps]}")
+    for m, ch in swaps:
+        if not (dst / ch["replaceWith"]).is_file():
+            raise ValueError(f"措施 {m['id']}：找不到网络文件 {ch['replaceWith']}")
+        shutil.copyfile(dst / ch["replaceWith"], net_path)
     for m in measures:
         for ch in m["changes"]:
+            if ch["file"] == "network" and "replaceWith" in ch:
+                continue
             if ch["file"] == "network":
                 import pandapower as pp
 
-                net_path = dst / docs["binding"]["network"]["file"]
                 net = net if net is not None else pp.from_json(str(net_path))
                 df = net[ch["table"]]
                 mask = df["name"].astype(str).isin(ch["names"]) if "names" in ch else df["name"].astype(str).str.fullmatch(ch["pattern"])
@@ -169,6 +195,17 @@ def materialize(src: Path, dst: Path, measures: list[dict]) -> None:
                     if col not in df.columns:
                         raise ValueError(f"措施 {m['id']}：{ch['table']} 没有列 {col!r}")
                     df.loc[mask, col] = val
+            elif ch["file"] in docs and "append" in ch:
+                parent, leaf = ch["path"].rpartition(".")[0], ch["path"].rpartition(".")[2]
+                box = docs[ch["file"]]
+                if parent:
+                    probe = {"v": None}
+                    set_path(box, parent + ".__probe__", probe)     # 借写入定位父节点
+                    box = _find_parent(box, probe)
+                box.setdefault(leaf, [])
+                if not isinstance(box[leaf], list):
+                    raise ValueError(f"措施 {m['id']}：{ch['path']} 不是列表，不能 append")
+                box[leaf].append(copy.deepcopy(ch["append"]))
             elif ch["file"] in docs:
                 set_path(docs[ch["file"]], ch["path"], copy.deepcopy(ch["value"]))
             else:

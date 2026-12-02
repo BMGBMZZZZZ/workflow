@@ -41,7 +41,7 @@ def _trafo(net, hv, lv, sn, vlv, vk, name, vkr=1.0, pfe=None, i0=0.2):
         net, hv, lv, sn, 10.0, vlv, vkr, vk, sn if pfe is None else pfe, i0, name=name)
 
 
-def build(feeders: int = 4):
+def build(feeders: int = 4, ess_sets: int = 2):
     net = pp.create_empty_network(name=f"synth-dualbus ({feeders} IT feeders per section)", sn_mva=100.0, f_hz=50.0)
     bus = lambda n, vn: pp.create_bus(net, vn, name=n)  # noqa: E731
     grid = bus("GRID-110", 110.0)
@@ -76,6 +76,13 @@ def build(feeders: int = 4):
     for i in range(1, DG["n"] + 1):
         pp.create_gen(net, dg, p_mw=0.0, vm_pu=1.0, name=f"DG{i}", sn_mva=DG["sn_mva"], vn_kv=DG["vn_kv"],
                       xdss_pu=DG["xdss_pu"], rdss_ohm=DG["rdss_ohm"], cos_phi=DG["cos_phi"], in_service=False)
+    # 第三套及以后的储能（N+1 方案）：依次接在 I、II 段，放在最后以保持原有元件的编号不变
+    for n in range(3, ess_sets + 1):
+        tag, sec = "I" * n if n == 3 else f"{n}", ("I", "II")[(n - 3) % 2]
+        ess = bus(f"ESS-{tag}", ESS["vn_lv_kv"])
+        _trafo(net, mv[sec], ess, ESS["trafo_mva"], ESS["vn_lv_kv"], ESS["vk_percent"], f"T-ESS-{tag}")
+        pp.create_sgen(net, ess, p_mw=0.0, sn_mva=ESS["sn_mva"], name=f"ESS-{tag}",
+                       generator_type="current_source", k=ESS["k"], type="ESS")
     # 短路结束时导体温度（min 工况修正电阻用）：XLPE 电缆 250 °C，架空钢芯铝绞线 200 °C（假设）
     net.line["endtemp_degree"] = [200.0 if str(n).startswith("L-110") else 250.0 for n in net.line["name"]]
     return net
@@ -85,6 +92,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("out", nargs="?", type=Path, default=Path(__file__).with_name("network.json"))
     ap.add_argument("--feeders", type=int, default=4)
+    ap.add_argument("--ess-sets", type=int, default=2, help="储能套数（第三套起接在 I 段）")
     a = ap.parse_args()
-    pp.to_json(build(a.feeders), str(a.out))
+    pp.to_json(build(a.feeders, a.ess_sets), str(a.out))
     print(f"wrote {a.out}")

@@ -121,3 +121,19 @@ def test_case_contract_accepts_the_measure_table():
     case = json.loads((CASE / "case.json").read_text(encoding="utf-8"))
     assert case["remedy"]["measures"] and not contracts.errors(case, "case.v1")
     assert not contracts.errors(json.loads((CASE / "binding.json").read_text(encoding="utf-8")), "network-binding.v1")
+
+
+def test_three_ess_sets_measure_swaps_the_network_and_extends_the_binding(tmp_path):
+    """改接线的措施：换用预先生成的网络并在绑定里追加电源；与按表改参数的措施可以叠加。"""
+    import pandapower as pp
+    from wf import binding, remedy, topology
+
+    ms = {m["id"]: m for m in json.loads((CASE / "case.json").read_text(encoding="utf-8"))["remedy"]["measures"]}
+    remedy.materialize(CASE, tmp_path / "c", [ms["TIT-3150-UK8"], ms["ESS-3SETS"], ms["ISLAND-SHED"]])
+    b = binding.load(tmp_path / "c" / "binding.json")
+    assert [s for s in b.sources if s.startswith("ESS")] == ["ESS-I", "ESS-II", "ESS-III"]
+    assert [round(s, 6) for _, s in topology.Mapper(b)._members("ESS")] == [0.333333] * 3
+    assert b.binding["contingencyResponse"] == {"shedOnSourceLoss": ["LOAD_FLEX"]}
+    net = pp.from_json(str(tmp_path / "c" / "network.json"))
+    assert "T-ESS-III" in set(net.trafo["name"]) and set(net.trafo[net.trafo["name"].str.startswith("T-IT-")]["sn_mva"]) == {3.15}
+    assert len(json.loads((CASE / "binding.json").read_text(encoding="utf-8"))["elements"]["sources"]) == len(b.sources) - 1
