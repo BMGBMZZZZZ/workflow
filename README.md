@@ -4,7 +4,7 @@
 
 **结论**：四个仓库已经按“编排仓库 + 固定提交号 + JSON 契约”串成一条可复算的流水线（pipeline）。演示算例跑通了 24 h 的完整闭环（失网 → 储能桥接 → 柴发带载 → 再并网）：fsm-mg 三遍回放的运行轨迹逐项一致；潮流和短路由 perunit 计算，与 pandapower 对拍，电压差约 1e-15 p.u.，Ik″ 相对差不超过 1.3e-14；电量平衡与 fsm-mg 的能量账本闭合。全流程约 3 s。el-banlance-mg 和 front-mg 目前是空仓库，这两个阶段先由本仓库的参考实现顶上，它们的输入输出契约（JSON Schema）已经定好。
 
-> v0.3 更新：新增全年算例 [cases/synth-dualbus](cases/synth-dualbus/README.md)（双主变分段母线，8760 h）；场景可由 el-banlance-mg 的调度宿主编译；适配层把单岛逻辑映射到多进线、母联和成组电源（`wf/topology.py`）；新增运行方式枚举（`python -m wf modes`）和全年逐段潮流（`wf/qsts.py`）。目标工作流与实施计划见 [docs/workflow.md](docs/workflow.md)。
+> v0.4 更新：新增 N-1 叠加（`wf/contingency.py`，给出事故后越限和整定用负荷电流基础值）和越限处置闭环（`wf/remedy.py`，`python -m wf remedy`，按“控制 → 运行方式 → 一次设备”试用措施表，含不可行出口）。v0.3 的全年算例 [cases/synth-dualbus](cases/synth-dualbus/README.md)、调度宿主接入、拓扑映射、方式枚举和全年逐段潮流不变。目标工作流、实施计划和各阶段结果见 [docs/workflow.md](docs/workflow.md)。
 
 演示数据全部是合成的（`dataClass: synthetic`），只用于打通流程和暴露失效模式，**不能用于工程结论**。
 
@@ -99,7 +99,13 @@ python -m wf run --case cases/synth-dualbus
 python -m wf modes --case cases/synth-dualbus
 ```
 
-6. 实测全年时序潮流耗时（约 10 分钟；加 `--hours 300` 可快速试跑）：
+6. 运行越限处置闭环（约 14 min，每项措施重跑一次流水线；结论为不可行时退出码为 3）：
+
+```bash
+python -m wf remedy --case cases/synth-dualbus
+```
+
+7. 实测全年时序潮流耗时（约 10 分钟；加 `--hours 300` 可快速试跑）：
 
 ```bash
 python tools/bench_qsts.py
@@ -120,6 +126,7 @@ python tools/bench_qsts.py
 | `05-dispatch/` | prepare | 仅当场景由调度宿主编译：fsm-mg 场景、分段表、调度报告 |
 | `32-network.modes.json` | prepare | 仅当绑定有方式表：全部开关组合的合法性判定 |
 | `55-network.qsts.json`、`55-network.qsts.csv` | network.qsts | 仅当算例启用：全年逐段潮流的越限时数、网损、分方式支路最大电流（`qsts-report.v1`）与逐段表 |
+| `56-network.n1.json` | network.n1 | 仅当算例启用：各（方式 × 事故）的结论、事故后越限、整定用负荷电流基础值（`n1-report.v1`） |
 | `30-scenario.bound.json`、`31-network.bind-log.json` | network.bind | 注入网络描述后的场景；注入记录、告警、带电母线自洽检查 |
 | `40-fsm.pass2.*.json` | fsm.pass2 | 带 `modeIndex` 的回放结果 |
 | `50-network.report.json` | network.solve | 代表点潮流、各断面短路（max/min）、设备开断校核、保护灵敏度、对拍、工程发现（`network-report.v1`） |
@@ -159,7 +166,9 @@ python tools/bench_qsts.py
 - **只算三相对称工况**：潮流是平衡三相；短路只算三相（两相按 Ik2 ≈ √3/2·Ik3 近似）。单相接地、不对称故障、零序网络和接地方式的影响都没有算。
 - **变流器短路**：IEC 60909-0:2016 只把全功率变流器当作电流源（k·I_r）；构网型（grid-forming）PCS 的故障电流取决于控制和限流策略，标准方法覆盖不到。孤网保护结论必须用厂家数据复核。
 - **回传给 fsm-mg 的仍是代表点潮流**：每个断面只回传 `representativePoints` 选出的几个时刻。算例启用 `qsts` 后另算全年逐段潮流，但结果目前只出报告，不回写调度。
-- **全年逐段潮流不含 N-1**：支路最大电流是逐时均值对应的稳态值，不含转供、小时内峰值和电动机自启动，不能直接用于整定。
+- **N-1 只算事故后稳态**：不含备自投动作过程、电压和频率暂态、N-1-1。默认只算筛选出的时刻，换网络后应用 `"sample": "all"` 核对一次。
+- **整定用负荷电流只是基础值**：正常与 N-1 取大后乘统一的自启动系数（算例取 2.0，是假设）。电流来自逐时均值，不含小时内峰值。
+- **处置闭环不生成措施**：措施表由人给出，程序按固定顺序试用和取舍，不比较经济性，不保证组合最少。`out/<算例>-remedy/remedy-report.json` 是处置结果，`final-case/` 是采纳措施后的算例。
 - **单岛**：fsm-mg 是单岛状态机，绑定文件只描述一个岛。多回进线和母联由适配层按方式表映射，但两段母线分别孤网（多岛）不在范围内。
 - **限值来源**：电压限值按 GB/T 12325-2008（20 kV 及以下三相 ±7%）。该标准约束的是供电点，用到岛内各母线是偏保守的简化。地区未定，其他标准体系的取值见 [docs/design.md](docs/design.md)。
 - **el-banlance-mg / front-mg 未实现**：当前平衡阶段只做事后核算（accounting），不做调度优化。
