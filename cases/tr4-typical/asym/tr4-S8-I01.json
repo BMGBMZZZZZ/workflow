@@ -1,0 +1,403 @@
+{
+ "scheme": "S8",
+ "mode": "I01",
+ "switches": {
+  "BC10": 1,
+  "GS10_1": 1,
+  "GS10_2": 0
+ },
+ "seconds": 2.0,
+ "nonconverged": 32,
+ "windows": [
+  {
+   "relay": "FX1",
+   "bay": "1#负荷馈线（F1→X1）",
+   "formula": "V-1",
+   "function": "低电压（电压型后备）",
+   "lo": 0.07301885336637497,
+   "hi": 0.7391304347826088,
+   "feasible": true,
+   "basis_lo": "区末故障保护处最高残压 0.061",
+   "basis_hi": "最低运行电压 0.85 / 1.15"
+  },
+  {
+   "relay": "FX1",
+   "bay": "1#负荷馈线（F1→X1）",
+   "formula": "V-2",
+   "function": "负序过压（电压型后备）",
+   "lo": 0.06,
+   "hi": 0.0397058775027593,
+   "feasible": false,
+   "basis_lo": "0.06 U_n",
+   "basis_hi": "区末两相故障负序电压最小 0.060 / 1.5"
+  },
+  {
+   "relay": "FX1",
+   "bay": "1#负荷馈线（F1→X1）",
+   "formula": "F-5",
+   "function": "零序过流",
+   "lo": 1.706249713897705,
+   "hi": 1.0443004767100017,
+   "feasible": false,
+   "basis_lo": "区外接地 3I0 最大 1.1 A",
+   "basis_hi": "末端单相 3I0 最小 1.6 A"
+  },
+  {
+   "relay": "FX1",
+   "bay": "1#负荷馈线（F1→X1）",
+   "formula": "F-6",
+   "function": "零序过压",
+   "lo": 0.44999999999999996,
+   "hi": 1.9901105562845867,
+   "feasible": true,
+   "basis_lo": "0.15 U_n（开口三角 100 V 的 15%）",
+   "basis_hi": "单相接地 3U0 最小 2.99"
+  },
+  {
+   "relay": "FX2",
+   "bay": "2#负荷馈线（F2→X2）",
+   "formula": "V-1",
+   "function": "低电压（电压型后备）",
+   "lo": 0.07301885336637497,
+   "hi": 0.7391304347826088,
+   "feasible": true,
+   "basis_lo": "区末故障保护处最高残压 0.061",
+   "basis_hi": "最低运行电压 0.85 / 1.15"
+  },
+  {
+   "relay": "FX2",
+   "bay": "2#负荷馈线（F2→X2）",
+   "formula": "V-2",
+   "function": "负序过压（电压型后备）",
+   "lo": 0.06,
+   "hi": 0.03970585763454437,
+   "feasible": false,
+   "basis_lo": "0.06 U_n",
+   "basis_hi": "区末两相故障负序电压最小 0.060 / 1.5"
+  },
+  {
+   "relay": "FX2",
+   "bay": "2#负荷馈线（F2→X2）",
+   "formula": "F-5",
+   "function": "零序过流",
+   "lo": 1.706249713897705,
+   "hi": 1.0443005561828613,
+   "feasible": false,
+   "basis_lo": "区外接地 3I0 最大 1.1 A",
+   "basis_hi": "末端单相 3I0 最小 1.6 A"
+  },
+  {
+   "relay": "FX2",
+   "bay": "2#负荷馈线（F2→X2）",
+   "formula": "F-6",
+   "function": "零序过压",
+   "lo": 0.44999999999999996,
+   "hi": 1.990110715230306,
+   "feasible": true,
+   "basis_lo": "0.15 U_n（开口三角 100 V 的 15%）",
+   "basis_hi": "单相接地 3U0 最小 2.99"
+  },
+  {
+   "relay": "LF1",
+   "bay": "1#负荷馈线（L1→F1）",
+   "formula": "V-1",
+   "function": "低电压（电压型后备）",
+   "lo": 0.06657678633928299,
+   "hi": 0.7391304347826088,
+   "feasible": true,
+   "basis_lo": "区末故障保护处最高残压 0.055",
+   "basis_hi": "最低运行电压 0.85 / 1.15"
+  },
+  {
+   "relay": "LF1",
+   "bay": "1#负荷馈线（L1→F1）",
+   "formula": "V-2",
+   "function": "负序过压（电压型后备）",
+   "lo": 0.06,
+   "hi": 0.03734685480594635,
+   "feasible": false,
+   "basis_lo": "0.06 U_n",
+   "basis_hi": "区末两相故障负序电压最小 0.056 / 1.5"
+  },
+  {
+   "relay": "LF1",
+   "bay": "1#负荷馈线（L1→F1）",
+   "formula": "F-5",
+   "function": "零序过流",
+   "lo": 3.1281126737594604,
+   "hi": 1.379889965057373,
+   "feasible": false,
+   "basis_lo": "区外接地 3I0 最大 2.1 A",
+   "basis_hi": "末端单相 3I0 最小 2.1 A"
+  },
+  {
+   "relay": "LF1",
+   "bay": "1#负荷馈线（L1→F1）",
+   "formula": "F-6",
+   "function": "零序过压",
+   "lo": 0.44999999999999996,
+   "hi": 1.990587870279948,
+   "feasible": true,
+   "basis_lo": "0.15 U_n（开口三角 100 V 的 15%）",
+   "basis_hi": "单相接地 3U0 最小 2.99"
+  },
+  {
+   "relay": "LF2",
+   "bay": "2#负荷馈线（L2→F2）",
+   "formula": "V-1",
+   "function": "低电压（电压型后备）",
+   "lo": 0.06657678633928299,
+   "hi": 0.7391304347826088,
+   "feasible": true,
+   "basis_lo": "区末故障保护处最高残压 0.055",
+   "basis_hi": "最低运行电压 0.85 / 1.15"
+  },
+  {
+   "relay": "LF2",
+   "bay": "2#负荷馈线（L2→F2）",
+   "formula": "V-2",
+   "function": "负序过压（电压型后备）",
+   "lo": 0.06,
+   "hi": 0.037346849838892617,
+   "feasible": false,
+   "basis_lo": "0.06 U_n",
+   "basis_hi": "区末两相故障负序电压最小 0.056 / 1.5"
+  },
+  {
+   "relay": "LF2",
+   "bay": "2#负荷馈线（L2→F2）",
+   "formula": "F-5",
+   "function": "零序过流",
+   "lo": 3.1281126737594604,
+   "hi": 1.379889965057373,
+   "feasible": false,
+   "basis_lo": "区外接地 3I0 最大 2.1 A",
+   "basis_hi": "末端单相 3I0 最小 2.1 A"
+  },
+  {
+   "relay": "LF2",
+   "bay": "2#负荷馈线（L2→F2）",
+   "formula": "F-6",
+   "function": "零序过压",
+   "lo": 0.44999999999999996,
+   "hi": 1.9905880292256672,
+   "feasible": true,
+   "basis_lo": "0.15 U_n（开口三角 100 V 的 15%）",
+   "basis_hi": "单相接地 3U0 最小 2.99"
+  },
+  {
+   "relay": "BC10",
+   "bay": "10 kV 母联 BC",
+   "formula": "V-1",
+   "function": "低电压（电压型后备）",
+   "lo": 4.618173807102721e-06,
+   "hi": 0.7391304347826088,
+   "feasible": true,
+   "basis_lo": "区末故障保护处最高残压 0.000",
+   "basis_hi": "最低运行电压 0.85 / 1.15"
+  },
+  {
+   "relay": "BC10",
+   "bay": "10 kV 母联 BC",
+   "formula": "V-2",
+   "function": "负序过压（电压型后备）",
+   "lo": 0.06,
+   "hi": 0.03736543903748194,
+   "feasible": false,
+   "basis_lo": "0.06 U_n",
+   "basis_hi": "区末两相故障负序电压最小 0.056 / 1.5"
+  },
+  {
+   "relay": "PV1",
+   "bay": "1#光伏集电线路 PV1",
+   "formula": "V-1",
+   "function": "低电压（电压型后备）",
+   "lo": 0.18009029030799864,
+   "hi": 0.7391304347826088,
+   "feasible": true,
+   "basis_lo": "区末故障保护处最高残压 0.150",
+   "basis_hi": "最低运行电压 0.85 / 1.15"
+  },
+  {
+   "relay": "PV1",
+   "bay": "1#光伏集电线路 PV1",
+   "formula": "V-2",
+   "function": "负序过压（电压型后备）",
+   "lo": 0.06,
+   "hi": 0.03730103373527527,
+   "feasible": false,
+   "basis_lo": "0.06 U_n",
+   "basis_hi": "区末两相故障负序电压最小 0.056 / 1.5"
+  },
+  {
+   "relay": "PV1",
+   "bay": "1#光伏集电线路 PV1",
+   "formula": "C-5",
+   "function": "零序过流",
+   "lo": 4.388839244842529,
+   "hi": 1.6794675191243489,
+   "feasible": false,
+   "basis_lo": "区外接地时流过本保护的 3I0 最大 2.9 A",
+   "basis_hi": "末端单相 3I0 最小 2.5 A"
+  },
+  {
+   "relay": "PV2",
+   "bay": "2#光伏集电线路 PV2",
+   "formula": "V-1",
+   "function": "低电压（电压型后备）",
+   "lo": 0.18009029030799864,
+   "hi": 0.7391304347826088,
+   "feasible": true,
+   "basis_lo": "区末故障保护处最高残压 0.150",
+   "basis_hi": "最低运行电压 0.85 / 1.15"
+  },
+  {
+   "relay": "PV2",
+   "bay": "2#光伏集电线路 PV2",
+   "formula": "V-2",
+   "function": "负序过压（电压型后备）",
+   "lo": 0.06,
+   "hi": 0.037301028768221535,
+   "feasible": false,
+   "basis_lo": "0.06 U_n",
+   "basis_hi": "区末两相故障负序电压最小 0.056 / 1.5"
+  },
+  {
+   "relay": "PV2",
+   "bay": "2#光伏集电线路 PV2",
+   "formula": "C-5",
+   "function": "零序过流",
+   "lo": 4.388839244842529,
+   "hi": 1.6794675191243489,
+   "feasible": false,
+   "basis_lo": "区外接地时流过本保护的 3I0 最大 2.9 A",
+   "basis_hi": "末端单相 3I0 最小 2.5 A"
+  },
+  {
+   "relay": "ESS1",
+   "bay": "1#储能集电线路 ESS1",
+   "formula": "V-1",
+   "function": "低电压（电压型后备）",
+   "lo": 0.018818040937185285,
+   "hi": 0.7391304347826088,
+   "feasible": true,
+   "basis_lo": "区末故障保护处最高残压 0.016",
+   "basis_hi": "最低运行电压 0.85 / 1.15"
+  },
+  {
+   "relay": "ESS1",
+   "bay": "1#储能集电线路 ESS1",
+   "formula": "V-2",
+   "function": "负序过压（电压型后备）",
+   "lo": 0.06,
+   "hi": 0.037358999252319336,
+   "feasible": false,
+   "basis_lo": "0.06 U_n",
+   "basis_hi": "区末两相故障负序电压最小 0.056 / 1.5"
+  },
+  {
+   "relay": "ESS1",
+   "bay": "1#储能集电线路 ESS1",
+   "formula": "C-5",
+   "function": "零序过流",
+   "lo": 0.4388970136642456,
+   "hi": 0.7506035963694254,
+   "feasible": true,
+   "basis_lo": "区外接地时流过本保护的 3I0 最大 0.3 A",
+   "basis_hi": "末端单相 3I0 最小 1.1 A"
+  },
+  {
+   "relay": "ESS2",
+   "bay": "2#储能集电线路 ESS2",
+   "formula": "V-1",
+   "function": "低电压（电压型后备）",
+   "lo": 0.018818040937185285,
+   "hi": 0.7391304347826088,
+   "feasible": true,
+   "basis_lo": "区末故障保护处最高残压 0.016",
+   "basis_hi": "最低运行电压 0.85 / 1.15"
+  },
+  {
+   "relay": "ESS2",
+   "bay": "2#储能集电线路 ESS2",
+   "formula": "V-2",
+   "function": "负序过压（电压型后备）",
+   "lo": 0.06,
+   "hi": 0.03655375043551127,
+   "feasible": false,
+   "basis_lo": "0.06 U_n",
+   "basis_hi": "区末两相故障负序电压最小 0.055 / 1.5"
+  },
+  {
+   "relay": "ESS2",
+   "bay": "2#储能集电线路 ESS2",
+   "formula": "C-5",
+   "function": "零序过流",
+   "lo": 0.4388970136642456,
+   "hi": 0.750737190246582,
+   "feasible": true,
+   "basis_lo": "区外接地时流过本保护的 3I0 最大 0.3 A",
+   "basis_hi": "末端单相 3I0 最小 1.1 A"
+  },
+  {
+   "relay": "GS10_1",
+   "bay": "1#消弧线圈接地兼站用变 GS1",
+   "formula": "GS-4",
+   "function": "零序过压（接地告警）",
+   "lo": 0.44999999999999996,
+   "hi": 1.991963227589925,
+   "feasible": true,
+   "basis_lo": "0.15 U_n",
+   "basis_hi": "3U0 最小 2.99"
+  },
+  {
+   "relay": "BUS_L1",
+   "bay": "L1 母线",
+   "formula": "BUS-1",
+   "function": "母线差动",
+   "lo": 400.0,
+   "hi": 261.89783215522766,
+   "feasible": false,
+   "basis_lo": "0.2×母线上最大 CT 一次 2000 A",
+   "basis_hi": "母线两相最小 524 A / 2"
+  },
+  {
+   "relay": "BUS_F1",
+   "bay": "F1 母线",
+   "formula": "BUS-1",
+   "function": "母线差动",
+   "lo": 120.0,
+   "hi": 261.8323564529419,
+   "feasible": true,
+   "basis_lo": "0.2×母线上最大 CT 一次 600 A",
+   "basis_hi": "母线两相最小 524 A / 2"
+  },
+  {
+   "relay": "BUS_L2",
+   "bay": "L2 母线",
+   "formula": "BUS-1",
+   "function": "母线差动",
+   "lo": 400.0,
+   "hi": 261.89783215522766,
+   "feasible": false,
+   "basis_lo": "0.2×母线上最大 CT 一次 2000 A",
+   "basis_hi": "母线两相最小 524 A / 2"
+  },
+  {
+   "relay": "BUS_F2",
+   "bay": "F2 母线",
+   "formula": "BUS-1",
+   "function": "母线差动",
+   "lo": 120.0,
+   "hi": 261.8323564529419,
+   "feasible": true,
+   "basis_lo": "0.2×母线上最大 CT 一次 600 A",
+   "basis_hi": "母线两相最小 524 A / 2"
+  }
+ ],
+ "groundInfo": {
+  "GS10_1": {
+   "ic_a": 32.44449936978693
+  }
+ }
+}

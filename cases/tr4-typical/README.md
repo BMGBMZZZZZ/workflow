@@ -1,10 +1,12 @@
 # tr4-typical：典型主接线方案转成 workflow 算例
 
-> 【v7】v7（2026-12-03）。本次更新：
-> - 设备短路校核覆盖全部合法方式和 N-1 后继方式（workflow v0.11 的方式包络），算例输入不变，只重跑和重新对拍；
-> - `compare.py` 的设备表增加“轨迹断面 I″k”“最大值所在”两列，并新增“方式包络与 tr4 逐方式”表：workflow 组合的主回路开关位置与 tr4 `02_modes.csv` 某方式相同时，取该方式的短路等值方式（`sc_equivalent_to`），逐母线与 tr4 `06_fault_levels.csv` 的最大方式三相 I″k（`3ph_L1_max_ka`）比较。
-> - 新增 `accel.py`：备自投合闸后电动机再加速的临界惯量敏感性（调用 `tools/motor_accel.py`），S1、S3 的 base、stress，逐元件对照 tr4 定值，结果在 `accel/`。
-> 改动处标【v7】。
+> 【v8】v8（2026-12-03）。本次更新（用户决定 1(a)：改 perunit 加不对称故障，无厂家资料）：
+> - 纯离网方案 S2、S4、S6、S8 的 8 个算例重新生成：网络补零序参数（线路 r0、x0、c0 按 tr4 `sequence` 的比值，主变 Yd），绑定新增 `shortCircuit.faultStudy`（接地点、保护点、tr4 第二层 15 个样本、整定系数、变流器负序策略的正交扫描），交给 workflow v0.12 的 `wf/faults.py`（perunit.fault_study）做不对称故障的保护复核；`network.json` 只有线路零序列和主变联结组变化；
+> - 并网方案的 9 个算例也按新转换器重新生成：只有 `network.json` 的零序列和 `provenance.json` 的输入摘要变化，没有写 `faultStudy`（并网方案的不对称故障复核排在 (d) 闭环之后，见 REPORT §7.4）；重跑后 `compare/` 与 v7 逐字节相同；
+> - 新增 `asym.py`：与 tr4 对拍（workflow 全部电源在线断面 vs tr4 I01 单方式窗口，只读调用 tr4 `sc.scan_mode`、`protection.windows_for_mode`；另对照 `07_settings.csv` 的保护区；消弧线圈电容电流对照 tr4 base 样本），汇总负序策略扫描，并做“跟网闭锁”检查，结果在 `asym/`。
+> 改动处标【v8】。
+>
+> 【v7】v7（2026-12-03）：设备短路校核覆盖全部合法方式和 N-1 后继方式（workflow v0.11 的方式包络）；`compare.py` 新增“方式包络与 tr4 逐方式”表；新增 `accel.py`（备自投合闸后电动机再加速的临界惯量敏感性，结果在 `accel/`）。
 >
 > v6（2026-12-03）：设备短路耐受补峰值和短时耐受（额定值取 tr4 `schemes/base.json`；T_k 按 tr4 各电压等级相间后备元件的最长动作时间加 0.1 s，逐母线写入 `clearingS`）；新增 S3-stress；新增 `restart.py`（备自投转供后电动机自启动的静态快照，逐元件对照 tr4 定值）。
 >
@@ -34,6 +36,8 @@
 | 【v6】`restart/` | `summary.json`、`summary.md`（两种电势取不利者的包络表、逐算例表、逐元件表）和 `snapshots/` 下 24 个快照（`<算例>-<组合>.json` 为事故前电势或纯离网，`-setpoint.json` 为设定值电势） |
 | 【v7】`accel.py` | 电动机再加速的批量驱动：转供后方式与保护元件同 `restart.py`；对 M1、M1+M2，按惯量 H（0.05～20 s，S_rM 基准）、无压时间 t_d（0.3～1.1 s）、平方转矩与恒转矩负载、两种外网电势扫描，给出每个元件的误动惯量区间和最长启动持续时间；单因素敏感性：启动转矩 0.6、1.0，额定转差 0.8%，负载率 0.8，VC1 投回。电动机除铭牌外的参数是假设 |
 | 【v7】`accel/` | `summary.json`（全部结果、两种电势的包络、电动机拟合）和 `summary.md`（主表、负载率 0.8、各敏感性、M1+M2、加速时间、电动机拟合、未整定元件） |
+| 【v8】`asym.py` | 纯离网方案不对称故障保护复核的对拍：读 `out/<算例>/50-network.report.json` 的 `protectionAsym` 与各断面 `faultStudy`；tr4 侧只读调用 `mgflow/sc.py` 的 `scan_mode`（I01，第二层全部样本）和 `mgflow/protection.py` 的 `windows_for_mode` 得到 I01 单方式窗口（按方案缓存为 `asym/tr4-<方案>-I01.json`），并读 `results/<方案>/07_settings.csv` 中含 I01 的保护区；消弧线圈（小电阻）所在片的电容电流对照 tr4 base 样本的 `ground_info`；base 算例另做跟网闭锁检查（把全部样本的跟网单元改为闭锁再算一遍，与原样本取并集，看剔除无不动点的故障点是否改变结论） |
+| 【v8】`asym/` | `summary.json`（逐算例、逐保护功能的窗口与三方对照、负序扫描计数（`negativeSweep` 合并各断面，`negativeSweepFull` 全在线断面）、接地电流、跟网闭锁检查）和 `summary.md`（一致性、结论计数、跟网闭锁检查、负序扫描（合并各断面与全在线断面两张表）、接地电流、S2/S4/S6/S8 逐项表） |
 
 ## 转换口径
 
@@ -61,7 +65,13 @@
 | SVG | 不建模 | tr4 潮流也不计 SVG |
 | 电动机：每段一台等值异步电动机挂在 10 kV 负荷母线，计入 F 点负荷内，只用于短路和自启动（`mgflow/sc.py` θ_max、θ_base 计入，θ_min 不计） | 【v5】`motor` 元件 M1、M2（L1、L2），`pn_mech_mw` = `load.motor_mw_per_section`（并网方案 2.5、纯离网方案 1.0），`lrc_pu` 6、`rx` 0.1、cosφ 0.82、η 91%，`vn_kv` 10.5，`loading_percent` 0；绑定 `elements.motors` 的 `loadId` 为该段 F 点（LOAD_F1、LOAD_F2） | 只进最大方式短路，F 点切除时退出。手算 I″kM = 1.1 × 10.5 / (√3 × Z_M)：2.5 MW 1.216 kA，1.0 MW 0.486 kA。U_rM 取母线标称 10.5 kV（同 tr4）；铭牌若为 10 kV，反馈约大 10%。S7、S8 的电动机额定（2.5、1.0 MW）大于所在段 F 点峰值负荷（2.0、0.8 MW），tr4 数据本身如此，照取（短路偏大，对开断偏保守），`provenance.json` 的 `motors[].exceedsFPeak` 标出 |
 | 保护：`results/<方案>/07_settings.csv` 中 G01 所在保护区的过流Ⅲ段定值 | `shortCircuit.protection` | 校核点取本线末端母线，`branch` 给出本线，workflow 按本线流过的电流校核；`kSenMin = 1.5`。tr4 判该保护区无解（无推荐值，如 S5 的 TL2）时取躲负荷电流下限 `lo` |
-| 【v4】纯离网方案的保护：tr4 按纵联电流差动 + 电压型后备（低电压、负序过压）+ 零序配置，没有线路过流Ⅲ段 | `shortCircuit.protection` 为空 | workflow 只校核过流灵敏度，不算不对称故障，所以对纯离网方案只比较短路电流，差动和电压型后备的结论以 tr4 为准 |
+| 【v4】纯离网方案的保护：tr4 按纵联电流差动 + 电压型后备（低电压、负序过压）+ 零序配置，没有线路过流Ⅲ段 | `shortCircuit.protection` 为空；【v8】不对称故障的保护复核见下面几行 | 【v8】workflow v0.12 复核 V-1、V-2、F-5、C-5、L35-7、F-6、GS-3、GS-4、BUS-1（窗口公式同 tr4 `windows_for_mode`）；纵联差动的主保护（F-7、C-6、L35-1）仍以 tr4 为准 |
+| 【v8】`sequence.line_r0_over_r1`、`line_x0_over_x1`、`line_c0_over_c1`（区间取 `value`） | 线路 `r0_ohm_per_km`、`x0_ohm_per_km`、`c0_nf_per_km` = 正序值 × 比值 | 只是网络里的基准值；故障计算按样本的比值重设（`samples[].lines`）。tr4 只在序网里用零序，不进潮流，所以潮流结果不变 |
+| 【v8】`transformer.hv_neutral_grounded`（false） | 主变 `vector_group` = Yd（true 时 YNd），`vk0_percent` = `vk_percent`、`vkr0_percent` = `vkr_percent` | 同 tr4 SeqNet：主变零序不通，35 kV 与 10 kV 是各自的零序片 |
+| 【v8】接地：`m.grounds`（35 kV 小电阻 `ngr35`，10 kV 消弧线圈 `coil10`）；`c_extra_10kv_nf` | `faultStudy.grounding`（`ngr`、`coil`）；样本给 `rOhm`、`x0Ohm`（接地变零序电抗）或 `detuning`、`damping`；`earthCapacitanceNf` 给 10 kV 主母线（L 母线）附加电容 | workflow 把小电阻建成 YNd 接地变加中性点电阻（零序 3R + jX0），接在 0.4 kV 哑母线上；消弧线圈按所在片对地电容调谐（tr4：Y0 += b0·(d − j(1 − v))）。每个电气相连片每种接地方式恰投一处（tr4 `modes.py` R4、R5）。`r_temp` 1.2 对应 `lineTemperature = min`（IEC 60909 的 70 °C 端温） |
+| 【v8】变流器：tr4 `sc.SeqNet` 第二层（非线性） | `samples[].converters`：光伏跟网（`limit` = k_pv，`gain` = k_q，`threshold` = v_lvrt，`active` 1.0），储能构网（`impedance` = j·x_v，`limit` = k_pcs）；负序按样本的 `neg`、`neg_pcs`：导纳（光伏 y2_pu 实数，储能 −j/x_v）或抑制，负序电流上限为限流值的 0.5 倍 | 15 个样本（base、max、min 及其逐个翻转）逐项照搬 `theta_samples`；负荷按 `load_mw_per_section × 份额 × load_frac`，有电动机时 F 点减去电动机功率；不在运的变流器写 null。与 tr4 SeqNet 逐样本对拍：三序电压最大差 S8 1.0×10⁻⁵、S2 1.9×10⁻⁵ p.u.（tr4 收敛容差 1×10⁻⁵） |
+| 【v8】保护点：`sc.relay_points` | `faultStudy.relays`：CT 支路 `line:<id>:from/to`、`trafo:<id>:hv/lv`、`switch:<母联>`；功能按 `cls`：线路类 V-1、V-2（`diff_voltage` 时）加零序过流（35 kV 联络线 L35-7、集电线 C-5、10 kV 馈线 F-5），10 kV 馈线再加 F-6；主变 V-1、V-2；接地变 GS-3（小电阻）或 GS-4（消弧线圈）。`busDifferential`：S、H、L、F 母线及接在其上的间隔 | 系数取 tr4 `schemes/base.json` 的 `protection`，F-6、GS-4 的 1.5 与 GS-3 的 1.1、2 是 tr4 代码内常数 |
+| 【v8】`pv_inverter.neg_seq`、`pcs.neg_seq`（`options`、`required`） | `faultStudy.negativeSweep`：光伏、储能各一组，选项取 `options`，`required` 照写（纯离网方案：储能 PCS 负序导纳为必需，光伏缺省抑制、可选导纳） | 无厂家资料时给出各组合下的窗口；不满足 `required` 的组合照算并标出 |
 
 压力场景的老化光伏曲线沿用 tr4 `load_shapes()` 的结果。该函数先把 `pv_pu` 归一化，再用已归一化的最大值（1.0）去除 `pv_aged_pu`，老化曲线因此没有归一化，峰值 1.094 p.u.。转换器保持与 tr4 一致以便对拍，S7-stress 的光伏越限告警由此而来，详见 REPORT。
 
@@ -133,4 +143,10 @@ python cases/tr4-typical/accel.py --source <tr4-typical 目录> --out cases/tr4-
 
 ```bash
 python tools/motor_accel.py --case cases/tr4-typical/S3-base --open TL1,T1 --close BC10 --restart M1 --cap-out VC1 --element "BC10 充电/过流;switch:BC10;687;0.9"
+```
+
+【v8】纯离网方案的不对称故障保护复核与 tr4 对拍（先按上面的命令重新生成并跑完 8 个纯离网算例；tr4 单方式窗口每个方案 2～5 s，按方案缓存；8 个算例连同跟网闭锁检查，有缓存时约 15 s）：
+
+```bash
+python cases/tr4-typical/asym.py --source <tr4-typical 目录> --runs out --out cases/tr4-typical/asym
 ```
