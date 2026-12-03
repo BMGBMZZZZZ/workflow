@@ -474,8 +474,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 13.974,
     "tr4IkMaxKA": 13.966,
-    "tr4IpMaxKA": 39.502
+    "tr4IpMaxKA": 39.502,
+    "relToTr4": 0.0005
    },
    {
     "bus": "F1",
@@ -490,8 +494,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 12.486,
     "tr4IkMaxKA": 12.479,
-    "tr4IpMaxKA": 33.47
+    "tr4IpMaxKA": 33.47,
+    "relToTr4": 0.0005
    },
    {
     "bus": "X1",
@@ -506,8 +514,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 11.168,
     "tr4IkMaxKA": 11.162,
-    "tr4IpMaxKA": 28.324
+    "tr4IpMaxKA": 28.324,
+    "relToTr4": 0.0005
    },
    {
     "bus": "L2",
@@ -522,8 +534,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 13.974,
     "tr4IkMaxKA": 13.966,
-    "tr4IpMaxKA": 39.502
+    "tr4IpMaxKA": 39.502,
+    "relToTr4": 0.0005
    },
    {
     "bus": "F2",
@@ -538,8 +554,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 12.486,
     "tr4IkMaxKA": 12.479,
-    "tr4IpMaxKA": 33.469
+    "tr4IpMaxKA": 33.469,
+    "relToTr4": 0.0005
    },
    {
     "bus": "X2",
@@ -554,8 +574,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 11.168,
     "tr4IkMaxKA": 11.162,
-    "tr4IpMaxKA": 28.323
+    "tr4IpMaxKA": 28.323,
+    "relToTr4": 0.0005
    },
    {
     "bus": "PV1",
@@ -570,8 +594,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 10.072,
     "tr4IkMaxKA": 10.052,
-    "tr4IpMaxKA": 24.667
+    "tr4IpMaxKA": 24.667,
+    "relToTr4": 0.002
    },
    {
     "bus": "PV2",
@@ -586,8 +614,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 10.072,
     "tr4IkMaxKA": 10.052,
-    "tr4IpMaxKA": 24.666
+    "tr4IpMaxKA": 24.666,
+    "relToTr4": 0.002
    },
    {
     "bus": "ESS1",
@@ -602,8 +634,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 13.453,
     "tr4IkMaxKA": 13.445,
-    "tr4IpMaxKA": 37.359
+    "tr4IpMaxKA": 37.359,
+    "relToTr4": 0.0006
    },
    {
     "bus": "ESS2",
@@ -618,8 +654,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 13.453,
     "tr4IkMaxKA": 13.445,
-    "tr4IpMaxKA": 37.359
+    "tr4IpMaxKA": 37.359,
+    "relToTr4": 0.0006
    }
   ]
  },
@@ -765,6 +805,40 @@
   "common": 2,
   "onlyTr4": [],
   "onlyWorkflow": []
+ },
+ "envelope": {
+  "counted": 2,
+  "combinations": 4,
+  "pairs": [
+   {
+    "mode": "PCC+ BC10+",
+    "violations": [],
+    "tr4Mode": "G01",
+    "method": "IEC 60909-0",
+    "buses": 10,
+    "maxAbsRel": 0.002,
+    "worst": {
+     "bus": "PV1",
+     "wfKA": 10.072,
+     "tr4KA": 10.052
+    }
+   },
+   {
+    "mode": "PCC- BC10+",
+    "violations": [],
+    "tr4Mode": "I01",
+    "method": "estimate",
+    "buses": 10,
+    "maxAbsRel": 0.0813,
+    "worst": {
+     "bus": "PV1",
+     "wfKA": 5.731,
+     "tr4KA": 5.3
+    }
+   }
+  ],
+  "onlyWorkflow": [],
+  "onlyTr4": []
  },
  "n1": {
   "mode": "G01",

@@ -103,3 +103,16 @@ fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`）
 只有 `network-binding.v1` 的 schema 改了；`network-report.v1` 的 `equipment` 条目和 `remedy-report.v1` 的 `residual` 条目原本不约束内部字段，新增字段不用改 schema。i_p 的口径：IEC 断面取求解器结果（perunit：√2·(κ·I_V + I_CS)，电流源部分不乘 κ）；I_th 的 n 取 1。IEC 断面的 I_th 由求解器按 T_k 重算，perunit 与 pandapower 3.5.6 在 κ > 1.99 时令 m = 0（偏小）；估算断面由 workflow 按 IEC 60909-0:2016 的 m 公式计算，κ → 2 取极限 m = 2。
 
 `tools/motor_restart.py` 的输出（电动机自启动静态快照）是工具自己的 JSON，不在契约内，字段见该文件的说明。
+
+## v0.11 新增
+
+| 契约 | 新增 |
+|---|---|
+| `network-binding.v1` | `shortCircuit.equipmentCoverage`：`all`（缺省）或 `trajectory`。`all` 时设备短路校核取调度轨迹断面与方式包络的最大值；`trajectory` 时只取轨迹断面，同 v0.10 |
+| `network-report.v1` | 顶层新增 `modeEnvelope`（object 或 null）：`rule`（计入规则的文字说明）、`combinations`（方式枚举的开关组合总数）、`counted`（计入的组合数）、`modes[]`。`modes[]` 每条有：`mode`（开关位置标签，如 `PCC+ BC35- … BC10+`）、`switches`、`kind`（`grid` 或 `island`）、`violations`（方式枚举给出的不合法项，只会是空或 `DEAD_BUS`）、`declaredAs`（与绑定方式表中同位置的方式名）、`energizedBuses`、`status`（`dead` 为整个组合不带电；其余取求解器状态：`ok`、`iec60909_not_applicable`、`error` 等）；按结果另有 `buses`（同短路断面的母线表）与 `ithAtClearing`，或 `converterEstimate`，或 `error`；开交叉校核时有 `crossCheck`（`engine`、`status`、`maxRelDiffIkss`）。`equipment[]` 新增 `maxFrom`（`sections` 或 `modes`）、`atMode`；给出包络时新增 `coverage`（`sections`：`maxIkssKA`、`atSignature`；`modes`：`maxIkssKA`、`atMode`、`counted`）。`peak`、`thermal` 新增 `atMode`，最大值出自包络时 `atSignature` 为 null |
+
+计入包络的组合：方式枚举中不合法项只有 `DEAD_BUS` 的组合（合法方式、检修方式、N-1 后继方式），按最大方式计算，全部电动机计入；电源只有接在并网母线或构网电源所在连通片上才计入。合环（`LOOP`）、意外成岛、多岛、无构网电源的组合不计。只改元件、不改开关的 N-1 不单独计算。
+
+`network-report.v1` 的 findings 新增 `EQUIPMENT_MODE_ENVELOPE`（info）：最大值出自调度轨迹之外方式的设备及相差最大的一处。包络中计算失败的组合记 `SC_ERROR`（error），与交叉校核引擎相对差超过 1e-6 记 `CROSS_CHECK_MISMATCH`（warning）。
+
+`network-binding.v1` 的 schema 增加 `equipmentCoverage` 枚举；`network-report.v1` 的 schema 增加 `modeEnvelope`，只约束上面列出的必有字段。两项都只增不改，不给 `equipmentCoverage` 时默认计入包络，所以 v0.10 的绑定在 v0.11 下设备结论可能变严（这是本次要修的缺口）。

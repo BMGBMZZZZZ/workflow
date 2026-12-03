@@ -512,19 +512,23 @@
   "equipment": [
    {
     "bus": "S1",
-    "wfMaxIkssKA": 8.054,
+    "wfMaxIkssKA": 8.064,
     "ratingKA": 31.5,
     "status": "ok",
     "method": "IEC 60909-0",
-    "wfMaxIpKA": 17.279,
+    "wfMaxIpKA": 17.294,
     "peakKA": 80.0,
     "peakStatus": "ok",
-    "wfMaxIthKA": 8.116,
+    "wfMaxIthKA": 8.126,
     "tkS": 2.2,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "modes",
+    "atMode": "PCC+ BC35+ TL1+ TL2- T1+ BC10+",
+    "sectionsMaxKA": 8.054,
     "tr4IkMaxKA": 8.056,
-    "tr4IpMaxKA": 22.786
+    "tr4IpMaxKA": 22.786,
+    "relToTr4": 0.001
    },
    {
     "bus": "L1",
@@ -539,8 +543,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 15.379,
     "tr4IkMaxKA": 15.359,
-    "tr4IpMaxKA": 42.857
+    "tr4IpMaxKA": 42.857,
+    "relToTr4": 0.0013
    },
    {
     "bus": "F1",
@@ -555,8 +563,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 13.692,
     "tr4IkMaxKA": 13.674,
-    "tr4IpMaxKA": 36.101
+    "tr4IpMaxKA": 36.101,
+    "relToTr4": 0.0013
    },
    {
     "bus": "X1",
@@ -571,24 +583,32 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 12.208,
     "tr4IkMaxKA": 12.192,
-    "tr4IpMaxKA": 30.504
+    "tr4IpMaxKA": 30.504,
+    "relToTr4": 0.0013
    },
    {
     "bus": "S2",
-    "wfMaxIkssKA": 7.322,
+    "wfMaxIkssKA": 8.064,
     "ratingKA": 31.5,
     "status": "ok",
     "method": "IEC 60909-0",
-    "wfMaxIpKA": 14.745,
+    "wfMaxIpKA": 17.294,
     "peakKA": 80.0,
     "peakStatus": "ok",
-    "wfMaxIthKA": 7.357,
+    "wfMaxIthKA": 8.126,
     "tkS": 2.2,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "modes",
+    "atMode": "PCC+ BC35+ TL1+ TL2- T1+ BC10+",
+    "sectionsMaxKA": 7.322,
     "tr4IkMaxKA": 8.056,
-    "tr4IpMaxKA": 22.786
+    "tr4IpMaxKA": 22.786,
+    "relToTr4": 0.001
    },
    {
     "bus": "L2",
@@ -603,8 +623,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 15.379,
     "tr4IkMaxKA": 15.359,
-    "tr4IpMaxKA": 42.856
+    "tr4IpMaxKA": 42.856,
+    "relToTr4": 0.0013
    },
    {
     "bus": "F2",
@@ -619,8 +643,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 13.692,
     "tr4IkMaxKA": 13.674,
-    "tr4IpMaxKA": 36.1
+    "tr4IpMaxKA": 36.1,
+    "relToTr4": 0.0013
    },
    {
     "bus": "X2",
@@ -635,8 +663,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 12.208,
     "tr4IkMaxKA": 12.192,
-    "tr4IpMaxKA": 30.503
+    "tr4IpMaxKA": 30.503,
+    "relToTr4": 0.0013
    },
    {
     "bus": "H1",
@@ -651,72 +683,92 @@
     "tkS": 2.2,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 7.719,
     "tr4IkMaxKA": 7.709,
-    "tr4IpMaxKA": 21.136
+    "tr4IpMaxKA": 21.136,
+    "relToTr4": 0.0013
    },
    {
     "bus": "PV1",
-    "wfMaxIkssKA": 7.601,
+    "wfMaxIkssKA": 7.611,
     "ratingKA": 31.5,
     "status": "ok",
     "method": "IEC 60909-0",
-    "wfMaxIpKA": 15.859,
+    "wfMaxIpKA": 15.874,
     "peakKA": 80.0,
     "peakStatus": "ok",
-    "wfMaxIthKA": 7.647,
+    "wfMaxIthKA": 7.657,
     "tkS": 2.2,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "modes",
+    "atMode": "PCC+ BC35+ TL1+ TL2- T1+ BC10+",
+    "sectionsMaxKA": 7.601,
     "tr4IkMaxKA": 7.602,
-    "tr4IpMaxKA": 20.872
+    "tr4IpMaxKA": 20.872,
+    "relToTr4": 0.0012
    },
    {
     "bus": "PV2",
-    "wfMaxIkssKA": 6.947,
+    "wfMaxIkssKA": 7.611,
     "ratingKA": 31.5,
     "status": "ok",
     "method": "IEC 60909-0",
-    "wfMaxIpKA": 13.721,
+    "wfMaxIpKA": 15.874,
     "peakKA": 80.0,
     "peakStatus": "ok",
-    "wfMaxIthKA": 6.977,
+    "wfMaxIthKA": 7.657,
     "tkS": 2.2,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "modes",
+    "atMode": "PCC+ BC35+ TL1+ TL2- T1+ BC10+",
+    "sectionsMaxKA": 6.947,
     "tr4IkMaxKA": 7.602,
-    "tr4IpMaxKA": 20.871
+    "tr4IpMaxKA": 20.871,
+    "relToTr4": 0.0012
    },
    {
     "bus": "ESS1",
-    "wfMaxIkssKA": 8.006,
+    "wfMaxIkssKA": 8.017,
     "ratingKA": 31.5,
     "status": "ok",
     "method": "IEC 60909-0",
-    "wfMaxIpKA": 17.125,
+    "wfMaxIpKA": 17.14,
     "peakKA": 80.0,
     "peakStatus": "ok",
-    "wfMaxIthKA": 8.066,
+    "wfMaxIthKA": 8.077,
     "tkS": 2.2,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "modes",
+    "atMode": "PCC+ BC35+ TL1+ TL2- T1+ BC10+",
+    "sectionsMaxKA": 8.006,
     "tr4IkMaxKA": 8.008,
-    "tr4IpMaxKA": 22.645
+    "tr4IpMaxKA": 22.645,
+    "relToTr4": 0.0011
    },
    {
     "bus": "ESS2",
-    "wfMaxIkssKA": 7.282,
+    "wfMaxIkssKA": 8.017,
     "ratingKA": 31.5,
     "status": "ok",
     "method": "IEC 60909-0",
-    "wfMaxIpKA": 14.635,
+    "wfMaxIpKA": 17.14,
     "peakKA": 80.0,
     "peakStatus": "ok",
-    "wfMaxIthKA": 7.317,
+    "wfMaxIthKA": 8.077,
     "tkS": 2.2,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "modes",
+    "atMode": "PCC+ BC35+ TL1+ TL2- T1+ BC10+",
+    "sectionsMaxKA": 7.282,
     "tr4IkMaxKA": 8.008,
-    "tr4IpMaxKA": 22.644
+    "tr4IpMaxKA": 22.644,
+    "relToTr4": 0.0011
    }
   ]
  },
@@ -898,6 +950,327 @@
   "common": 6,
   "onlyTr4": [],
   "onlyWorkflow": []
+ },
+ "envelope": {
+  "counted": 32,
+  "combinations": 64,
+  "pairs": [
+   {
+    "mode": "PCC+ BC35+ TL1+ TL2- T1+ BC10+",
+    "violations": [],
+    "tr4Mode": "G05",
+    "method": "IEC 60909-0",
+    "buses": 13,
+    "maxAbsRel": 0.0012,
+    "worst": {
+     "bus": "PV1",
+     "wfKA": 7.611,
+     "tr4KA": 7.602
+    }
+   },
+   {
+    "mode": "PCC+ BC35+ TL1- TL2+ T1+ BC10+",
+    "violations": [],
+    "tr4Mode": "G09",
+    "method": "IEC 60909-0",
+    "buses": 13,
+    "maxAbsRel": 0.0012,
+    "worst": {
+     "bus": "PV1",
+     "wfKA": 7.611,
+     "tr4KA": 7.602
+    }
+   },
+   {
+    "mode": "PCC+ BC35- TL1+ TL2+ T1+ BC10+",
+    "violations": [],
+    "tr4Mode": "G01",
+    "method": "IEC 60909-0",
+    "buses": 13,
+    "maxAbsRel": 0.0022,
+    "worst": {
+     "bus": "PV2",
+     "wfKA": 6.947,
+     "tr4KA": 6.932
+    }
+   },
+   {
+    "mode": "PCC- BC35+ TL1+ TL2- T1+ BC10+",
+    "violations": [],
+    "tr4Mode": "I05",
+    "method": "estimate",
+    "buses": 13,
+    "maxAbsRel": 0.0572,
+    "worst": {
+     "bus": "X1",
+     "wfKA": 10.68,
+     "tr4KA": 10.102
+    }
+   },
+   {
+    "mode": "PCC- BC35+ TL1- TL2+ T1+ BC10+",
+    "violations": [],
+    "tr4Mode": "I09",
+    "method": "estimate",
+    "buses": 13,
+    "maxAbsRel": 0.0572,
+    "worst": {
+     "bus": "X1",
+     "wfKA": 10.68,
+     "tr4KA": 10.102
+    }
+   },
+   {
+    "mode": "PCC- BC35- TL1+ TL2+ T1+ BC10+",
+    "violations": [],
+    "tr4Mode": "I01",
+    "method": "estimate",
+    "buses": 13,
+    "maxAbsRel": 0.0572,
+    "worst": {
+     "bus": "X1",
+     "wfKA": 10.68,
+     "tr4KA": 10.102
+    }
+   }
+  ],
+  "onlyWorkflow": [
+   {
+    "mode": "PCC+ BC35+ TL1+ TL2- T1+ BC10-",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 14.035
+   },
+   {
+    "mode": "PCC+ BC35+ TL1+ TL2- T1- BC10+",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 7.423
+   },
+   {
+    "mode": "PCC+ BC35+ TL1+ TL2- T1- BC10-",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 7.423
+   },
+   {
+    "mode": "PCC+ BC35+ TL1- TL2+ T1+ BC10-",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 14.035
+   },
+   {
+    "mode": "PCC+ BC35+ TL1- TL2+ T1- BC10+",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 7.423
+   },
+   {
+    "mode": "PCC+ BC35+ TL1- TL2+ T1- BC10-",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 7.423
+   },
+   {
+    "mode": "PCC+ BC35+ TL1- TL2- T1+ BC10+",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 7.423
+   },
+   {
+    "mode": "PCC+ BC35+ TL1- TL2- T1+ BC10-",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 7.423
+   },
+   {
+    "mode": "PCC+ BC35+ TL1- TL2- T1- BC10+",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 7.423
+   },
+   {
+    "mode": "PCC+ BC35+ TL1- TL2- T1- BC10-",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 7.423
+   },
+   {
+    "mode": "PCC+ BC35- TL1+ TL2+ T1+ BC10-",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 14.163
+   },
+   {
+    "mode": "PCC+ BC35- TL1+ TL2+ T1- BC10+",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 7.422
+   },
+   {
+    "mode": "PCC+ BC35- TL1+ TL2+ T1- BC10-",
+    "kind": "grid",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "IEC 60909-0",
+    "maxIkssKA": 7.422
+   },
+   {
+    "mode": "PCC- BC35+ TL1+ TL2- T1+ BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 9.464
+   },
+   {
+    "mode": "PCC- BC35+ TL1+ TL2- T1- BC10+",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "PCC- BC35+ TL1+ TL2- T1- BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "PCC- BC35+ TL1- TL2+ T1+ BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 9.464
+   },
+   {
+    "mode": "PCC- BC35+ TL1- TL2+ T1- BC10+",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "PCC- BC35+ TL1- TL2+ T1- BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "PCC- BC35+ TL1- TL2- T1+ BC10+",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "PCC- BC35+ TL1- TL2- T1+ BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "PCC- BC35+ TL1- TL2- T1- BC10+",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "PCC- BC35+ TL1- TL2- T1- BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "PCC- BC35- TL1+ TL2+ T1+ BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 9.464
+   },
+   {
+    "mode": "PCC- BC35- TL1+ TL2+ T1- BC10+",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "PCC- BC35- TL1+ TL2+ T1- BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   }
+  ],
+  "onlyTr4": []
  },
  "n1": {
   "mode": "G01",

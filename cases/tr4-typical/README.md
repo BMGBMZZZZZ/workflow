@@ -1,10 +1,11 @@
 # tr4-typical：典型主接线方案转成 workflow 算例
 
-> 【v6】v6（2026-12-03）。本次更新：
-> - 设备短路耐受补峰值和短时耐受：额定值取 tr4 `schemes/base.json`（开断 31.5 kA；短时耐受 31.5 kA / 3 s；峰值耐受 80 kA）。热稳定校核的故障持续时间 T_k 按 tr4 `07_settings.csv` 各电压等级相间故障后备元件的最长动作时间加 0.1 s（`--t-break`，假设），逐母线写入绑定的 `clearingS`，依据写入 `provenance.json` 的 `clearingTimes`。结果表的 `tkS` 改取各母线 T_k 的最大值（v5 误取了额定持续时间 3 s）；
-> - 新增 S3-stress（带 `--cap-steps VC1=1,VC2=1`，与 S1 相同）；
-> - 新增 `restart.py`：备自投转供后电动机自启动的静态快照（S1～S4 的 base、stress），逐元件对照 tr4 定值；并网算例的外网等值电势取事故前求得值、取设定值两种，取不利者。
-> 改动处标【v6】。
+> 【v7】v7（2026-12-03）。本次更新：
+> - 设备短路校核覆盖全部合法方式和 N-1 后继方式（workflow v0.11 的方式包络），算例输入不变，只重跑和重新对拍；
+> - `compare.py` 的设备表增加“轨迹断面 I″k”“最大值所在”两列，并新增“方式包络与 tr4 逐方式”表：workflow 组合的主回路开关位置与 tr4 `02_modes.csv` 某方式相同时，取该方式的短路等值方式（`sc_equivalent_to`），逐母线与 tr4 `06_fault_levels.csv` 的最大方式三相 I″k（`3ph_L1_max_ka`）比较。
+> 改动处标【v7】。
+>
+> v6（2026-12-03）：设备短路耐受补峰值和短时耐受（额定值取 tr4 `schemes/base.json`；T_k 按 tr4 各电压等级相间后备元件的最长动作时间加 0.1 s，逐母线写入 `clearingS`）；新增 S3-stress；新增 `restart.py`（备自投转供后电动机自启动的静态快照，逐元件对照 tr4 定值）。
 >
 > v5（2026-12-03）：备自投联切按方案静态判断（剩余一台主变带全部 10 kV 负荷超过额定才联切三级负荷；S1、S3 配，S2、S4 不配，BC10 常闭的 S5～S8 不判，结论写入 `provenance.json` 的 `transferCheck`）；短路计入电动机反馈（每段一台等值异步电动机挂在 L1、L2，随所属 F 点负荷组投退，只进最大方式，参数与手算写入 `provenance.json` 的 `motors`）。
 >
@@ -27,7 +28,7 @@
 | 【v6】`S3-stress/` | S3 压力场景（修正同上，电容器档位同 S1），用于 N-1 转供和电动机自启动快照 |
 | `S7-island-base/`、`S7-island-stress/` | S7 全年孤网（从孤网起算，对应 `island/base`、`island/stress`；网络方式 I01） |
 | 【v4】`S2-*/`、`S4-*/`、`S6-*/`、`S8-*/`（各 base、stress） | 纯离网方案（对应 tr4 `01_energy` 的 `island/base`、`island/stress`；网络方式 I01）。S2：35 kV，100 MW 光伏 + 100 MW/400 MWh；S4、S6：35 kV，50 MW + 50 MW/200 MWh（高、低负荷连续性）；S8：10 kV，20 MW + 20 MW/80 MWh |
-| `compare/<算例>.md`、`.json` | 各算例的对拍小结与全部指标；tr4 重跑的逐时表 `.tr4-hourly.csv`（每个算例约 2 MB）只作本地缓存，不入库。【v6】增加 i_p 和设备短路耐受表（与 tr4 `06_equipment_check.csv` 对照） |
+| `compare/<算例>.md`、`.json` | 各算例的对拍小结与全部指标；tr4 重跑的逐时表 `.tr4-hourly.csv`（每个算例约 2 MB）只作本地缓存，不入库。【v6】增加 i_p 和设备短路耐受表（与 tr4 `06_equipment_check.csv` 对照）。【v7】设备表取轨迹断面与方式包络的最大值并注明出处；新增方式包络与 tr4 逐方式的对照表 |
 | 【v6】`restart.py` | 电动机自启动快照的批量驱动：按 tr4 `02_modes.csv` 找 T1 失去、合 BC10 后的方式（S1 G09、S3 G31、S2 I09、S4 I31），调用 `tools/motor_restart.py` 算 M1、M1+M2 两种组合，逐元件对照 tr4 `07_settings.csv` 的定值（复压的低电压元件按 tr4 推荐值和惯例 0.7 U_n 各判一次） |
 | 【v6】`restart/` | `summary.json`、`summary.md`（两种电势取不利者的包络表、逐算例表、逐元件表）和 `snapshots/` 下 24 个快照（`<算例>-<组合>.json` 为事故前电势或纯离网，`-setpoint.json` 为设定值电势） |
 

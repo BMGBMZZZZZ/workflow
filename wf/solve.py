@@ -17,6 +17,8 @@ import math
 import warnings
 from typing import Any
 
+import networkx as nx
+
 from .binding import Bound
 from .descriptor import _actual_online, _outaged, energized_buses, network_graph, switch_states
 from .util import finite
@@ -638,6 +640,90 @@ def thermal_at_clearing(b: Bound, actual: dict, energized: list[str], engine: st
     return out
 
 
+# ---------------------------------------------------------------- equipment: all modes
+# 设备校核的方式包络（决定 2(a)）：调度轨迹只经过少数几种方式，设备额定值要按全部可能出现的方式校核。
+ENVELOPE_ALLOWED = frozenset({"DEAD_BUS"})
+
+
+def mode_label(pos: dict) -> str:
+    """开关组合的短名：合位记 +，分位记 −，按绑定 ``elements.switches`` 的顺序。"""
+    return " ".join(f"{k}{'+' if v else '-'}" for k, v in pos.items())
+
+
+def mode_envelope(b: Bound, engine: str, opts: dict, cross_check: str | None = None) -> dict | None:
+    """全部合法方式加 N-1 后继方式的最大方式短路，供设备校核取最大值。
+
+    取方式枚举（``wf.modes.enumerate_modes``）里合法的组合，加上只因“有岛内母线不带电”（DEAD_BUS）而不合法的
+    组合：检修方式和 N-1 后继方式（例如失去主变后断开空充的进线）都属此类。合环（LOOP）、非计划孤岛、
+    多岛和没有构网电源的组合不计，它们不是可持续运行的方式；转供时短时并列的短路水平也不在这里。
+    只靠元件退出（不动开关）的 N-1 一般只减小短路电流（无源网络的单调性；变流器电流的分流可能例外，未严格证明），不另算。
+
+    每个组合按最大方式取电源和电动机：与外网或构网电源连通的电源全部在线，不连通的（跟网电源失去电压参考）
+    按脱网计；电动机全部投入（所在母线不带电的不影响带电部分）。IEC 60909 适用时算 I″k、i_p，并按各母线的
+    T_k 重算 I_th（``thermal_at_clearing``）；只有变流器和电动机时取限流估算（``converter_estimate``，上界）。
+
+    绑定 ``shortCircuit.equipmentCoverage = "trajectory"`` 时不算（回到 v0.10 只校核轨迹断面）；没有方式表或
+    没有设备时返回 None。"""
+    topo = b.binding.get("topology") or {}
+    if not topo.get("modes") or not opts.get("equipment") or opts.get("equipmentCoverage", "all") == "trajectory":
+        return None
+    from .modes import enumerate_modes
+
+    en = enumerate_modes(b)
+    el = b.binding["elements"]
+    idx = {s["id"]: b.index("switch", s["switch"]) for s in el["switches"]}
+    grid_buses = {int(b.net.ext_grid.at[b.index("ext_grid", p["extGrid"]), "bus"]) for p in el["pcc"]}
+    forming = {b.bus_index(s["bus"]) for s in el["sources"] if s.get("gridForming")}
+    out = []
+    for r in en["rows"]:
+        if not set(r["violations"]) <= ENVELOPE_ALLOWED:
+            continue
+        pos = r["switches"]
+        g = network_graph(b, {idx[k]: v for k, v in pos.items()})
+        live = set().union(*[c for c in nx.connected_components(g) if c & (grid_buses | forming)] or [set()])
+        actual = {"switches": [{"id": k, "closed": bool(v)} for k, v in pos.items()],
+                  "sources": [{"id": sid, "online": b.bus_index(src["bus"]) in live} for sid, src in b.sources.items()],
+                  "outages": {}}
+        fsm_mode = "G" if r["kind"] == "grid" else "I"
+        energized, _ = energized_buses(b, actual, fsm_mode)
+        rec = {"mode": mode_label(pos), "switches": pos, "kind": r["kind"], "violations": r["violations"],
+               "declaredAs": r["declaredAs"], "energizedBuses": energized}
+        if not energized:
+            out.append(rec | {"status": "dead"})
+            continue
+        net = build_sc_variant(b, actual)
+        twin = copy.deepcopy(net) if cross_check else None
+        run = run_sc(net, engine, "max", opts)
+        rec["status"] = run["status"]
+        if run["status"] == "ok":
+            rec["buses"] = _sc_table(b, net, energized)
+            ith = thermal_at_clearing(b, actual, energized, engine, opts)
+            if ith:
+                rec["ithAtClearing"] = ith
+        elif run["status"] == "iec60909_not_applicable":
+            rec["converterEstimate"] = converter_estimate(b, net, energized, "max")
+        else:
+            rec["error"] = run.get("error")
+        if twin is not None and run["status"] == "ok":
+            other = run_sc(twin, cross_check, "max", opts)
+            cc = {"engine": cross_check, "status": other["status"]}
+            if other["status"] == "ok":
+                rel = []
+                for n in energized:
+                    i = b.bus_index(n)
+                    a_, c_ = float(net.res_bus_sc.at[i, "ikss_ka"]), float(twin.res_bus_sc.at[i, "ikss_ka"])
+                    if math.isfinite(a_) and math.isfinite(c_) and c_ != 0:
+                        rel.append(abs(a_ - c_) / abs(c_))
+                cc["maxRelDiffIkss"] = max(rel) if rel else 0.0
+            else:
+                cc["error"] = other.get("error")
+            rec["crossCheck"] = cc
+        out.append(rec)
+    return {"rule": "legal modes + modes illegal only by DEAD_BUS (maintenance, N-1 successors); "
+                    "all connected sources online, all motors in service; max case",
+            "combinations": en["combinations"], "counted": len(out), "modes": out}
+
+
 def _sc_table(b: Bound, net, energized: list[str]) -> dict:
     out = {}
     res = net.res_bus_sc
@@ -741,31 +827,64 @@ def solve_sections(b: Bound, points: list[dict], cases: list[dict], *, engine: s
             row["results"][which] = res
         sc_out.append(row)
 
-    return {"pf": pf_out, "sc": sc_out, "equipment": equipment_check(b, sc_out),
-            "protection": protection_check(b, sc_out)}
+    envelope = mode_envelope(b, engine, sc_opts, cross_check)
+    return {"pf": pf_out, "sc": sc_out, "equipment": equipment_check(b, sc_out, envelope),
+            "protection": protection_check(b, sc_out), "modeEnvelope": envelope}
 
 
 class _Worst:
-    """各断面里的最大值及其所在断面、取值方法。"""
+    """最大值及其所在（断面签名或开关组合）、取值方法。"""
 
     def __init__(self):
-        self.v, self.sig, self.how = None, None, None
+        self.v, self.where, self.how = None, {}, None
 
-    def add(self, v, sig, how):
+    def add(self, v, where, how):
         if v is not None and math.isfinite(v) and (self.v is None or v > self.v):
-            self.v, self.sig, self.how = float(v), sig, how
+            self.v, self.where, self.how = float(v), where, how
+
+    def merge(self, other: "_Worst") -> "_Worst":
+        out = _Worst()
+        for w in (self, other):
+            out.add(w.v, w.where, w.how)
+        return out
+
+    def at(self) -> dict:
+        return {"atSignature": self.where.get("signature"), "atMode": self.where.get("mode")}
 
 
-def equipment_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
-    """设备短路校核，各断面最大方式取最大值：
+def _collect_max(r: dict, where: dict, bus: str, tk: float | None, f_hz: float, brk: _Worst, pk: _Worst, th: _Worst) -> None:
+    """一个最大方式结果（断面的 ``results.max`` 或方式包络的一行）里该母线的 I″k、i_p、I_th。"""
+    iec = (r.get("buses") or {}).get(bus) or {}
+    if iec.get("ikssKA") is not None:
+        brk.add(iec["ikssKA"], where, "IEC 60909-0")
+        pk.add(iec.get("ipKA"), where, "IEC 60909-0")
+        for grp in r.get("ithAtClearing") or []:
+            if tk is not None and grp["tkS"] == tk:
+                th.add(grp["buses"].get(bus), where, "IEC 60909-0")
+    elif r.get("status") == "iec60909_not_applicable":
+        est = r.get("converterEstimate") or {}
+        e = (est.get("buses") or {}).get(bus) if est.get("status") == "estimate" else None
+        if e and e.get("ikssKA") is not None:
+            how = "estimate: " + est["method"]
+            brk.add(e["ikssKA"], where, how)
+            pk.add(e.get("ipKA"), where, how)
+            if tk is not None:
+                th.add(e["ikssKA"] * math.sqrt(thermal_m(est.get("motorKappa"), f_hz, tk) + 1.0), where, how)
 
-    * 开断：I″k 对 ``ratingKA``（额定短路开断电流）。顶层 ``maxIkssKA``、``marginKA``、``status`` 只指开断，与 v0.9 相同。
+
+def equipment_check(b: Bound, sc_rows: list[dict], envelope: dict | None = None) -> list[dict]:
+    """设备短路校核，取各断面最大方式和【v0.11】方式包络（``mode_envelope``）里的最大值：
+
+    * 开断：I″k 对 ``ratingKA``（额定短路开断电流）。顶层 ``maxIkssKA``、``marginKA``、``status`` 只指开断。
     * 峰值耐受与关合（``peakKA`` 给出时，结果在 ``peak``）：i_p 对额定峰值耐受电流。IEC 断面取求解器的 i_p
       （perunit 口径：i_p = √2·(κ·I″k,电压源 + I″k,变流器)，变流器部分不乘 κ）；估算断面取
       √2·(Σk·I_r + Σκ_M·I″kM)。
     * 短时耐受（``thermalKA``、``thermalS``、``clearingS`` 给出时，结果在 ``thermal``）：I_th = I″k·√(m + n)，
       n = 1（远离发电机），T_k = ``clearingS``；按 IEC 60865-1 的判据（见 ``allowed_ith_ka``）。IEC 断面取按
       T_k 重算的 ``ithAtClearing``；估算断面 m 取电动机 κ_M（只有变流器时 m = 0）。
+
+    最大值所在：轨迹断面记 ``atSignature``，包络里的开关组合记 ``atMode``（另一个为 None），``maxFrom`` 为
+    ``sections`` 或 ``modes``；``coverage`` 分列两者各自的最大 I″k。
 
     IEC 60909 不适用的断面（只有变流器和电动机，没有外网和同步机）取限流估算（同相相加，上界）；
     IEC 计算失败（status = error）的断面不取估算，估算漏掉外网馈入、会偏小。按 I″k 校核开断偏保守：
@@ -775,32 +894,24 @@ def equipment_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
     for eq in b.binding.get("shortCircuit", {}).get("equipment", []):
         bus = eq["bus"]
         tk = float(eq["clearingS"]) if eq.get("thermalKA") is not None else None
-        brk, pk, th = _Worst(), _Worst(), _Worst()
+        sec = [_Worst(), _Worst(), _Worst()]
         for row in sc_rows:
-            r = row.get("results", {}).get("max", {})
-            sig = row.get("signature")
-            iec = (r.get("buses") or {}).get(bus) or {}
-            if iec.get("ikssKA") is not None:
-                brk.add(iec["ikssKA"], sig, "IEC 60909-0")
-                pk.add(iec.get("ipKA"), sig, "IEC 60909-0")
-                for grp in r.get("ithAtClearing") or []:
-                    if tk is not None and grp["tkS"] == tk:
-                        th.add(grp["buses"].get(bus), sig, "IEC 60909-0")
-            elif r.get("status") == "iec60909_not_applicable":
-                est = r.get("converterEstimate") or {}
-                e = (est.get("buses") or {}).get(bus) if est.get("status") == "estimate" else None
-                if e and e.get("ikssKA") is not None:
-                    how = "estimate: " + est["method"]
-                    brk.add(e["ikssKA"], sig, how)
-                    pk.add(e.get("ipKA"), sig, how)
-                    if tk is not None:
-                        th.add(e["ikssKA"] * math.sqrt(thermal_m(est.get("motorKappa"), f_hz, tk) + 1.0), sig, how)
-        rec = {**eq, "maxIkssKA": brk.v, "atSignature": brk.sig,
+            _collect_max(row.get("results", {}).get("max", {}), {"signature": row.get("signature")}, bus, tk, f_hz, *sec)
+        env = [_Worst(), _Worst(), _Worst()]
+        for m in (envelope or {}).get("modes", []):
+            _collect_max(m, {"mode": m["mode"]}, bus, tk, f_hz, *env)
+        brk, pk, th = (a.merge(c) for a, c in zip(sec, env))
+        rec = {**eq, "maxIkssKA": brk.v, **brk.at(),
+               "maxFrom": None if brk.v is None else ("modes" if brk.where.get("mode") else "sections"),
                "marginKA": None if brk.v is None else eq["ratingKA"] - brk.v, "method": brk.how,
                "status": "unknown" if brk.v is None else ("ok" if brk.v <= eq["ratingKA"] else "violated")}
+        if envelope is not None:
+            rec["coverage"] = {"sections": {"maxIkssKA": sec[0].v, "atSignature": sec[0].where.get("signature")},
+                               "modes": {"maxIkssKA": env[0].v, "atMode": env[0].where.get("mode"),
+                                         "counted": envelope["counted"]}}
         if eq.get("peakKA") is not None:
             lim = float(eq["peakKA"])
-            rec["peak"] = {"ratedKA": lim, "maxIpKA": pk.v, "atSignature": pk.sig, "method": pk.how,
+            rec["peak"] = {"ratedKA": lim, "maxIpKA": pk.v, **pk.at(), "method": pk.how,
                            "marginKA": None if pk.v is None else lim - pk.v,
                            "status": "unknown" if pk.v is None else ("ok" if pk.v <= lim else "violated")}
         if tk is not None:
@@ -809,7 +920,7 @@ def equipment_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
             rec["thermal"] = {"ratedKA": ithr, "ratedS": tkr, "tkS": tk, "maxIthKA": th.v, "allowedKA": lim,
                               "jouleKA2s": None if th.v is None else th.v ** 2 * tk, "ratedJouleKA2s": ithr ** 2 * tkr,
                               "criterion": "IEC 60865-1: I_th <= I_thr (T_k <= T_kr); I_th <= I_thr*sqrt(T_kr/T_k) (T_k > T_kr)",
-                              "atSignature": th.sig, "method": th.how,
+                              **th.at(), "method": th.how,
                               "marginKA": None if th.v is None else lim - th.v,
                               "status": "unknown" if th.v is None else ("ok" if th.v <= lim else "violated")}
         out.append(rec)

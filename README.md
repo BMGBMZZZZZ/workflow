@@ -8,13 +8,24 @@
 
 > v0.5 更新：用 tr4 典型方案（[cases/tr4-typical](cases/tr4-typical/README.md)，S1/S3/S5/S7 并网方案）做跑通测试，测试报告见 [REPORT](cases/tr4-typical/REPORT.md)。据此修了四处：保护灵敏度改按保护所在支路流过的电流（绑定新增可选字段 `shortCircuit.protection[].branch`；不给时仍按母线总电流，校核点有其它馈入时会高估）；孤网下判合环；调度宿主的购电越限、孤网缺电标志转成告警；全年逐段潮流与 N-1 的越限进入 findings 和运行摘要。
 
-> **v0.10 更新（本次）**：
+> **v0.11 更新（本次）**：
+> - **设备短路校核覆盖全部合法方式和 N-1 后继方式（方式包络）**：原先只校调度轨迹出现过的拓扑，漏掉非正常联络、检修和 N-1 后继方式（v0.10 的已知缺口）。现在设备校核另按方式枚举的每个开关组合各算一次最大方式短路，与轨迹断面取大。
+>   - 计入的组合：不合法项只有 `DEAD_BUS`（部分母线不带电）的组合，即合法方式、检修方式和 N-1 后继方式。合环、意外成岛、多岛、无构网电源的组合不计。电源只有接在并网母线或构网电源所在连通片上才计入；电动机全部计入。
+>   - 只有变流器和电动机的孤网组合用限流估算（上界）。IEC 组合在开了交叉校核时与 pandapower 逐个对拍。
+>   - 只改元件、不改开关的 N-1（例如线路退出）不单独算：一般使短路电流减小，但变流器电流重新分配时没有严格证明。
+>   - 网络报告新增 `modeEnvelope`：`rule`、`combinations`、`counted` 和逐组合结果 `modes[]`。每条有 `mode`、`switches`、`kind`、`violations`、`energizedBuses`、`status`，以及 `buses`、`ithAtClearing` 或 `converterEstimate`、`crossCheck`。
+>   - 设备项新增 `maxFrom`（`sections` 或 `modes`，相等时取 `sections`）和 `atMode`；`coverage` 分列轨迹断面与方式包络各自的最大值和出处。`peak`、`thermal` 同样给出 `atSignature` 或 `atMode`。
+>   - findings 新增提示 `EQUIPMENT_MODE_ENVELOPE`，列出最大值出自轨迹之外方式的设备。包络中计算失败的组合记 `SC_ERROR`，对拍超差记 `CROSS_CHECK_MISMATCH`。
+>   - 绑定 `shortCircuit.equipmentCoverage = "trajectory"` 可退回 v0.10 的做法。前端设备表的最大 I″k 注明出自哪个方式。
+> - tr4 算例：S1、S3 的 10 kV 最大 I″k 由 18.33、10.06 kA 变为 23.50、13.92 kA。tr4 全部方式为 23.47、13.90 kA（G03、G05），相差 +0.14%、+0.13%，v0.10 的缺口闭合。并网方式与 tr4 逐方式对拍的相对差不超过 0.22%，孤网估算偏大 2%～11%（上界）。
+>
+> **v0.10 更新**：
 > - **设备短路耐受补峰值和短时耐受**：绑定 `shortCircuit.equipment[]` 新增可选的 `peakKA`（额定峰值耐受电流）、`thermalKA` 与 `thermalS`（额定短时耐受电流及其持续时间）、`clearingS`（短路持续时间 T_k，取后备保护动作时间加断路器全分闸时间）和 `clearingBasis`（T_k 的依据）；`thermalKA`、`thermalS`、`clearingS` 须一起给出。网络报告的设备项增加 `peak`、`thermal` 两项结论；findings 增加 `EQUIPMENT_PEAK_EXCEEDED`、`EQUIPMENT_PEAK_MARGIN_LOW`、`EQUIPMENT_THERMAL_EXCEEDED`、`EQUIPMENT_THERMAL_MARGIN_LOW`；处置闭环增加 `sc.peak`、`sc.thermal` 两类越限，`sc.margin` 同时覆盖开断、峰值、短时三项。
 >   - i_p：IEC 60909 断面取求解器结果 √2·(κ·I_V + I_CS)（perunit 口径，电流源部分不乘 κ）；只有变流器和电动机的孤网断面取 √2·(Σk·I_r + Σκ_M·I″kM)，与 I″k 估算一样是上界。
 >   - I_th = I″k·√(m + n)：IEC 断面按各母线的 T_k 分组重算最大方式（`ithAtClearing`）；估算断面的 m 按 IEC 60909-0:2016 的公式随 κ、T_k 计算（κ → 2 取极限 m = 2）；n 取 1。允许值按 IEC 60865-1:2011：T_k ≤ T_kr 时为 I_thr，否则为 I_thr·√(T_kr/T_k)；另给出 I_th²·T_k 和 I_thr²·T_kr 作对照。
 > - **电动机自启动静态快照**（`tools/motor_restart.py`）：备自投转供后，失电段电动机按堵转阻抗重新接入，与自启动成功后的稳态各算一次潮流，给出电动机端电压、最低母线电压、主变负载率和转供开关电流。并网时外网串入系统阻抗 Z_Q；Z_Q 后的等值电势默认在事故前方式里求出并保持（`--source-emf pre-event`），也可直接取设定值（`setpoint`，偏严，作敏感性）。孤网比较电源视在功率与构网电源的限流能力 Σk·S_r。只给启动瞬间的静态结果，不能代替动态仿真。
 > - tr4 算例：T_k 按 tr4 定值表各电压等级相间后备保护的最长动作时间加 0.1 s（`--t-break`）；设备额定值按 31.5 kA / 3 s 短时耐受、80 kA 峰值耐受（峰值是假设）；新增 S3-stress；批量快照 `restart.py` 按 tr4 方式表找转供后方式，逐元件对照 tr4 定值，两种等值电势取不利者。测试报告更新为 [REPORT v6](cases/tr4-typical/REPORT.md)。
-> - **已知缺口**：设备耐受只校核调度轨迹上出现过的拓扑，不是全部合法方式。tr4 S1、S3 的 10 kV L1 段因此比 tr4 全部方式的最大 I″k 小 22%、28%，方向不安全；本例余量足够，结论不变。
+> - **已知缺口**：设备耐受只校核调度轨迹上出现过的拓扑，不是全部合法方式。tr4 S1、S3 的 10 kV L1 段因此比 tr4 全部方式的最大 I″k 小 22%、28%，方向不安全；本例余量足够，结论不变。【v0.11 已补：方式包络】
 >
 > **v0.9 更新**：
 > - **短路计入异步电动机反馈**：绑定 `elements.motors[]` 给出网络里的 `motor` 元件后，电动机进 IEC 60909-0 最大方式短路，随所属负荷组投退（负荷组切除时退出，与 fsm-mg 短路签名一致）；最小方式不计。电动机的功率已含在负荷组里，元件须 `loading_percent = 0`，绑定校验会拦下。

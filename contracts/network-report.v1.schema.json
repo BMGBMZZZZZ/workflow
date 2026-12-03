@@ -35,6 +35,12 @@
       }}},
     "equipment": {"type": "array"},
     "protection": {"type": "array"},
+    "modeEnvelope": {"type": ["object", "null"],
+      "description": "【v0.11】设备短路校核的方式包络：方式枚举中不合法项只有 DEAD_BUS 的开关组合（合法、检修、N-1 后继方式）各算一次最大方式短路。绑定 shortCircuit.equipmentCoverage = trajectory、没有方式表或没有设备时为 null",
+      "required": ["rule", "combinations", "counted", "modes"],
+      "properties": {"rule": {"type": "string"}, "combinations": {"type": "integer", "minimum": 0},
+                     "counted": {"type": "integer", "minimum": 0},
+                     "modes": {"type": "array", "items": {"type": "object", "required": ["mode", "switches", "kind", "violations"]}}}},
     "findings": {"type": "array", "items": {"type": "object", "required": ["severity", "code", "message"],
       "properties": {"severity": {"enum": ["error", "warning", "info"]}}}},
     "networkCompliance": {"type": ["object", "null"], "description": "第三遍回放中 fsm-mg 给出的网络校核结论"}

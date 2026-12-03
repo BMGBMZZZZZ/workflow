@@ -454,6 +454,13 @@
         "marginWarnPct": {
           "type": "number"
         },
+        "equipmentCoverage": {
+          "enum": [
+            "all",
+            "trajectory"
+          ],
+          "description": "设备短路校核覆盖的方式：all（缺省）= 调度轨迹断面加方式包络（全部合法方式与只因母线不带电而不合法的检修、N-1 后继方式，电源与电动机全部投入的最大方式）；trajectory = 只校核调度轨迹断面（v0.10 的做法）"
+        },
         "converterMinK": {
           "type": "object",
           "description": "只有变流器的断面做限流估算时，最小方式各变流器的限流倍数 k（I = k·I_r）。0 表示最小方式不计该源（例如夜间光伏、可能停运的非黑启动储能）。",

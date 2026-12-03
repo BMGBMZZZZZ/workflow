@@ -179,11 +179,11 @@ const okm=s=>s==='ok'?'✓':s==='violated'?'✕':'?';
 const est=m=>(m||'').startsWith('estimate')?' ≈':'';
 $('equip').innerHTML='<tr><th>母线</th><th>额定开断 kA</th><th>最大 Ik″ kA</th><th>开断</th><th>峰值耐受 kA</th><th>最大 i<sub>p</sub> kA</th><th>峰值</th><th>T<sub>k</sub> s</th><th>允许 I<sub>th</sub> kA</th><th>最大 I<sub>th</sub> kA</th><th>短时耐受</th><th>依据</th></tr>'+B.network.equipment.map(e=>{
  const p=e.peak||{},t=e.thermal||{};
- return `<tr><td>${esc(e.bus)}</td><td>${fx(e.ratingKA,1)}</td><td>${fx(e.maxIkssKA)}${est(e.method)}</td><td>${okm(e.status)} ${esc(e.status)}</td>`+
+ return `<tr><td>${esc(e.bus)}</td><td>${fx(e.ratingKA,1)}</td><td>${fx(e.maxIkssKA)}${est(e.method)}${e.maxFrom==='modes'?'<br><small title="调度轨迹之外的方式">'+esc(e.atMode)+'</small>':''}</td><td>${okm(e.status)} ${esc(e.status)}</td>`+
  (e.peak?`<td>${fx(p.ratedKA,1)}</td><td>${fx(p.maxIpKA)}${est(p.method)}</td><td>${okm(p.status)}</td>`:'<td colspan="3" style="color:var(--ink2)">未给额定值</td>')+
  (e.thermal?`<td>${fx(t.tkS,2)}</td><td>${fx(t.allowedKA,2)}</td><td>${fx(t.maxIthKA)}${est(t.method)}</td><td>${okm(t.status)}</td>`:'<td colspan="4" style="color:var(--ink2)">未给额定值</td>')+
  `<td>${esc(e.basis||'')}${e.clearingBasis?'<br>'+esc(e.clearingBasis):''}</td></tr>`}).join('')+
- `<tr><td colspan="12" style="color:var(--ink2)">i<sub>p</sub> 按 perunit 口径：√2·(κ·I″k,电压源 + I″k,变流器)，变流器部分不乘 κ。I<sub>th</sub> = I″k·√(m+n)，n = 1，T<sub>k</sub> 为故障持续时间（后备保护动作时间 + 断路器全分闸时间）；允许值按 IEC 60865-1：T<sub>k</sub> ≤ T<sub>kr</sub> 取 I<sub>thr</sub>，否则 I<sub>thr</sub>·√(T<sub>kr</sub>/T<sub>k</sub>)。≈ 为限流估算断面。</td></tr>`;
+ `<tr><td colspan="12" style="color:var(--ink2)">i<sub>p</sub> 按 perunit 口径：√2·(κ·I″k,电压源 + I″k,变流器)，变流器部分不乘 κ。I<sub>th</sub> = I″k·√(m+n)，n = 1，T<sub>k</sub> 为故障持续时间（后备保护动作时间 + 断路器全分闸时间）；允许值按 IEC 60865-1：T<sub>k</sub> ≤ T<sub>kr</sub> 取 I<sub>thr</sub>，否则 I<sub>thr</sub>·√(T<sub>kr</sub>/T<sub>k</sub>)。≈ 为限流估算断面。最大 Ik″ 下的小字为方式包络（全部合法方式与 N-1 后继方式）里给出最大值的开关组合（+ 合、− 分），没有小字的出自调度轨迹断面。</td></tr>`;
 $('prov').innerHTML='<tr><th>仓库</th><th>使用的提交</th><th>固定的提交</th><th>一致</th></tr>'+Object.entries(B.provenance.repos).map(([n,r])=>
  `<tr><td>${esc(n)}</td><td class="mono">${esc((r.sha||'—').slice(0,12))}</td><td class="mono">${esc((r.pinned||'').slice(0,12))}</td><td>${r.matchesPin===true?'✓':r.matchesPin===false?'✕':'—'}</td></tr>`).join('')+
  `<tr><td>模型键</td><td class="mono" colspan="3">${esc(JSON.stringify(B.network.keys))}</td></tr>`;

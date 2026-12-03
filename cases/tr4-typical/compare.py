@@ -315,13 +315,63 @@ def cmp_sc(run: Path, src: Path, scheme: str, mode: str = "G", mode_id: str = "G
                "wfMaxIpKA": r(pk.get("maxIpKA"), 3), "peakKA": pk.get("ratedKA"), "peakStatus": pk.get("status"),
                "wfMaxIthKA": r(th.get("maxIthKA"), 3), "tkS": th.get("tkS"), "allowedIthKA": r(th.get("allowedKA"), 3),
                "thermalStatus": th.get("status")}
+        # 【v7】决定 2(a)：最大值取轨迹断面与方式包络（全部合法方式 + N-1 后继方式）中的大者
+        row |= {"maxFrom": e.get("maxFrom"), "atMode": e.get("atMode"),
+                "sectionsMaxKA": r(((e.get("coverage") or {}).get("sections") or {}).get("maxIkssKA"), 3)}
         if e["bus"] in te.index:
-            row |= {"tr4IkMaxKA": float(te.loc[e["bus"], "ik_max_ka"]), "tr4IpMaxKA": float(te.loc[e["bus"], "ip_max_ka"])}
+            t_ik = float(te.loc[e["bus"], "ik_max_ka"])
+            row |= {"tr4IkMaxKA": t_ik, "tr4IpMaxKA": float(te.loc[e["bus"], "ip_max_ka"]),
+                    "relToTr4": r(e["maxIkssKA"] / t_ik - 1, 4) if e["maxIkssKA"] and t_ik else None}
         eq.append(row)
     return {"mode": mode_id, "method": {"max": how_max, "min": how_min}, "buses": out, "converterEstimate": conv,
             "motors": [m[1] for m in rows[0].get("motors") or []],
             "motorEstimate": (res["max"].get("converterEstimate") or {}).get("motors"),
             "crossCheck": cc, "equipment": eq}
+
+
+def cmp_envelope(run: Path, src: Path, scheme: str) -> dict:
+    """【v7】设备校核的方式包络与 tr4 逐方式对照（决定 2(a)）。
+
+    tr4 ``06_fault_levels.csv`` 只给短路等值的代表方式（``02_modes.csv`` 的 ``sc_equivalent_to``：接地开关不同、
+    主回路相同的方式三相短路相同）。workflow 包络里主回路开关位置与 tr4 某方式相同的组合，取该方式的代表方式，
+    逐母线比较三相 I″k（tr4 第一层 ``3ph_L1_max_ka``；workflow 为 IEC 60909-0，孤网为限流估算）。"""
+    rep_ = json.loads((run / "50-network.report.json").read_text(encoding="utf-8"))
+    env = rep_.get("modeEnvelope")
+    if not env or not env.get("modes"):
+        return {"status": "skipped"}
+    sw = list(env["modes"][0]["switches"])
+    tm = read_csv(src / "results" / scheme / "02_modes.csv")
+    fl = read_csv(src / "results" / scheme / "06_fault_levels.csv")
+    t_by_key: dict[tuple, set] = {}
+    for _, x in tm.iterrows():
+        t_by_key.setdefault(tuple(int(x[k]) for k in sw), set()).add(x["sc_equivalent_to"])
+    flm = {(x["mode"], x["bus"]): float(x["3ph_L1_max_ka"]) for _, x in fl.iterrows()}
+    pairs, only_wf, seen = [], [], set()
+    for m in env["modes"]:
+        key = tuple(int(m["switches"][k]) for k in sw)
+        seen.add(key)
+        if m["status"] == "ok":
+            buses, how = {k: v.get("ikssKA") for k, v in (m.get("buses") or {}).items()}, "IEC 60909-0"
+        elif m["status"] == "iec60909_not_applicable":
+            est = m.get("converterEstimate") or {}
+            buses, how = {k: v.get("ikssKA") for k, v in (est.get("buses") or {}).items()}, "estimate"
+        else:
+            buses, how = {}, m["status"]
+        if key not in t_by_key:
+            only_wf.append({"mode": m["mode"], "kind": m["kind"], "violations": m["violations"], "method": how,
+                            "maxIkssKA": r(max((v for v in buses.values() if v is not None), default=None), 3)})
+            continue
+        for tmode in sorted(t_by_key[key]):
+            rel = [(bus, v, flm[(tmode, bus)]) for bus, v in buses.items()
+                   if v is not None and flm.get((tmode, bus))]
+            worst = max(rel, key=lambda x: abs(x[1] / x[2] - 1), default=None)
+            pairs.append({"mode": m["mode"], "violations": m["violations"], "tr4Mode": tmode, "method": how,
+                          "buses": len(rel),
+                          "maxAbsRel": r(max((abs(v / t - 1) for _, v, t in rel), default=None), 4),
+                          "worst": None if worst is None else {"bus": worst[0], "wfKA": r(worst[1], 3), "tr4KA": worst[2]}})
+    only_tr4 = [{"switches": dict(zip(sw, k)), "tr4Modes": sorted(v)} for k, v in t_by_key.items() if k not in seen]
+    return {"counted": env["counted"], "combinations": env["combinations"], "pairs": pairs,
+            "onlyWorkflow": only_wf, "onlyTr4": only_tr4}
 
 
 def cmp_protection(run: Path, src: Path, scheme: str, mode: str = "G", mode_id: str = "G01") -> list:
@@ -513,14 +563,30 @@ def md(res: dict) -> str:
           "（1.15κ ≤ 2.0，κ 乘全部电流）。", ""]
     L += [f"perunit 与 pandapower 交叉校核：{sc['crossCheck']}", ""]
     if sc.get("equipment"):
-        L += ["#### 设备短路耐受（全部断面最大值）", "",
-              "| 母线 | I″k kA（tr4） | 开断 31.5 | i_p kA（tr4） | 峰值耐受 | T_k s | I_th kA | 允许 I_th | 短时耐受 | 方法 |",
-              "|---|---|---|---|---|---|---|---|---|---|"]
+        L += ["#### 设备短路耐受（【v7】轨迹断面与方式包络取大；tr4 为全部方式）", "",
+              "| 母线 | I″k kA（tr4） | 相对 tr4 | 轨迹断面 I″k | 最大值所在 | 开断 31.5 | i_p kA（tr4） | 峰值耐受 | T_k s | I_th kA | 允许 I_th | 短时耐受 | 方法 |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for e in sc["equipment"]:
-            L.append(f"| {e['bus']} | {e['wfMaxIkssKA']}（{e.get('tr4IkMaxKA', '—')}） | {e['status']} "
+            where = e.get("atMode") if e.get("maxFrom") == "modes" else "轨迹断面"
+            L.append(f"| {e['bus']} | {e['wfMaxIkssKA']}（{e.get('tr4IkMaxKA', '—')}） | {e.get('relToTr4', '—')} "
+                     f"| {e.get('sectionsMaxKA', '—')} | {where} | {e['status']} "
                      f"| {e.get('wfMaxIpKA')}（{e.get('tr4IpMaxKA', '—')}） | {e.get('peakStatus')} | {e.get('tkS')} "
                      f"| {e.get('wfMaxIthKA')} | {e.get('allowedIthKA')} | {e.get('thermalStatus')} | {e.get('method')} |")
         L.append("")
+    env = res.get("envelope") or {}
+    if env.get("pairs"):
+        L += ["#### 【v7】方式包络与 tr4 逐方式（最大方式三相 I″k）", "",
+              f"workflow 包络 {env['counted']} 个开关组合（共 {env['combinations']}）；与 tr4 主回路开关位置相同的组合取 tr4 的短路等值方式比较。", "",
+              "| workflow 组合 | 不合法项 | tr4 方式 | 方法 | 母线数 | 最大相对差 | 相差最大的母线：wf / tr4 kA |",
+              "|---|---|---|---|---|---|---|"]
+        for p in env["pairs"]:
+            w = p.get("worst") or {}
+            L.append(f"| {p['mode']} | {'、'.join(p['violations']) or '—'} | {p['tr4Mode']} | {p['method']} | {p['buses']} "
+                     f"| {p['maxAbsRel']} | {w.get('bus', '—')}：{w.get('wfKA', '—')} / {w.get('tr4KA', '—')} |")
+        L.append("")
+        if env.get("onlyTr4"):
+            L += ["只在 tr4 出现的主回路组合：" + "；".join(f"{x['tr4Modes']}" for x in env["onlyTr4"]), ""]
+        L += [f"只在 workflow 包络出现的组合：{len(env.get('onlyWorkflow') or [])} 个（多为 tr4 不列的检修、空充方式）。", ""]
     L += [f"### 保护灵敏度（过流Ⅲ段，{mid}）", "",
           f"workflow 按保护所在支路流过的电流（branch）；tr4 结论取 {mid} 所在保护区、全部方式的最小值。"
           f"“母线折算”列按 tr4 {mid} 母线两相最小电流除以定值，校核点有其它馈入时会高估，仅作参考。", "",
@@ -589,6 +655,7 @@ def main(argv=None) -> int:
         "sc": cmp_sc(a.run, src, scheme, mode, mid),
         "protection": cmp_protection(a.run, src, scheme, mode, mid),
         "modes": cmp_modes(a.run, src, scheme),
+        "envelope": cmp_envelope(a.run, src, scheme),
         "n1": cmp_n1(a.run, src, scheme, mid, scenario, a.case),
         "committed": cmp_committed(src, scheme, scenario, a.run, meta, cfg, regime),
     }

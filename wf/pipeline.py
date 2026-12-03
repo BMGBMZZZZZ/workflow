@@ -356,6 +356,23 @@ def _findings(report: dict, mi_missing: list, stale: list, fb_log: dict) -> list
             elif x[val] >= warn_pct / 100 * x[lim]:
                 add("warning", f"EQUIPMENT_{code}_MARGIN_LOW", f"{e['bus']} {what} {x[val]:.3f} kA 已达允许值 {x[lim]:.3f} kA 的 "
                     f"{100 * x[val] / x[lim]:.1f}%{tk}（提示门槛 {warn_pct:g}%）")
+    # 【v0.11】方式包络（全部合法方式 + N-1 后继方式）：对拍、失败和轨迹外方式给出的最大值
+    env = report.get("modeEnvelope")
+    if env:
+        for m in env["modes"]:
+            cc = m.get("crossCheck") or {}
+            if cc.get("maxRelDiffIkss") is not None and cc["maxRelDiffIkss"] > 1e-6:
+                add("warning", "CROSS_CHECK_MISMATCH", f"方式包络 {m['mode']} Ik″ 与 {cc['engine']} 相对差 {cc['maxRelDiffIkss']:.2e}")
+            if m.get("status") == "error":
+                add("error", "SC_ERROR", f"方式包络 {m['mode']} 短路计算失败：{(m.get('error') or '')[:200]}")
+        off = [e for e in report["equipment"] if e.get("maxFrom") == "modes"
+               and (e.get("coverage") or {}).get("sections", {}).get("maxIkssKA")]
+        if off:
+            w = max(off, key=lambda e: e["maxIkssKA"] / e["coverage"]["sections"]["maxIkssKA"])
+            add("info", "EQUIPMENT_MODE_ENVELOPE",
+                f"{len(off)} 处设备的最大 Ik″ 出自调度轨迹之外的方式（方式包络共 {env['counted']} 个开关组合）；相差最大的是 "
+                f"{w['bus']}：{w['maxIkssKA']:.3f} kA（{w['atMode']}），轨迹断面最大 {w['coverage']['sections']['maxIkssKA']:.3f} kA",
+                buses=[e["bus"] for e in off])
     for pr in report["protection"]:
         bad = [s for s in pr["sections"] if s["status"] == "insufficient"]
         if bad:
@@ -516,6 +533,7 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
                      "pfPoints": len(points), "missing": dict(collections.Counter(m["type"] for m in r2["modeIndex"]["missing"])),
                      "staleRecords": len(stale)},
         "pf": solved["pf"], "sc": solved["sc"], "equipment": solved["equipment"], "protection": solved["protection"],
+        "modeEnvelope": solved.get("modeEnvelope"),
         "equipmentMarginWarnPct": float(b.binding.get("shortCircuit", {}).get("marginWarnPct", 90.0)),
         "feedback": fb_log,
         "networkCompliance": r3.get("networkCompliance"),

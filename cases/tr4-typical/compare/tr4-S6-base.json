@@ -537,8 +537,12 @@
     "tkS": 1.9,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 2.766,
     "tr4IkMaxKA": 2.75,
-    "tr4IpMaxKA": 7.777
+    "tr4IpMaxKA": 7.777,
+    "relToTr4": 0.0059
    },
    {
     "bus": "L1",
@@ -553,8 +557,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 9.221,
     "tr4IkMaxKA": 9.216,
-    "tr4IpMaxKA": 26.067
+    "tr4IpMaxKA": 26.067,
+    "relToTr4": 0.0005
    },
    {
     "bus": "F1",
@@ -569,8 +577,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 9.221,
     "tr4IkMaxKA": 9.118,
-    "tr4IpMaxKA": 25.738
+    "tr4IpMaxKA": 25.738,
+    "relToTr4": 0.0112
    },
    {
     "bus": "X1",
@@ -585,8 +597,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 9.221,
     "tr4IkMaxKA": 9.014,
-    "tr4IpMaxKA": 25.256
+    "tr4IpMaxKA": 25.256,
+    "relToTr4": 0.0229
    },
    {
     "bus": "S2",
@@ -601,8 +617,12 @@
     "tkS": 1.9,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 2.766,
     "tr4IkMaxKA": 2.75,
-    "tr4IpMaxKA": 7.777
+    "tr4IpMaxKA": 7.777,
+    "relToTr4": 0.0059
    },
    {
     "bus": "L2",
@@ -617,8 +637,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 9.221,
     "tr4IkMaxKA": 9.216,
-    "tr4IpMaxKA": 26.067
+    "tr4IpMaxKA": 26.067,
+    "relToTr4": 0.0005
    },
    {
     "bus": "F2",
@@ -633,8 +657,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 9.221,
     "tr4IkMaxKA": 9.118,
-    "tr4IpMaxKA": 25.738
+    "tr4IpMaxKA": 25.738,
+    "relToTr4": 0.0112
    },
    {
     "bus": "X2",
@@ -649,8 +677,12 @@
     "tkS": 1.6,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 9.221,
     "tr4IkMaxKA": 9.014,
-    "tr4IpMaxKA": 25.256
+    "tr4IpMaxKA": 25.256,
+    "relToTr4": 0.0229
    },
    {
     "bus": "H1",
@@ -665,8 +697,12 @@
     "tkS": 1.9,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 2.766,
     "tr4IkMaxKA": 2.751,
-    "tr4IpMaxKA": 7.78
+    "tr4IpMaxKA": 7.78,
+    "relToTr4": 0.0055
    },
    {
     "bus": "PV1",
@@ -681,8 +717,12 @@
     "tkS": 1.9,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 2.766,
     "tr4IkMaxKA": 2.743,
-    "tr4IpMaxKA": 7.756
+    "tr4IpMaxKA": 7.756,
+    "relToTr4": 0.0084
    },
    {
     "bus": "PV2",
@@ -697,8 +737,12 @@
     "tkS": 1.9,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 2.766,
     "tr4IkMaxKA": 2.743,
-    "tr4IpMaxKA": 7.756
+    "tr4IpMaxKA": 7.756,
+    "relToTr4": 0.0084
    },
    {
     "bus": "ESS1",
@@ -713,8 +757,12 @@
     "tkS": 1.9,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 2.766,
     "tr4IkMaxKA": 2.749,
-    "tr4IpMaxKA": 7.775
+    "tr4IpMaxKA": 7.775,
+    "relToTr4": 0.0062
    },
    {
     "bus": "ESS2",
@@ -729,8 +777,12 @@
     "tkS": 1.9,
     "allowedIthKA": 31.5,
     "thermalStatus": "ok",
+    "maxFrom": "sections",
+    "atMode": null,
+    "sectionsMaxKA": 2.766,
     "tr4IkMaxKA": 2.749,
-    "tr4IpMaxKA": 7.775
+    "tr4IpMaxKA": 7.775,
+    "relToTr4": 0.0062
    }
   ]
  },
@@ -750,6 +802,171 @@
   "common": 3,
   "onlyTr4": [],
   "onlyWorkflow": []
+ },
+ "envelope": {
+  "counted": 16,
+  "combinations": 32,
+  "pairs": [
+   {
+    "mode": "BC35+ TL1+ TL2- T1+ BC10+",
+    "violations": [],
+    "tr4Mode": "I05",
+    "method": "estimate",
+    "buses": 13,
+    "maxAbsRel": 0.0229,
+    "worst": {
+     "bus": "X1",
+     "wfKA": 9.221,
+     "tr4KA": 9.014
+    }
+   },
+   {
+    "mode": "BC35+ TL1- TL2+ T1+ BC10+",
+    "violations": [],
+    "tr4Mode": "I09",
+    "method": "estimate",
+    "buses": 13,
+    "maxAbsRel": 0.0229,
+    "worst": {
+     "bus": "X1",
+     "wfKA": 9.221,
+     "tr4KA": 9.014
+    }
+   },
+   {
+    "mode": "BC35- TL1+ TL2+ T1+ BC10+",
+    "violations": [],
+    "tr4Mode": "I01",
+    "method": "estimate",
+    "buses": 13,
+    "maxAbsRel": 0.0229,
+    "worst": {
+     "bus": "X1",
+     "wfKA": 9.221,
+     "tr4KA": 9.014
+    }
+   }
+  ],
+  "onlyWorkflow": [
+   {
+    "mode": "BC35+ TL1+ TL2- T1+ BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 8.734
+   },
+   {
+    "mode": "BC35+ TL1+ TL2- T1- BC10+",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "BC35+ TL1+ TL2- T1- BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "BC35+ TL1- TL2+ T1+ BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 8.734
+   },
+   {
+    "mode": "BC35+ TL1- TL2+ T1- BC10+",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "BC35+ TL1- TL2+ T1- BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "BC35+ TL1- TL2- T1+ BC10+",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "BC35+ TL1- TL2- T1+ BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "BC35+ TL1- TL2- T1- BC10+",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "BC35+ TL1- TL2- T1- BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "BC35- TL1+ TL2+ T1+ BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 8.734
+   },
+   {
+    "mode": "BC35- TL1+ TL2+ T1- BC10+",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   },
+   {
+    "mode": "BC35- TL1+ TL2+ T1- BC10-",
+    "kind": "island",
+    "violations": [
+     "DEAD_BUS"
+    ],
+    "method": "estimate",
+    "maxIkssKA": 2.474
+   }
+  ],
+  "onlyTr4": []
  },
  "n1": {
   "mode": "I01",
