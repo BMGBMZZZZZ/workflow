@@ -3,6 +3,7 @@
 > 【v7】v7（2026-12-03）。本次更新：
 > - 设备短路校核覆盖全部合法方式和 N-1 后继方式（workflow v0.11 的方式包络），算例输入不变，只重跑和重新对拍；
 > - `compare.py` 的设备表增加“轨迹断面 I″k”“最大值所在”两列，并新增“方式包络与 tr4 逐方式”表：workflow 组合的主回路开关位置与 tr4 `02_modes.csv` 某方式相同时，取该方式的短路等值方式（`sc_equivalent_to`），逐母线与 tr4 `06_fault_levels.csv` 的最大方式三相 I″k（`3ph_L1_max_ka`）比较。
+> - 新增 `accel.py`：备自投合闸后电动机再加速的临界惯量敏感性（调用 `tools/motor_accel.py`），S1、S3 的 base、stress，逐元件对照 tr4 定值，结果在 `accel/`。
 > 改动处标【v7】。
 >
 > v6（2026-12-03）：设备短路耐受补峰值和短时耐受（额定值取 tr4 `schemes/base.json`；T_k 按 tr4 各电压等级相间后备元件的最长动作时间加 0.1 s，逐母线写入 `clearingS`）；新增 S3-stress；新增 `restart.py`（备自投转供后电动机自启动的静态快照，逐元件对照 tr4 定值）。
@@ -31,6 +32,8 @@
 | `compare/<算例>.md`、`.json` | 各算例的对拍小结与全部指标；tr4 重跑的逐时表 `.tr4-hourly.csv`（每个算例约 2 MB）只作本地缓存，不入库。【v6】增加 i_p 和设备短路耐受表（与 tr4 `06_equipment_check.csv` 对照）。【v7】设备表取轨迹断面与方式包络的最大值并注明出处；新增方式包络与 tr4 逐方式的对照表 |
 | 【v6】`restart.py` | 电动机自启动快照的批量驱动：按 tr4 `02_modes.csv` 找 T1 失去、合 BC10 后的方式（S1 G09、S3 G31、S2 I09、S4 I31），调用 `tools/motor_restart.py` 算 M1、M1+M2 两种组合，逐元件对照 tr4 `07_settings.csv` 的定值（复压的低电压元件按 tr4 推荐值和惯例 0.7 U_n 各判一次） |
 | 【v6】`restart/` | `summary.json`、`summary.md`（两种电势取不利者的包络表、逐算例表、逐元件表）和 `snapshots/` 下 24 个快照（`<算例>-<组合>.json` 为事故前电势或纯离网，`-setpoint.json` 为设定值电势） |
+| 【v7】`accel.py` | 电动机再加速的批量驱动：转供后方式与保护元件同 `restart.py`；对 M1、M1+M2，按惯量 H（0.05～20 s，S_rM 基准）、无压时间 t_d（0.3～1.1 s）、平方转矩与恒转矩负载、两种外网电势扫描，给出每个元件的误动惯量区间和最长启动持续时间；单因素敏感性：启动转矩 0.6、1.0，额定转差 0.8%，负载率 0.8，VC1 投回。电动机除铭牌外的参数是假设 |
+| 【v7】`accel/` | `summary.json`（全部结果、两种电势的包络、电动机拟合）和 `summary.md`（主表、负载率 0.8、各敏感性、M1+M2、加速时间、电动机拟合、未整定元件） |
 
 ## 转换口径
 
@@ -118,4 +121,16 @@ python cases/tr4-typical/restart.py --source <tr4-typical 目录> --out cases/tr
 
 ```bash
 python tools/motor_restart.py --case cases/tr4-typical/S3-stress --open TL1,T1 --close BC10 --restart M1 --cap-out VC1
+```
+
+【v7】电动机再加速与临界惯量（批量约 4 min；`--markdown-only` 只按已有的 summary.json 重写 summary.md）：
+
+```bash
+python cases/tr4-typical/accel.py --source <tr4-typical 目录> --out cases/tr4-typical/accel
+```
+
+单个算例（`--element` 可重复；`--load-a 1` 为恒转矩负载）：
+
+```bash
+python tools/motor_accel.py --case cases/tr4-typical/S3-base --open TL1,T1 --close BC10 --restart M1 --cap-out VC1 --element "BC10 充电/过流;switch:BC10;687;0.9"
 ```

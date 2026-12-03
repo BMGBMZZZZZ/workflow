@@ -139,7 +139,12 @@ def demand_at(case_dir: Path, b, hour: int | None, kept: list[str]) -> tuple[int
 def snapshot(case_dir, *, open_sw: list[str], close_sw: list[str], restart: list[str], mode_id: str | None = None,
              shed: list[str] | None = None, hour: int | None = None, cap_out: tuple = (), grid_sk="min",
              pv_mw: float = 0.0, ess_mw: float = 0.0, reference: str | None = None, engine: str = "perunit",
-             cross_check: str | None = "pandapower", thresholds=THRESHOLDS, source_emf: str = "pre-event") -> dict:
+             cross_check: str | None = "pandapower", thresholds=THRESHOLDS, source_emf: str = "pre-event",
+             motor_pq: dict | None = None, which: tuple = ("running", "locked"), sweep: list | None = None) -> dict:
+    """``motor_pq``（{电动机: (P MW, Q Mvar)}，母线额定电压下的恒阻抗功率）给出时，"locked" 一次里该电动机按这一阻抗
+    接入，而不是堵转阻抗。``which`` 选算哪几次潮流。``sweep`` 是这种字典的列表：在同一转供后网络上逐个求潮流，
+    结果按序放在 ``out["sweep"]``（``tools/motor_accel.py`` 用它按转差逐点求网络）；开交叉校核时只对首尾两点对拍，
+    记在 ``out["sweepCrossCheck"]``。三者都不给时输出与原来相同。"""
     import pandapower as pp
 
     case_dir = Path(case_dir)
@@ -224,7 +229,8 @@ def snapshot(case_dir, *, open_sw: list[str], close_sw: list[str], restart: list
                                              for i in net0.trafo.index if bool(net0.trafo.at[i, "in_service"])},
                          "solver": engine, "lastPfIterations": run0.get("iterations")}
 
-    def build(locked: bool):
+    def build(locked: bool, override: dict | None = None):
+        """``override`` 为 None 时按 ``motor_pq`` 或堵转阻抗，并记下电动机参数；给出时（``sweep`` 的一点）只用它。"""
         net, meta = S.build_pf_state(b, actual, letter)
         S.apply_injections(b, net, meta, inj)
         for name in cap_out:
@@ -237,12 +243,14 @@ def snapshot(case_dir, *, open_sw: list[str], close_sw: list[str], restart: list
             row = net.motor.loc[i]
             bus = int(row["bus"])
             p_run, q_run = running_pq(row)
-            p_lr, q_lr = locked_rotor_pq(row, float(net.bus.at[bus, "vn_kv"]))
+            lr = locked_rotor_pq(row, float(net.bus.at[bus, "vn_kv"]))
+            table = override if override is not None else (motor_pq or {})
+            p_lr, q_lr = table.get(mid, lr)
             rows = S._load_rows(b, mo["loadId"])
             group_p = sum(float(net.load.at[j, "p_mw"]) for j, _ in rows)
-            motors[mid] = {"bus": b.bus_name(bus), "loadId": mo["loadId"], "runningMW": p_run, "runningMvar": q_run,
-                           "lockedRotorMW": p_lr, "lockedRotorMvar": q_lr, "groupMW": group_p,
-                           "groupBelowMotor": group_p < p_run}
+            motors.setdefault(mid, {"bus": b.bus_name(bus), "loadId": mo["loadId"], "runningMW": p_run, "runningMvar": q_run,
+                                    "lockedRotorMW": lr[0], "lockedRotorMvar": lr[1], "groupMW": group_p,
+                                    "groupBelowMotor": group_p < p_run})
             if locked:
                 for j, share in rows:
                     net.load.at[j, "p_mw"] = max(0.0, float(net.load.at[j, "p_mw"]) - p_run * share)
@@ -289,6 +297,8 @@ def snapshot(case_dir, *, open_sw: list[str], close_sw: list[str], restart: list
 
     res = {}
     for key, locked in (("running", False), ("locked", True)):
+        if key not in which:
+            continue
         net, meta = build(locked)
         twin = copy.deepcopy(net) if cross_check else None
         res[key] = summarize(net, meta, S.run_pf(net, engine))
@@ -299,6 +309,17 @@ def snapshot(case_dir, *, open_sw: list[str], close_sw: list[str], restart: list
                 cc["maxAbsDvmPu"] = max(abs(float(net.res_bus.at[b.bus_index(n), "vm_pu"])
                                             - float(twin.res_bus.at[b.bus_index(n), "vm_pu"])) for n in energized)
             res[key]["crossCheck"] = cc
+    swept, sweep_cc = [], []
+    for k, pq in enumerate(sweep or []):
+        net, meta = build(True, override=pq)
+        twin = copy.deepcopy(net) if cross_check and k in (0, len(sweep) - 1) else None
+        swept.append(summarize(net, meta, S.run_pf(net, engine)))
+        if twin is not None and swept[-1]["converged"]:
+            other = S.run_pf(twin, cross_check)
+            sweep_cc.append({"point": k, "engine": cross_check, "converged": other["converged"],
+                             "maxAbsDvmPu": (max(abs(float(net.res_bus.at[b.bus_index(n), "vm_pu"])
+                                                     - float(twin.res_bus.at[b.bus_index(n), "vm_pu"])) for n in energized)
+                                             if other["converged"] else None)})
     for name, rec in eg_sk.items():
         rec["emfPu"] = emf.get(name, rec["holdVmPu"])
         rec["emfBasis"] = (f"事故前方式 {mode_id}、第 {hour} h、全部负荷组供电时 {rec['holdBus']} 母线电压 = "
@@ -308,7 +329,12 @@ def snapshot(case_dir, *, open_sw: list[str], close_sw: list[str], restart: list
            "grid": eg_sk, "sourceEmf": source_emf if letter == "G" else None, "preEvent": pre_event,
            "pvMW": pv_mw, "essMW": ess_mw, "demandMW": {g: (0.0 if g in shed else v) for g, v in dem.items()},
            "motors": motors, **res}
-    if res["running"].get("converged") and res["locked"].get("converged"):
+    if motor_pq:
+        out["motorPq"] = {k: list(v) for k, v in motor_pq.items()}
+    if sweep is not None:
+        out["sweep"] = swept
+        out["sweepCrossCheck"] = sweep_cc
+    if res.get("running", {}).get("converged") and res.get("locked", {}).get("converged"):
         out["dipPu"] = {n: res["running"]["vmPu"][n] - res["locked"]["vmPu"][n] for n in energized}
         ratio = {}
         for name, t in res["locked"]["trafos"].items():

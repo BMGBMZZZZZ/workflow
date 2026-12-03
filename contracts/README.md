@@ -116,3 +116,5 @@ fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`）
 `network-report.v1` 的 findings 新增 `EQUIPMENT_MODE_ENVELOPE`（info）：最大值出自调度轨迹之外方式的设备及相差最大的一处。包络中计算失败的组合记 `SC_ERROR`（error），与交叉校核引擎相对差超过 1e-6 记 `CROSS_CHECK_MISMATCH`（warning）。
 
 `network-binding.v1` 的 schema 增加 `equipmentCoverage` 枚举；`network-report.v1` 的 schema 增加 `modeEnvelope`，只约束上面列出的必有字段。两项都只增不改，不给 `equipmentCoverage` 时默认计入包络，所以 v0.10 的绑定在 v0.11 下设备结论可能变严（这是本次要修的缺口）。
+
+`tools/motor_accel.py` 的输出（电动机再加速与临界惯量）同样是工具自己的 JSON，不在契约内，字段见该文件的说明。它调用的 `tools/motor_restart.snapshot()` 新增三个可选参数：`motor_pq`（指定电动机的等值功率，代替堵转阻抗）、`which`（只算运行或堵转）、`sweep`（同一网络依次算多组电动机功率，首末点与交叉校核引擎对拍）；不给时调用和输出与 v0.10 相同。

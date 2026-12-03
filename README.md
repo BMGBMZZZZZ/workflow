@@ -18,6 +18,14 @@
 >   - findings 新增提示 `EQUIPMENT_MODE_ENVELOPE`，列出最大值出自轨迹之外方式的设备。包络中计算失败的组合记 `SC_ERROR`，对拍超差记 `CROSS_CHECK_MISMATCH`。
 >   - 绑定 `shortCircuit.equipmentCoverage = "trajectory"` 可退回 v0.10 的做法。前端设备表的最大 I″k 注明出自哪个方式。
 > - tr4 算例：S1、S3 的 10 kV 最大 I″k 由 18.33、10.06 kA 变为 23.50、13.92 kA。tr4 全部方式为 23.47、13.90 kA（G03、G05），相差 +0.14%、+0.13%，v0.10 的缺口闭合。并网方式与 tr4 逐方式对拍的相对差不超过 0.22%，孤网估算偏大 2%～11%（上界）。
+> - **电动机再加速与临界惯量**（`tools/motor_accel.py`，Python 准稳态）：在 v0.10 的静态快照上补时间维，回答"备自投合闸后电动机再加速，保护会不会误跳"。
+>   - 电动机：由铭牌（P_rM、η_r、cosφ_r、I_LR/I_rM、U_rM）加假设的 s_n、T_LR/T_r、T_max/T_r 拟合双笼等值电路。额定点和堵转点的硬约束逐项复现；T_max 达不到目标时取可行范围内最接近的值，并标出。
+>   - 网络：沿转差取约 62 点，每点把电动机换成等值导纳算一次潮流（首末点与 pandapower 对拍），得到端电压和各测点电流随转差的表。一张表覆盖全部惯量。
+>   - 机械：失电期间按负载转矩惰行（平方转矩、恒转矩有解析解）；合闸后解 2H·dω/dt = T_e·u² − T_L，时间由 t = 2H∫dω/f(ω) 的累积表查得。
+>   - 判据：合闸电流超过定值即启动（复压元件另要电压低于定值）；返回系数过流 0.95、低电压 1.05；启动持续 ≥ t_s 记误动。输出每个元件、每个无压时间的误动惯量区间（对数 80 点加二分细化）和最长启动持续时间，另给加速时间和等效堵转时间。
+>   - 边界：准稳态，不含电磁暂态和合闸冲击；失电期间不计残压与反馈；不计电动机自身的低电压保护。不能代替用实际数据的动态仿真。
+>   - `tools/motor_restart.py` 的 `snapshot()` 新增可选参数 `motor_pq`、`which`、`sweep`，原调用和输出不变。
+> - tr4 算例（`accel.py`，结果在 `accel/`）：S3 转供后 BC10 充电/过流会不会误跳，取决于负载类型和无压时间 t_d。恒转矩负载在 t_d 0.8～1.1 s、H 低于约 1.9～4.8 s（S_rM 基准）时误跳；平方转矩负载用典型参数不误跳，但 t_d 1.1 s 时最长启动持续 0.81～0.85 s，离 0.9 s 只差 0.05～0.09 s。测试报告更新为 [REPORT v7](cases/tr4-typical/REPORT.md)。
 >
 > **v0.10 更新**：
 > - **设备短路耐受补峰值和短时耐受**：绑定 `shortCircuit.equipment[]` 新增可选的 `peakKA`（额定峰值耐受电流）、`thermalKA` 与 `thermalS`（额定短时耐受电流及其持续时间）、`clearingS`（短路持续时间 T_k，取后备保护动作时间加断路器全分闸时间）和 `clearingBasis`（T_k 的依据）；`thermalKA`、`thermalS`、`clearingS` 须一起给出。网络报告的设备项增加 `peak`、`thermal` 两项结论；findings 增加 `EQUIPMENT_PEAK_EXCEEDED`、`EQUIPMENT_PEAK_MARGIN_LOW`、`EQUIPMENT_THERMAL_EXCEEDED`、`EQUIPMENT_THERMAL_MARGIN_LOW`；处置闭环增加 `sc.peak`、`sc.thermal` 两类越限，`sc.margin` 同时覆盖开断、峰值、短时三项。
@@ -253,5 +261,6 @@ cases/synth-dualbus/     全年算例：双主变分段母线合成网络、调�
 cases/tr4-typical/       tr4 典型方案转成的全年算例、转换器、对拍脚本与测试报告
 tools/bench_qsts.py      全年时序潮流耗时测试
 tools/motor_restart.py   电动机自启动静态快照（备自投转供后，运行与堵转两次潮流）
+tools/motor_accel.py     电动机再加速与临界惯量（双笼电动机、沿转差扫描潮流、机械方程，Python 准稳态）
 .github/workflows/       CI：检出四仓库 → 构建 perunit → 测试 → 演示算例 → 上传产物
 ```
