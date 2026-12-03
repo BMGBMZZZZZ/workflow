@@ -175,7 +175,8 @@ def _study_findings(qsts_report: dict | None, n1_report: dict | None) -> list[di
 
     处置闭环直接读 55/56；若不在这里汇总，run 的摘要和前端只看得到代表断面，全年越限和事故后越限会被漏看。
     N-1 越限按（方式, 元件, 物理量）合并成一条，取越限最重的事故；基态全年潮流已越限的元件注明，
-    以便区分“事故引起”与“基态带入”。"""
+    以便区分“事故引起”与“基态带入”。最重时刻是孤网失去储能、光伏有富余出力的（NO_PV_FREQUENCY_RESPONSE），
+    注明结果是上界，并给出动态侧的风险和措施。"""
     out: list[dict] = []
     base = set()
     if qsts_report is not None:
@@ -204,13 +205,21 @@ def _study_findings(qsts_report: dict | None, n1_report: dict | None) -> list[di
                 ops = [f"合 {'、'.join(act['close'])}"] if act["close"] else []
                 ops += [f"断 {'、'.join(act['open'])}"] if act["open"] else []
                 how = f"，转供（{'，'.join(ops) or '按声明方式'}）后"
-            out.append({"severity": "warning", "code": "N1_LIMIT_VIOLATION", "topologyMode": mode, "element": el,
-                        "quantity": qty, "worst": w["worst"], "limit": w["limit"], "worstContingency": w["contingency"],
-                        "worstAtMin": w.get("worstAtMin"), "contingencies": sorted({x["contingency"] for x in xs}),
-                        "baseCaseViolated": pre, "afterTransfer": act,
-                        "message": f"N-1（{mode}）{len({x['contingency'] for x in xs})} 个事故后 {el} {qty} 越限，最重 "
-                                   f"{w['worst']:.4g}（{w['contingency']}{how}，t={w.get('worstAtMin')} min），限值 {w['limit']:g}"
-                                   + ("；基态全年潮流已越限" if pre else "")})
+            bound = "NO_PV_FREQUENCY_RESPONSE" in (w.get("assumptionFlags") or [])
+            f = {"severity": "warning", "code": "N1_LIMIT_VIOLATION", "topologyMode": mode, "element": el,
+                 "quantity": qty, "worst": w["worst"], "limit": w["limit"], "worstContingency": w["contingency"],
+                 "worstAtMin": w.get("worstAtMin"), "contingencies": sorted({x["contingency"] for x in xs}),
+                 "baseCaseViolated": pre, "afterTransfer": act,
+                 "message": f"N-1（{mode}）{len({x['contingency'] for x in xs})} 个事故后 {el} {qty} 越限，最重 "
+                            f"{w['worst']:.4g}（{w['contingency']}{how}，t={w.get('worstAtMin')} min），限值 {w['limit']:g}"
+                            + ("；基态全年潮流已越限" if pre else "")}
+            if bound:
+                f |= {"upperBound": True, "assumptionFlags": ["NO_PV_FREQUENCY_RESPONSE"],
+                      "mitigation": ["储能跳闸联切光伏或快速限发", "按 N-1 配置储能容量（其余储能能吸收全部富余功率）"]}
+                f["message"] += ("；孤网失去储能时光伏有富余出力，稳态未计光伏过频降功率（P-f droop），结果是上界。"
+                                 "若剩余 PCS 的过载耐受时间（以厂家数据为准）短于光伏降功率时间，剩余 PCS 会过流脱扣、全岛失电；"
+                                 "措施：储能跳闸联切光伏或快速限发，或按 N-1 配置储能容量")
+            out.append(f)
         bad = [o for o in n1_report.get("outcomes") or [] if o.get("status") in ("COLLAPSE", "ERROR")]
         for o in bad:
             out.append({"severity": "warning", "code": "N1_COLLAPSE", "topologyMode": o["topologyMode"],

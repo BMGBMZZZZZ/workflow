@@ -123,35 +123,49 @@
   ],
   "loads": [
    {
-    "id": "LOAD_F",
-    "cosPhi": 0.95,
-    "elements": [
-     {
-      "table": "load",
-      "name": "LD_F1",
-      "share": 0.5
-     },
-     {
-      "table": "load",
-      "name": "LD_F2",
-      "share": 0.5
-     }
-    ],
-    "onElementLoss": "shed"
-   },
-   {
-    "id": "LOAD_X",
+    "id": "LOAD_X1",
     "cosPhi": 0.9,
     "elements": [
      {
       "table": "load",
       "name": "LD_X1",
-      "share": 0.5
-     },
+      "share": 1.0
+     }
+    ],
+    "onElementLoss": "shed"
+   },
+   {
+    "id": "LOAD_X2",
+    "cosPhi": 0.9,
+    "elements": [
      {
       "table": "load",
       "name": "LD_X2",
-      "share": 0.5
+      "share": 1.0
+     }
+    ],
+    "onElementLoss": "shed"
+   },
+   {
+    "id": "LOAD_F1",
+    "cosPhi": 0.95,
+    "elements": [
+     {
+      "table": "load",
+      "name": "LD_F1",
+      "share": 1.0
+     }
+    ],
+    "onElementLoss": "shed"
+   },
+   {
+    "id": "LOAD_F2",
+    "cosPhi": 0.95,
+    "elements": [
+     {
+      "table": "load",
+      "name": "LD_F2",
+      "share": 1.0
      }
     ],
     "onElementLoss": "shed"
@@ -444,5 +458,13 @@
    }
   ]
  },
- "islandGridFormingAsPV": false
+ "islandGridFormingAsPV": false,
+ "contingencyResponse": {
+  "shedOnTransfer": {
+   "BC10": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ]
+  }
+ }
 }

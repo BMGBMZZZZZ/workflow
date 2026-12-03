@@ -149,7 +149,12 @@ def validate(b: Bound) -> None:
             if fb not in {int(b.net[tab].at[i, c]) for c in ends}:
                 raise BindingError(f"保护 {pr['id']} 的校核点 {pr['faultBus']} 不是 {pr['branch']} 的端点")
     for key, groups in (b.binding.get("contingencyResponse") or {}).items():
-        if isinstance(groups, list) and set(groups) - set(b.loads):   # 拼错的组名会被静默忽略，在这里拦下
+        # 拼错的组名、开关号会被静默忽略，在这里拦下
+        if isinstance(groups, dict):      # shedOnTransfer 按转供合上的开关给出
+            if set(groups) - set(b.switches):
+                raise BindingError(f"contingencyResponse.{key} 引用了未定义的开关：{sorted(set(groups) - set(b.switches))}")
+            groups = [g for v in groups.values() for g in v]
+        if isinstance(groups, list) and set(groups) - set(b.loads):
             raise BindingError(f"contingencyResponse.{key} 引用了未定义的负荷组：{sorted(set(groups) - set(b.loads))}")
     for s in el["switches"]:
         if s.get("ratedKA") is not None and float(s["ratedKA"]) <= 0:

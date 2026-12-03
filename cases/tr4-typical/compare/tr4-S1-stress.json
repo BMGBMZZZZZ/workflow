@@ -31,40 +31,40 @@
  },
  "energy": {
   "hours": 8760,
-  "segments": 8826,
-  "hoursSplit": 33,
+  "segments": 8850,
+  "hoursSplit": 45,
   "demand_mw": {
    "maxAbsDiff": 0.0,
    "atHour": 450,
    "hoursOverTol": 0
   },
   "load_mw": {
-   "maxAbsDiff": 17.664014,
+   "maxAbsDiff": 8.464934,
    "atHour": 823,
-   "hoursOverTol": 174
+   "hoursOverTol": 175
   },
   "shed_mw": {
-   "maxAbsDiff": 17.664014,
+   "maxAbsDiff": 8.464934,
    "atHour": 823,
-   "hoursOverTol": 174
+   "hoursOverTol": 175
   },
   "pv_mw": {
-   "maxAbsDiff": 1.312277789,
+   "maxAbsDiff": 0.586046211,
    "atHour": 1743,
    "hoursOverTol": 1
   },
   "ess_mw": {
-   "maxAbsDiff": 10.463642,
+   "maxAbsDiff": 8.262722,
    "atHour": 4746,
-   "hoursOverTol": 36
+   "hoursOverTol": 32
   },
   "grid_mw": {
-   "maxAbsDiff": 16.79816,
-   "atHour": 1015,
-   "hoursOverTol": 167
+   "maxAbsDiff": 8.28216,
+   "atHour": 4879,
+   "hoursOverTol": 164
   },
   "soc": {
-   "maxAbsDiff": 0.027535903,
+   "maxAbsDiff": 0.021744008,
    "atHour": 4746,
    "hoursOverTol": 675
   },
@@ -75,9 +75,9 @@
   "firstDivergentHour": 354,
   "elbalanceFlags": {
    "CURTAILED": 418,
-   "IMPORT_CAP_BINDING": 814,
-   "LOAD_SHED": 160,
-   "RESERVE_USED": 814
+   "IMPORT_CAP_BINDING": 818,
+   "LOAD_SHED": 166,
+   "RESERVE_USED": 818
   },
   "tr4States": {
    "G_IMPORT": 3309,
@@ -88,11 +88,11 @@
    "G_SHED": 141
   },
   "shedHours": {
-   "workflow": 160,
+   "workflow": 166,
    "tr4": 141,
-   "both": 127,
-   "onlyWorkflow": 33,
-   "onlyTr4": 14
+   "both": 132,
+   "onlyWorkflow": 34,
+   "onlyTr4": 9
   },
   "totals": {
    "demandMWh": {
@@ -101,24 +101,24 @@
     "diff": 0.0
    },
    "servedMWh": {
-    "workflow": 267914.0891,
+    "workflow": 268851.6392,
     "tr4": 269432.9602,
-    "diff": -1518.871144
+    "diff": -581.320987
    },
    "shedMWh": {
-    "workflow": 2200.2519,
+    "workflow": 1262.7018,
     "tr4": 681.3808,
-    "diff": 1518.871144
+    "diff": 581.320987
    },
    "importMWh": {
-    "workflow": 100871.1418,
+    "workflow": 101807.7765,
     "tr4": 102388.5405,
-    "diff": -1517.398656
+    "diff": -580.763997
    },
    "pvUsedMWh": {
-    "workflow": 170231.9373,
+    "workflow": 170232.6635,
     "tr4": 170233.2498,
-    "diff": -1.312536
+    "diff": -0.586304
    },
    "pvAvailMWh": {
     "workflow": 180031.1648,
@@ -128,14 +128,14 @@
    "socMin": {
     "workflow": 0.1006,
     "tr4": 0.1,
-    "diff": 0.000581
+    "diff": 0.000594
    }
   }
  },
  "qsts": {
   "hours": 8760,
-  "controlStateMatchesStatic": 8571,
-  "controlOrInjectionDiffers": 189,
+  "controlStateMatchesStatic": 8570,
+  "controlOrInjectionDiffers": 190,
   "firstControlDiffHours": [
    0,
    1,
@@ -149,38 +149,38 @@
    356
   ],
   "vmin": {
-   "maxAbsDiffAll": 0.03466367,
-   "atHour": 823,
+   "maxAbsDiffAll": 0.022948994,
+   "atHour": 2202,
    "maxAbsDiffSameControl": 0.0,
    "atHourSameControl": 7
   },
   "vmax": {
-   "maxAbsDiffAll": 3.6844e-05,
+   "maxAbsDiffAll": 1.6453e-05,
    "atHour": 1743,
    "maxAbsDiffSameControl": 0.0,
    "atHourSameControl": 6109
   },
   "loadingMax": {
-   "maxAbsDiffAll": 41.099164048,
-   "atHour": 823,
+   "maxAbsDiffAll": 27.256849121,
+   "atHour": 2202,
    "maxAbsDiffSameControl": 1.481e-06,
    "atHourSameControl": 7092
   },
   "lossMW": {
-   "maxAbsDiffAll": 0.606984135,
+   "maxAbsDiffAll": 0.284414077,
    "atHour": 823,
    "maxAbsDiffSameControl": 1.1e-08,
    "atHourSameControl": 5268
   },
   "slackMW": {
-   "maxAbsDiffAll": 17.361410566,
-   "atHour": 1015,
+   "maxAbsDiffAll": 8.4952518,
+   "atHour": 4879,
    "maxAbsDiffSameControl": 1.902e-06,
    "atHourSameControl": 6989
   },
   "annual": {
    "lossMWh": {
-    "workflow": 4354.52,
+    "workflow": 4382.83,
     "tr4Rerun": 4394.4
    },
    "vmin": {
@@ -1162,7 +1162,7 @@
   "mode": "G01",
   "coverage": {
    "networkStates": 1,
-   "intervals": 8826,
+   "intervals": 8850,
    "intervalsSelected": 152,
    "solves": 3800,
    "notConverged": 0
@@ -1180,6 +1180,8 @@
     "wfLostLoadMaxMW": 0.0,
     "wfInterruptedLoadMaxMW": 0.0,
     "wfWorst": null,
+    "wfShedGroups": [],
+    "wfTrafoMaxPct": null,
     "wfViolations": 0,
     "tr4SuccessorQsts": {
      "netShedMWh": 0.0,
@@ -1204,13 +1206,21 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 0.0,
-    "wfInterruptedLoadMaxMW": 20.7,
+    "wfLostLoadMaxMW": 18.398,
+    "wfInterruptedLoadMaxMW": 11.501,
     "wfWorst": [
-     "trafo:T1",
-     163.1
+     "source:PV1",
+     109.4
     ],
-    "wfViolations": 18,
+    "wfShedGroups": [
+     "LOAD_X1",
+     "LOAD_X2"
+    ],
+    "wfTrafoMaxPct": [
+     "trafo:T1",
+     89.7
+    ],
+    "wfViolations": 4,
     "tr4SuccessorQsts": {
      "netShedMWh": 227405.8,
      "netShedHours": 8760,
@@ -1236,13 +1246,21 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 0.0,
-    "wfInterruptedLoadMaxMW": 20.7,
+    "wfLostLoadMaxMW": 18.398,
+    "wfInterruptedLoadMaxMW": 11.501,
     "wfWorst": [
-     "trafo:T2",
-     188.6
+     "source:PV1",
+     109.4
     ],
-    "wfViolations": 13,
+    "wfShedGroups": [
+     "LOAD_X1",
+     "LOAD_X2"
+    ],
+    "wfTrafoMaxPct": [
+     "trafo:T2",
+     94.6
+    ],
+    "wfViolations": 4,
     "tr4SuccessorQsts": {
      "netShedMWh": 71968.8,
      "netShedHours": 7464,
@@ -1268,13 +1286,21 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 0.0,
-    "wfInterruptedLoadMaxMW": 20.7,
+    "wfLostLoadMaxMW": 18.398,
+    "wfInterruptedLoadMaxMW": 11.501,
     "wfWorst": [
-     "trafo:T1",
-     188.6
+     "source:PV1",
+     109.4
     ],
-    "wfViolations": 13,
+    "wfShedGroups": [
+     "LOAD_X1",
+     "LOAD_X2"
+    ],
+    "wfTrafoMaxPct": [
+     "trafo:T1",
+     94.6
+    ],
+    "wfViolations": 4,
     "tr4SuccessorQsts": {
      "netShedMWh": 71968.8,
      "netShedHours": 7464,
@@ -1300,13 +1326,21 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 0.0,
-    "wfInterruptedLoadMaxMW": 20.7,
+    "wfLostLoadMaxMW": 18.398,
+    "wfInterruptedLoadMaxMW": 11.501,
     "wfWorst": [
-     "trafo:T2",
-     188.6
+     "source:PV1",
+     109.4
     ],
-    "wfViolations": 13,
+    "wfShedGroups": [
+     "LOAD_X1",
+     "LOAD_X2"
+    ],
+    "wfTrafoMaxPct": [
+     "trafo:T2",
+     94.6
+    ],
+    "wfViolations": 4,
     "tr4SuccessorQsts": {
      "netShedMWh": 71968.8,
      "netShedHours": 7464,
@@ -1332,13 +1366,21 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 0.0,
-    "wfInterruptedLoadMaxMW": 20.7,
+    "wfLostLoadMaxMW": 18.398,
+    "wfInterruptedLoadMaxMW": 11.501,
     "wfWorst": [
-     "trafo:T1",
-     188.6
+     "source:PV1",
+     109.4
     ],
-    "wfViolations": 13,
+    "wfShedGroups": [
+     "LOAD_X1",
+     "LOAD_X2"
+    ],
+    "wfTrafoMaxPct": [
+     "trafo:T1",
+     94.6
+    ],
+    "wfViolations": 4,
     "tr4SuccessorQsts": {
      "netShedMWh": 71968.8,
      "netShedHours": 7464,
@@ -1642,9 +1684,9 @@
    {
     "branch": "line:C_PV3",
     "normalA": 449.8,
-    "n1A": 468.1,
-    "n1By": "tie:BC35",
-    "settingBasisA": 702.1,
+    "n1A": 449.8,
+    "n1By": "line:TL1",
+    "settingBasisA": 674.7,
     "tr4IlMaxA": 449.8,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 449.8
@@ -1652,9 +1694,9 @@
    {
     "branch": "line:C_PV4",
     "normalA": 449.8,
-    "n1A": 468.1,
-    "n1By": "tie:BC35",
-    "settingBasisA": 702.1,
+    "n1A": 449.8,
+    "n1By": "line:TL1",
+    "settingBasisA": 674.7,
     "tr4IlMaxA": 449.8,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 449.8
@@ -1662,9 +1704,9 @@
    {
     "branch": "line:FX1",
     "normalA": 591.0,
-    "n1A": 620.2,
-    "n1By": "line:TL1",
-    "settingBasisA": 930.3,
+    "n1A": 591.0,
+    "n1By": "line:C_PV1",
+    "settingBasisA": 886.5,
     "tr4IlMaxA": 591.0,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 591.0
@@ -1672,9 +1714,9 @@
    {
     "branch": "line:FX2",
     "normalA": 591.0,
-    "n1A": 620.2,
-    "n1By": "line:TL1",
-    "settingBasisA": 930.3,
+    "n1A": 591.0,
+    "n1By": "line:C_PV1",
+    "settingBasisA": 886.5,
     "tr4IlMaxA": 591.0,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 591.0
@@ -1682,9 +1724,9 @@
    {
     "branch": "line:LF1",
     "normalA": 1232.4,
-    "n1A": 1296.5,
-    "n1By": "line:TL1",
-    "settingBasisA": 1944.7,
+    "n1A": 1232.4,
+    "n1By": "line:C_PV1",
+    "settingBasisA": 1848.5,
     "tr4IlMaxA": 1232.4,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 1232.4
@@ -1692,9 +1734,9 @@
    {
     "branch": "line:LF2",
     "normalA": 1232.4,
-    "n1A": 1296.5,
-    "n1By": "line:TL1",
-    "settingBasisA": 1944.7,
+    "n1A": 1232.4,
+    "n1By": "line:C_PV1",
+    "settingBasisA": 1848.5,
     "tr4IlMaxA": 1232.4,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 1232.4
@@ -1702,9 +1744,9 @@
    {
     "branch": "line:TL1",
     "normalA": 369.7,
-    "n1A": 777.8,
+    "n1A": 390.2,
     "n1By": "line:TL2",
-    "settingBasisA": 1166.8,
+    "settingBasisA": 585.3,
     "tr4IlMaxA": 369.7,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 411.3
@@ -1712,9 +1754,9 @@
    {
     "branch": "line:TL2",
     "normalA": 369.7,
-    "n1A": 777.8,
+    "n1A": 390.2,
     "n1By": "line:TL1",
-    "settingBasisA": 1166.8,
+    "settingBasisA": 585.3,
     "tr4IlMaxA": 369.7,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 411.3
@@ -1722,16 +1764,16 @@
    {
     "branch": "switch:BC10",
     "normalA": null,
-    "n1A": 1296.4,
-    "n1By": "line:TL1",
-    "settingBasisA": 1944.6
+    "n1A": 650.3,
+    "n1By": "line:TL2",
+    "settingBasisA": 975.5
    },
    {
     "branch": "switch:BC35",
-    "normalA": 279.0,
-    "n1A": 689.4,
-    "n1By": "line:TL1",
-    "settingBasisA": 1034.1,
+    "normalA": 349.6,
+    "n1A": 466.2,
+    "n1By": "line:C_PV3",
+    "settingBasisA": 699.3,
     "tr4IlMaxA": 281.2,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 408.5
@@ -1739,16 +1781,16 @@
    {
     "branch": "switch:PCC",
     "normalA": 558.1,
-    "n1A": 604.0,
-    "n1By": "line:TL1",
-    "settingBasisA": 906.0
+    "n1A": 601.2,
+    "n1By": "line:C_PV1",
+    "settingBasisA": 901.9
    },
    {
     "branch": "trafo:T1:hv",
     "normalA": 369.7,
-    "n1A": 777.8,
+    "n1A": 390.2,
     "n1By": "line:TL2",
-    "settingBasisA": 1166.8,
+    "settingBasisA": 585.3,
     "tr4IlMaxA": 369.7,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 411.3
@@ -1756,16 +1798,16 @@
    {
     "branch": "trafo:T1:lv",
     "normalA": 1232.3,
-    "n1A": 2592.8,
+    "n1A": 1300.7,
     "n1By": "line:TL2",
-    "settingBasisA": 3889.2
+    "settingBasisA": 1951.0
    },
    {
     "branch": "trafo:T2:hv",
     "normalA": 369.7,
-    "n1A": 777.8,
+    "n1A": 390.2,
     "n1By": "line:TL1",
-    "settingBasisA": 1166.8,
+    "settingBasisA": 585.3,
     "tr4IlMaxA": 369.7,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 411.3
@@ -1773,12 +1815,12 @@
    {
     "branch": "trafo:T2:lv",
     "normalA": 1232.3,
-    "n1A": 2592.8,
+    "n1A": 1300.7,
     "n1By": "line:TL1",
-    "settingBasisA": 3889.2
+    "settingBasisA": 1951.0
    }
   ],
-  "violations": 142
+  "violations": 92
  },
  "committed": {
   "energy": {
@@ -1788,19 +1830,19 @@
    },
    "servedPct": {
     "committed": 99.748,
-    "workflow": 99.185
+    "workflow": 99.533
    },
    "shedMWh": {
     "committed": 681.4,
-    "workflow": 2200.3
+    "workflow": 1262.7
    },
    "shedHours": {
     "committed": 141,
-    "workflow": 160
+    "workflow": 166
    },
    "importMWh": {
     "committed": 102388.5,
-    "workflow": 100871.1
+    "workflow": 101807.8
    },
    "pvUsedPct": {
     "committed": 94.56,
@@ -1816,30 +1858,38 @@
    },
    "importCapHours": {
     "committed": 942,
-    "workflow": 814
+    "workflow": 818
    },
-   "servedPct[LOAD_F]": {
+   "servedPct[LOAD_X1]": {
+    "committed": null,
+    "workflow": 98.103
+   },
+   "servedPct[LOAD_X2]": {
+    "committed": null,
+    "workflow": 99.793
+   },
+   "servedPct[LOAD_F1]": {
     "committed": null,
     "workflow": 100.0
    },
-   "servedPct[LOAD_X]": {
+   "servedPct[LOAD_F2]": {
     "committed": null,
-    "workflow": 98.167
+    "workflow": 100.0
    },
    "sheds": {
     "committed": null,
-    "workflow": 33
+    "workflow": 45
    },
    "restores": {
     "committed": null,
-    "workflow": 33
+    "workflow": 45
    }
   },
   "qsts": {
    "lossMWh": {
     "committed": 4394.4,
     "tr4Rerun": 4394.4,
-    "workflow": 4354.5
+    "workflow": 4382.8
    },
    "vminPu": {
     "committed": 0.95092,

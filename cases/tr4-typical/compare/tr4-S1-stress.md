@@ -9,19 +9,21 @@ tr4 重跑与入库的潮流年度指标完全一致。
 | 指标 | 入库 | tr4 重跑 | workflow |
 |---|---|---|---|
 | 能量层 demandMWh | 270114.3 | — | 270114.3 |
-| 能量层 servedPct | 99.748 | — | 99.185 |
-| 能量层 shedMWh | 681.4 | — | 2200.3 |
-| 能量层 shedHours | 141 | — | 160 |
-| 能量层 importMWh | 102388.5 | — | 100871.1 |
+| 能量层 servedPct | 99.748 | — | 99.533 |
+| 能量层 shedMWh | 681.4 | — | 1262.7 |
+| 能量层 shedHours | 141 | — | 166 |
+| 能量层 importMWh | 102388.5 | — | 101807.8 |
 | 能量层 pvUsedPct | 94.56 | — | 94.56 |
 | 能量层 socMin | 0.1 | — | 0.101 |
 | 能量层 curtailedHours | 418 | — | 418 |
-| 能量层 importCapHours | 942 | — | 814 |
-| 能量层 servedPct[LOAD_F] | None | — | 100.0 |
-| 能量层 servedPct[LOAD_X] | None | — | 98.167 |
-| 能量层 sheds | None | — | 33 |
-| 能量层 restores | None | — | 33 |
-| 潮流 lossMWh | 4394.4 | 4394.4 | 4354.5 |
+| 能量层 importCapHours | 942 | — | 818 |
+| 能量层 servedPct[LOAD_X1] | None | — | 98.103 |
+| 能量层 servedPct[LOAD_X2] | None | — | 99.793 |
+| 能量层 servedPct[LOAD_F1] | None | — | 100.0 |
+| 能量层 servedPct[LOAD_F2] | None | — | 100.0 |
+| 能量层 sheds | None | — | 45 |
+| 能量层 restores | None | — | 45 |
+| 潮流 lossMWh | 4394.4 | 4394.4 | 4382.8 |
 | 潮流 vminPu | 0.95092 | 0.95092 | 0.95092 |
 | 潮流 vmaxPu | 1.00308 | 1.00308 | 1.00308 |
 | 潮流 loadingMaxPct | 89.64 | 89.64 | 89.64 |
@@ -32,47 +34,47 @@ tr4 重跑与入库的潮流年度指标完全一致。
 
 ### 能量层（逐时 8760 h）
 
-调度分段 8826 段，其中 33 个小时被切负荷、复电或 SOC 边界切成几段（按小时汇总后比较）。
+调度分段 8850 段，其中 45 个小时被切负荷、复电或 SOC 边界切成几段（按小时汇总后比较）。
 
 | 量 | 最大偏差 | 发生时刻 h | 偏差超过容差的小时数（功率 1e-05 MW，SOC 1e-06） |
 |---|---|---|---|
 | demand_mw | 0.0 | 450 | 0 |
-| load_mw | 17.664014 | 823 | 174 |
-| shed_mw | 17.664014 | 823 | 174 |
-| pv_mw | 1.312277789 | 1743 | 1 |
-| ess_mw | 10.463642 | 4746 | 36 |
-| grid_mw | 16.79816 | 1015 | 167 |
-| soc | 0.027535903 | 4746 | 675 |
+| load_mw | 8.464934 | 823 | 175 |
+| shed_mw | 8.464934 | 823 | 175 |
+| pv_mw | 0.586046211 | 1743 | 1 |
+| ess_mw | 8.262722 | 4746 | 32 |
+| grid_mw | 8.28216 | 4879 | 164 |
+| soc | 0.021744008 | 4746 | 675 |
 
 | 年合计 | workflow | tr4 | 差 |
 |---|---|---|---|
 | demandMWh | 270114.341 | 270114.341 | 0.0 |
-| servedMWh | 267914.0891 | 269432.9602 | -1518.871144 |
-| shedMWh | 2200.2519 | 681.3808 | 1518.871144 |
-| importMWh | 100871.1418 | 102388.5405 | -1517.398656 |
-| pvUsedMWh | 170231.9373 | 170233.2498 | -1.312536 |
+| servedMWh | 268851.6392 | 269432.9602 | -581.320987 |
+| shedMWh | 1262.7018 | 681.3808 | 581.320987 |
+| importMWh | 101807.7765 | 102388.5405 | -580.763997 |
+| pvUsedMWh | 170232.6635 | 170233.2498 | -0.586304 |
 | pvAvailMWh | 180031.1648 | 180031.1648 | 0.0 |
-| socMin | 0.1006 | 0.1 | 0.000581 |
+| socMin | 0.1006 | 0.1 | 0.000594 |
 
-切负荷小时：workflow 160，tr4 141，同时切 127，仅 workflow 33，仅 tr4 14。
+切负荷小时：workflow 166，tr4 141，同时切 132，仅 workflow 34，仅 tr4 9。
 
-el-banlance 标志（小时数）：{'CURTAILED': 418, 'IMPORT_CAP_BINDING': 814, 'LOAD_SHED': 160, 'RESERVE_USED': 814}；tr4 状态计数：{'G_IMPORT': 3309, 'G_ESS_DISCHARGE': 2101, 'G_PV_CHARGE': 1990, 'G_RESERVE_USED': 801, 'G_PV_CURTAIL': 418, 'G_SHED': 141}；首个注入偏差小时：354
+el-banlance 标志（小时数）：{'CURTAILED': 418, 'IMPORT_CAP_BINDING': 818, 'LOAD_SHED': 166, 'RESERVE_USED': 818}；tr4 状态计数：{'G_IMPORT': 3309, 'G_ESS_DISCHARGE': 2101, 'G_PV_CHARGE': 1990, 'G_RESERVE_USED': 801, 'G_PV_CURTAIL': 418, 'G_SHED': 141}；首个注入偏差小时：354
 
 ### 全年潮流（逐时）
 
-控制状态与静态网络一致且能量层注入相同的小时：8571，其余：189（前几个：[0, 1, 2, 3, 4, 5, 6, 354, 355, 356]）
+控制状态与静态网络一致且能量层注入相同的小时：8570，其余：190（前几个：[0, 1, 2, 3, 4, 5, 6, 354, 355, 356]）
 
 | 量 | 全年最大偏差 | 时刻 h | 控制与注入均一致时最大偏差 | 时刻 h |
 |---|---|---|---|---|
-| vmin | 0.03466367 | 823 | 0.0 | 7 |
-| vmax | 3.6844e-05 | 1743 | 0.0 | 6109 |
-| loadingMax | 41.099164048 | 823 | 1.481e-06 | 7092 |
-| lossMW | 0.606984135 | 823 | 1.1e-08 | 5268 |
-| slackMW | 17.361410566 | 1015 | 1.902e-06 | 6989 |
+| vmin | 0.022948994 | 2202 | 0.0 | 7 |
+| vmax | 1.6453e-05 | 1743 | 0.0 | 6109 |
+| loadingMax | 27.256849121 | 2202 | 1.481e-06 | 7092 |
+| lossMW | 0.284414077 | 823 | 1.1e-08 | 5268 |
+| slackMW | 8.4952518 | 4879 | 1.902e-06 | 6989 |
 
 | 年度指标 | workflow | tr4 重跑 |
 |---|---|---|
-| lossMWh | 4354.52 | 4394.4 |
+| lossMWh | 4382.83 | 4394.4 |
 | vmin | [0.95092, 'X1', 7] | [0.95092, 'X1', 7] |
 | vmax | [1.00308, 'PV1', 1500] | [1.00308, None, 1500] |
 | loadingMax | ('trafo:T1', 89.64271058195574) | ['T1', 89.64] |
@@ -163,16 +165,16 @@ workflow：128 组合 → 合法 12；tr4：含接地开关合法 24，主回路
 
 ### N-1（G01）
 
-workflow 覆盖：{'networkStates': 1, 'intervals': 8826, 'intervalsSelected': 152, 'solves': 3800, 'notConverged': 0}；事故后越限 142 条。
+workflow 覆盖：{'networkStates': 1, 'intervals': 8850, 'intervalsSelected': 152, 'solves': 3800, 'notConverged': 0}；事故后越限 92 条。
 
-| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | tr4 后继方式全年潮流：网络切负荷 MWh / h，最重 % | workflow 事故 | workflow 结论 | 转供操作 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % |
-|---|---|---|---|---|---|---|---|---|---|---|
-| PCC | I01 | 无需操作 | 可转供 | 0 / 0，T1 89.64 | infeed:PCC | ISLANDING | — | None | 0.0（0.0） | None |
-| BC35 | G03 | 合 BC10 | 可转供 | 227406 / 8760，T1 83.01（不收敛 8751 h） | tie:BC35 | violations | 合 BC10 | True | 0.0（20.7） | ['trafo:T1', 163.1] |
-| TL1 | G09 | 合 BC10 | 可转供 | 71968.8 / 7464，T2 99.73 | line:TL1 | violations | 合 BC10，断 T1 | True | 0.0（20.7） | ['trafo:T2', 188.6] |
-| TL2 | G05 | 合 BC10 | 可转供 | 71968.8 / 7464，T1 99.73 | line:TL2 | violations | 合 BC10，断 T2 | True | 0.0（20.7） | ['trafo:T1', 188.6] |
-| T1 | G09 | 合 BC10 | 可转供 | 71968.8 / 7464，T2 99.73 | trafo:T1 | violations | 合 BC10，断 TL1 | True | 0.0（20.7） | ['trafo:T2', 188.6] |
-| T2 | G05 | 合 BC10 | 可转供 | 71968.8 / 7464，T1 99.73 | trafo:T2 | violations | 合 BC10，断 TL2 | True | 0.0（20.7） | ['trafo:T1', 188.6] |
+| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | tr4 后继方式全年潮流：网络切负荷 MWh / h，最重 % | workflow 事故 | workflow 结论 | 转供操作 | 备自投联切 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % | 转供后主变最大负载率 % |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| PCC | I01 | 无需操作 | 可转供 | 0 / 0，T1 89.64 | infeed:PCC | ISLANDING | — | — | None | 0.0（0.0） | None | — |
+| BC35 | G03 | 合 BC10 | 可转供 | 227406 / 8760，T1 83.01（不收敛 8751 h） | tie:BC35 | violations | 合 BC10 | LOAD_X1、LOAD_X2 | True | 18.398（11.501） | ['source:PV1', 109.4] | ['trafo:T1', 89.7] |
+| TL1 | G09 | 合 BC10 | 可转供 | 71968.8 / 7464，T2 99.73 | line:TL1 | violations | 合 BC10，断 T1 | LOAD_X1、LOAD_X2 | True | 18.398（11.501） | ['source:PV1', 109.4] | ['trafo:T2', 94.6] |
+| TL2 | G05 | 合 BC10 | 可转供 | 71968.8 / 7464，T1 99.73 | line:TL2 | violations | 合 BC10，断 T2 | LOAD_X1、LOAD_X2 | True | 18.398（11.501） | ['source:PV1', 109.4] | ['trafo:T1', 94.6] |
+| T1 | G09 | 合 BC10 | 可转供 | 71968.8 / 7464，T2 99.73 | trafo:T1 | violations | 合 BC10，断 TL1 | LOAD_X1、LOAD_X2 | True | 18.398（11.501） | ['source:PV1', 109.4] | ['trafo:T2', 94.6] |
+| T2 | G05 | 合 BC10 | 可转供 | 71968.8 / 7464，T1 99.73 | trafo:T2 | violations | 合 BC10，断 TL2 | LOAD_X1、LOAD_X2 | True | 18.398（11.501） | ['source:PV1', 109.4] | ['trafo:T1', 94.6] |
 
 | 支路 | 正常最大 A | N-1 最大 A | N-1 由 | 整定基础值 A（×K_ss） | tr4 I_L.max A（场景） | tr4 含 N-1 A |
 |---|---|---|---|---|---|---|
@@ -182,18 +184,18 @@ workflow 覆盖：{'networkStates': 1, 'intervals': 8826, 'intervalsSelected': 1
 | line:C_ESS4 | 317.2 | 412.5 | line:C_ESS1 | 618.8 | 317.2（stress） | 357.2 |
 | line:C_PV1 | 449.8 | 449.8 | line:TL1 | 674.7 | 449.8（stress） | 449.8 |
 | line:C_PV2 | 449.8 | 449.8 | line:TL1 | 674.7 | 449.8（stress） | 449.8 |
-| line:C_PV3 | 449.8 | 468.1 | tie:BC35 | 702.1 | 449.8（stress） | 449.8 |
-| line:C_PV4 | 449.8 | 468.1 | tie:BC35 | 702.1 | 449.8（stress） | 449.8 |
-| line:FX1 | 591.0 | 620.2 | line:TL1 | 930.3 | 591.0（stress） | 591.0 |
-| line:FX2 | 591.0 | 620.2 | line:TL1 | 930.3 | 591.0（stress） | 591.0 |
-| line:LF1 | 1232.4 | 1296.5 | line:TL1 | 1944.7 | 1232.4（stress） | 1232.4 |
-| line:LF2 | 1232.4 | 1296.5 | line:TL1 | 1944.7 | 1232.4（stress） | 1232.4 |
-| line:TL1 | 369.7 | 777.8 | line:TL2 | 1166.8 | 369.7（stress） | 411.3 |
-| line:TL2 | 369.7 | 777.8 | line:TL1 | 1166.8 | 369.7（stress） | 411.3 |
-| switch:BC10 | None | 1296.4 | line:TL1 | 1944.6 | None（None） | None |
-| switch:BC35 | 279.0 | 689.4 | line:TL1 | 1034.1 | 281.2（stress） | 408.5 |
-| switch:PCC | 558.1 | 604.0 | line:TL1 | 906.0 | None（None） | None |
-| trafo:T1:hv | 369.7 | 777.8 | line:TL2 | 1166.8 | 369.7（stress） | 411.3 |
-| trafo:T1:lv | 1232.3 | 2592.8 | line:TL2 | 3889.2 | None（None） | None |
-| trafo:T2:hv | 369.7 | 777.8 | line:TL1 | 1166.8 | 369.7（stress） | 411.3 |
-| trafo:T2:lv | 1232.3 | 2592.8 | line:TL1 | 3889.2 | None（None） | None |
+| line:C_PV3 | 449.8 | 449.8 | line:TL1 | 674.7 | 449.8（stress） | 449.8 |
+| line:C_PV4 | 449.8 | 449.8 | line:TL1 | 674.7 | 449.8（stress） | 449.8 |
+| line:FX1 | 591.0 | 591.0 | line:C_PV1 | 886.5 | 591.0（stress） | 591.0 |
+| line:FX2 | 591.0 | 591.0 | line:C_PV1 | 886.5 | 591.0（stress） | 591.0 |
+| line:LF1 | 1232.4 | 1232.4 | line:C_PV1 | 1848.5 | 1232.4（stress） | 1232.4 |
+| line:LF2 | 1232.4 | 1232.4 | line:C_PV1 | 1848.5 | 1232.4（stress） | 1232.4 |
+| line:TL1 | 369.7 | 390.2 | line:TL2 | 585.3 | 369.7（stress） | 411.3 |
+| line:TL2 | 369.7 | 390.2 | line:TL1 | 585.3 | 369.7（stress） | 411.3 |
+| switch:BC10 | None | 650.3 | line:TL2 | 975.5 | None（None） | None |
+| switch:BC35 | 349.6 | 466.2 | line:C_PV3 | 699.3 | 281.2（stress） | 408.5 |
+| switch:PCC | 558.1 | 601.2 | line:C_PV1 | 901.9 | None（None） | None |
+| trafo:T1:hv | 369.7 | 390.2 | line:TL2 | 585.3 | 369.7（stress） | 411.3 |
+| trafo:T1:lv | 1232.3 | 1300.7 | line:TL2 | 1951.0 | None（None） | None |
+| trafo:T2:hv | 369.7 | 390.2 | line:TL1 | 585.3 | 369.7（stress） | 411.3 |
+| trafo:T2:lv | 1232.3 | 1300.7 | line:TL1 | 1951.0 | None（None） | None |

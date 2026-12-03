@@ -8,7 +8,12 @@
 
 > v0.5 更新：用 tr4 典型方案（[cases/tr4-typical](cases/tr4-typical/README.md)，S1/S3/S5/S7 并网方案）做跑通测试，测试报告见 [REPORT](cases/tr4-typical/REPORT.md)。据此修了四处：保护灵敏度改按保护所在支路流过的电流（绑定新增可选字段 `shortCircuit.protection[].branch`；不给时仍按母线总电流，校核点有其它馈入时会高估）；孤网下判合环；调度宿主的购电越限、孤网缺电标志转成告警；全年逐段潮流与 N-1 的越限进入 findings 和运行摘要。
 
-> **v0.6 更新（本次）**：
+> **v0.7 更新（本次）**：
+> - **备自投按开关联切**：`contingencyResponse.shedOnTransfer` 可写成 `{开关号: [负荷组]}`，只在转供合上该开关时联切（原数组形式表示任何转供都联切）。联切无条件执行，N-1 的失负荷是上界。
+> - **孤网电源 N-1 的上界标记**：N-1 结果新增 `droppedSources`、`assumptionFlags`。孤网失去正在充电的储能、且光伏有出力时，稳态未计光伏过频降功率，越限标 `NO_PV_FREQUENCY_RESPONSE`；对应告警注明上界，并给出措施（储能跳闸联切光伏或快速限发，或按 N-1 配置储能容量）。失去的储能在放电时不标，那时的过载是真实的。
+> - tr4 算例的负荷按馈线拆组（X1、X2、F1、F2，级别错开），合 10 kV 母联转供时联切三级负荷（GB 50059 一、二级负荷判据），测试报告更新为 [REPORT v3](cases/tr4-typical/REPORT.md)。
+>
+> **v0.6 更新**：
 > - **N-1 母联转供与备自投**：绑定新增 `topology.autoTransfer`（按优先顺序试合母联、分段、备用进线，取第一台能恢复全部失电负荷母线且不合环的开关，随后断开空充的串联元件）和按事故号声明的 `topology.transfers`；母联误跳（`tie:`）进入事故集；母联、进线开关按 `ratedKA` / `in_ka` 校核负载率；`contingencyResponse.shedOnTransfer` 为备自投联切。转供后另一台主变是否过载、转供期间短时失电的负荷（`interruptedLoadMaxMW`）都给出。
 > - **调度宿主升到 el-banlance-mg v0.2**：可从孤网起算；购电上限为硬约束，先动用孤岛备用 SOC，再按 fsm-mg 负荷级别整组切负荷；孤网按 SOC_shed 和放电下限分级切负荷，条件恢复后复电。切负荷、动用备用 SOC 进入 findings（`DISPATCH_LOAD_SHED`、`DISPATCH_RESERVE_USED`），调度与账本的核对增加实际供电、缺供和分组供电。
 > - **修正**：N-1 里同组光伏、风电成员退出后，其余成员不再按份额多发（原先孤网会报出 200% 的虚假电源过载）。全年逐段潮流的逐段表增加 `maxLoadingElement` 和只计线路、主变的 `maxBranchLoadingPct`。

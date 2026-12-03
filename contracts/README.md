@@ -60,4 +60,13 @@ fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`）
 
 另外，`55-network.qsts.csv`（逐段表，不在契约内）末尾增加两列：`maxLoadingElement`（该段负载率最高的元件，含开关间隔和电源）和 `maxBranchLoadingPct`（只计线路和主变）。
 
+## v0.7 新增
+
+| 契约 | 新增字段 |
+|---|---|
+| `network-binding.v1` | `contingencyResponse.shedOnTransfer` 增加对象形式 `{开关号: [负荷组]}`：只在转供合上该开关时联切所列负荷组（备自投按开关联切）。原来的数组形式仍有效，表示任何转供都联切。联切无条件执行，N-1 的失负荷因此是上界 |
+| `n1-report.v1` | 每个结论新增 `droppedSources`（事故退出的电源）和 `assumptionFlags`（全部时刻标记的并集）；每条越限新增 `assumptionFlags`（最严重时刻的标记）。目前只有一个标记 `NO_PV_FREQUENCY_RESPONSE`：孤网失去正在充电的可调度电源、且光伏或风电有出力，稳态未计光伏过频降功率，越限是上界 |
+
+两项都只增不改，原有绑定和报告仍然有效。`network-report.v1` 的 N-1 告警（`N1_LIMIT_VIOLATION`）带上界标记时，另有 `upperBound`、`assumptionFlags`、`mitigation` 三个字段；schema 对 findings 条目只约束 `severity`、`code`、`message`，所以不用改 schema。
+
 调度算例 `dispatch-case.v1` 由 el-banlance-mg 定义（见该仓库 `contracts/`）。v0.2 的可选字段：`policy.pcc.importLimit`（`hard` 缺省 / `soft`）、`policy.storage.reserveAtImportCap`、`policy.shed`（`enabled`、`restoreIslandSoc`、`restoreMarginMW`），以及 fsm-mg 配置里的 `config.autoShedPermitted`、`config.pcc`、各负荷组的 `stage` 和 `restoreHoldMin`。

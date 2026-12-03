@@ -13,13 +13,13 @@
     --source     tr4-typical 目录（含 mgflow/、schemes/、profiles/、results/）
     --scheme     方案号，须为并网方案（S1、S3、S5、S7）
     --scenario   base / stress（tr4 mgflow.energy.SCENARIOS）
-    --regime     grid（缺省，全年并网，对应 tr4 01_energy 的 grid/<场景>）/ island（全年孤网，对应 island/<场景>）【v2】
+    --regime     grid（缺省，全年并网，对应 tr4 01_energy 的 grid/<场景>）/ island（全年孤网，对应 island/<场景>）
     --cap-steps  10 kV 电容器组的静态投入档数（缺省全部 0）。tr4 逐时控制、档位逐时继承；
                  workflow 的网络是静态的，按 tr4 全年主导档位给定（见 README“口径差”）
 输出（--out 目录）：
     network.json        pandapower 网络（含并网点外侧母线 GRID、外网 ext_grid、方式开关）
     binding.json        network-binding.v1
-    dispatch-case.json  el-banlance-mg 的 dispatch-case.v1（无失网窗口；全年并网，或【v2】从孤网起算、全年孤网）
+    dispatch-case.json  el-banlance-mg 的 dispatch-case.v1（无失网窗口；全年并网，或从孤网起算、全年孤网）
     profiles.csv        逐时负荷组与光伏可用功率，MW
     case.json           case.v1
     provenance.json     来源提交、输入文件 sha256、生成参数
@@ -28,13 +28,17 @@
        并网：tr4 策略“缺电先放电到孤岛备用 SOC、再购电；购电达上限时动用备用 SOC（放到 soc_min），仍不够再切负荷；
        富余先充电、不上网、余量弃光”映射为 dischargeHours=[[0,24]]、chargeHours=[]、gridReserveSoc=soc_island_reserve、
        maxExportMW=export_cap_mw、maxImportMW=import_cap_mw（硬约束），fsm-mg 的 config.pcc 按同一上限自查。
-       孤网【v2】：从孤网起算，储能作参考源，放到 soc_min 后切负荷；fsm-mg 要求 soc.shed 严格高于 soc_min，
-       取 soc_min + 0.01，SOC 降到该值时 fsm-mg 自动切 X 点（1 级），F 点（2 级）继续放到 soc_min 再切。
+       孤网：从孤网起算，储能作参考源，放到 soc_min 后切负荷；fsm-mg 要求 soc.shed 严格高于 soc_min，
+       取 soc_min + 0.01，SOC 降到该值时 fsm-mg 自动切当前最低一级（X1），其余继续放到 soc_min 再按级切。
        切负荷：tr4 先切 X 点（三级）、再切 F 点（二级及以上），只切缺额（连续）；fsm-mg 只能整组切，
-       映射为 LOAD_X 1 级、LOAD_F 2 级，缺供电量因此大于等于 tr4（见 REPORT）。
+       每个负荷元件（每段的 F、X 馈线各一个）单独成组，按馈线开关减载：LOAD_X1 1 级、LOAD_X2 2 级、
+       LOAD_F1 与 LOAD_F2 3 级（fsm-mg 只有 1～3 级，F 两段同级、一起切）。缺供电量仍大于等于 tr4（见 REPORT）。
        复电：每级恢复条件保持 restoreHoldMin = 10 min 后启动 restMs = 5 min 计时，再提交；tr4 没有复电延时。
-    2. 储能、光伏按台数均分（tr4 set_injections 同式）；SVG 不进潮流（tr4 qsts 同口径）。
-    3. 短路：变流器按电流源，k 取 tr4 限流倍数区间上限（与 tr4 θ_max 一致）。最小方式【v2】按 tr4 θ_min：
+    2. 储能、光伏按台数均分，负荷按段、按 F/X 份额分到各馈线（tr4 set_injections 同式）；SVG 不进潮流（tr4 qsts 同口径）。
+    2a. N-1 转供：按 GB 50059-2011“一台主变停运时，其余主变满足全部一、二级负荷”（条款号未核对），
+       连接两段负荷母线的母联（10 kV 分段，BC10）由备自投合上时联切全部三级负荷（X1、X2）；
+       35 kV 侧转供（BC35、BCH、进线开关）不改变主变台数，不联切。联切按无条件动作建模，失负荷是上限。
+    3. 短路：变流器按电流源，k 取 tr4 限流倍数区间上限（与 tr4 θ_max 一致）。最小方式按 tr4 θ_min：
        光伏不在线、储能只有黑启动机组在线，所以 converterMinK 黑启动储能取 PCS 限流倍数区间下限，其余储能和光伏取 0；
        线路短路终温 70 °C（R 修正 1.2，与 tr4 θ_min 的 r_temp 一致）；不含电动机反馈（workflow 不建模）。
 适用范围：tr4 两段镜像模板的并网方案（S1、S3、S5、S7），全年并网或全年孤网；不含柴发（base.json diesel.enabled=false）。
@@ -58,6 +62,7 @@ SOURCE_PATH = "projects/tr4-typical"
 TIE_RATED_KA = 1.25   # tr4 mgflow/qsts.py：母联、进线间隔额定电流 1250 A
 RESTORE_HOLD_MIN = 10  # 复电前恢复条件保持时间（fsm-mg restoreHoldMin）；tr4 没有复电延时，取值为假设
 SOC_SHED_MARGIN = 0.01  # 孤网 soc.shed = soc_min + 0.01（fsm-mg 要求 soc.shed 严格高于放电下限）
+F_STAGE = 3             # 二级及以上负荷（F 点）的切除级别；fsm-mg 只有 1～3 级，三级负荷（X 点）按段占 1、2 级
 
 
 def sha256(p: Path) -> str:
@@ -156,19 +161,36 @@ def build_network(M, m, cfg: dict, g01: dict, cap_steps: dict):
     return net
 
 
+# ---------------------------------------------------------------- load groups
+def feeder_groups(m) -> list[dict]:
+    """每个负荷元件（每段的 F、X 馈线各一个）单独成一个 fsm-mg 负荷组，按馈线开关减载。
+
+    切除级别：X 点（三级）按段号占 1、2 级，F 点（二级及以上）同为 3 级；fsm-mg 只有 1～3 级（另有 never），
+    所以 F 两段同级、一起切。切除从低级开始、复电从高级开始，与 tr4“先切 X、再切 F”的顺序一致。"""
+    out = []
+    for ld in m.loads:
+        cls = ld["bus"][0]
+        if cls not in ("F", "X"):
+            raise SystemExit(f"负荷 {ld['id']} 不在 F、X 母线上，本转换器只处理 tr4 两段镜像模板")
+        stage = F_STAGE if cls == "F" else int(ld["section"])
+        if stage not in (1, 2, 3) or (cls == "X" and stage >= F_STAGE):
+            raise SystemExit(f"负荷 {ld['id']} 的段号 {ld['section']} 超出 fsm-mg 的切负荷级别（X 点只能占 1、2 级）")
+        out.append({"id": f"LOAD_{ld['bus']}", "element": ld["id"], "bus": ld["bus"], "cls": cls, "section": ld["section"],
+                    "share": float(ld["share"]), "pf": float(ld["pf"]), "stage": stage})
+    return sorted(out, key=lambda g: (g["stage"], g["id"]))
+
+
 # ---------------------------------------------------------------- profiles
-def profiles(M, EN, cfg: dict, scenario: str):
+def profiles(M, EN, cfg: dict, scenario: str, groups: list[dict]):
     shapes = M.load_shapes()
     sc = EN.SCENARIOS[scenario]
-    share_f = cfg["load"]["share_F"]
-    load = 2 * cfg["load_mw_per_section"] * shapes["load_pu"].to_numpy()
+    sec = cfg["load_mw_per_section"] * shapes["load_pu"].to_numpy()   # 每段负荷（两段相同，tr4 energy 同式）
     pv = cfg["pv_mw"] * shapes[sc["pv_shape"]].to_numpy()
-    rows = [{"LOAD_F": float(load[t] * share_f), "LOAD_X": float(load[t] * (1 - share_f)), "PV": float(pv[t])}
-            for t in range(len(shapes))]
+    rows = [{**{g["id"]: float(sec[t] * g["share"]) for g in groups}, "PV": float(pv[t])} for t in range(len(shapes))]
     mods = []
     if sc["load_factor"] != 1.0:
         mods.append({"id": f"{scenario}-load", "startHour": 0, "endHour": len(shapes),
-                     "factors": {"LOAD_F": sc["load_factor"], "LOAD_X": sc["load_factor"]}})
+                     "factors": {g["id"]: sc["load_factor"] for g in groups}})
     for k, (a, b) in enumerate(sc["cloudy_weeks"], 1):
         mods.append({"id": f"{scenario}-cloudy-{k}", "startHour": a, "endHour": b, "factors": {"PV": sc["cloudy_factor"]}})
     return rows, mods
@@ -200,7 +222,7 @@ def protection_rows(src: Path, sid: str, m, mode: str = "G01") -> list[dict]:
     return out
 
 
-def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict]) -> dict:
+def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups: list[dict]) -> dict:
     island_buses = list(m.buses)
     sw_ids = list(modes["G01"]["switches"])
     pv = [s for s in m.sources if s["kind"] == "pv"]
@@ -211,13 +233,14 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict]) -> dict
                 "capacityMW": s["sn"], "pf": {"cosPhi": 1.0}} for s in pv]
     sources += [{"id": s["id"], "kind": "ess", "bus": s["bus"], "element": {"table": "sgen", "name": s["id"]},
                  "gridForming": bool(cfg["pcs"]["gfm"]), "pf": {"cosPhi": 1.0}} for s in ess]
-    ld = cfg["load"]
-    loads = []
-    for gid, tag, pf in (("LOAD_F", "F", ld["pf_F"]), ("LOAD_X", "X", ld["pf_X"])):
-        els = [x for x in m.loads if x["bus"].startswith(tag)]
-        loads.append({"id": gid, "cosPhi": pf,
-                      "elements": [{"table": "load", "name": x["id"], "share": 1.0 / len(els)} for x in els],
-                      "onElementLoss": "shed"})
+    # 每条馈线一个负荷组，单路供电：失去馈线即失去该组
+    loads = [{"id": g["id"], "cosPhi": g["pf"], "elements": [{"table": "load", "name": g["element"], "share": 1.0}],
+              "onElementLoss": "shed"} for g in groups]
+    # 备自投联切：连接两段负荷母线的母联（10 kV 分段）合上时联切全部三级负荷。GB 50059-2011：一台主变停运时，
+    # 其余主变满足全部一、二级负荷（条款号未核对）。35 kV 侧转供不改变主变台数，不联切
+    kv_load = {m.buses[g["bus"]] for g in groups}
+    load_ties = [t for t, a, b in m.ties if m.buses[a] == m.buses[b] and m.buses[a] in kv_load]
+    x_groups = [g["id"] for g in groups if g["cls"] == "X"]
     kv_hi = max(m.buses.values())
     lim = cfg["limits"]
     eq = cfg["equipment"]
@@ -275,6 +298,7 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict]) -> dict
             "protection": prot,
         },
         "islandGridFormingAsPV": False,
+        "contingencyResponse": {"shedOnTransfer": {t: x_groups for t in load_ties}},
     }
 
 
@@ -286,7 +310,7 @@ def M_interval(x):
 
 
 # ---------------------------------------------------------------- dispatch
-def build_dispatch(cfg: dict, sid: str, scenario: str, mods: list[dict], regime: str = "grid") -> dict:
+def build_dispatch(cfg: dict, sid: str, scenario: str, mods: list[dict], groups: list[dict], regime: str = "grid") -> dict:
     """el-banlance-mg v0.2 的调度算例（dispatch-case.v1）。
 
     regime="grid"：全年并网，对应 tr4 01_energy 的 grid/<场景>。购电上限为硬约束：先放到孤岛备用 SOC 再购电，
@@ -311,16 +335,15 @@ def build_dispatch(cfg: dict, sid: str, scenario: str, mods: list[dict], regime:
                      "dischargeEfficiency": pcs["eff_discharge"], "chargeMaxMW": p, "dischargeMaxMW": p}],
         "soc": {"ids": ["ESS"], "bs": None, "shed": shed_soc, "start": None, "delta": 0.01},
         "units": [],
-        # tr4：先切 X 点（三级），再切 F 点（二级及以上）
-        "loads": [{"id": "LOAD_F", "stage": 2, "served": True, "restoreHoldMin": RESTORE_HOLD_MIN},
-                  {"id": "LOAD_X", "stage": 1, "served": True, "restoreHoldMin": RESTORE_HOLD_MIN}],
+        # tr4：先切 X 点（三级），再切 F 点（二级及以上）；按馈线成组：X1 1 级、X2 2 级、F1 与 F2 3 级
+        "loads": [{"id": g["id"], "stage": g["stage"], "served": True, "restoreHoldMin": RESTORE_HOLD_MIN} for g in groups],
         "autoShedPermitted": True,
         "restMs": 300000,
     }
     if not island:
         config["pcc"] = {"maxImportMW": g["import_cap_mw"], "maxExportMW": g["export_cap_mw"]}
     name = cfg.get("name", "")
-    title = (f"tr4-typical {sid}（{name}）全年孤网 {scenario}：储能作参考源，放到 soc_min 后按级切负荷（先 X 后 F）" if island
+    title = (f"tr4-typical {sid}（{name}）全年孤网 {scenario}：储能作参考源，放到 soc_min 后按级切负荷（X1、X2、F）" if island
              else f"tr4-typical {sid}（{name}）全年并网 {scenario}：自发自用、不上网；购电达上限先动用备用 SOC，再按级切负荷")
     return {
         "schema": "dispatch-case.v1",
@@ -393,15 +416,16 @@ def main(argv=None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     net = build_network(M, m, cfg, modes["G01"]["switches"], steps)
     pp.to_json(net, str(out / "network.json"))
-    rows, mods = profiles(M, EN, cfg, a.scenario)
+    groups = feeder_groups(m)
+    rows, mods = profiles(M, EN, cfg, a.scenario, groups)
     with open(out / "profiles.csv", "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=["LOAD_F", "LOAD_X", "PV"])
+        w = csv.DictWriter(fh, fieldnames=[g["id"] for g in groups] + ["PV"])
         w.writeheader()
         for r in rows:
             w.writerow({k: repr(v) for k, v in r.items()})
     prot = protection_rows(src, a.scheme, m)
-    binding = build_binding(cfg, m, modes, a.scheme, prot)
-    dispatch = build_dispatch(cfg, a.scheme, a.scenario, mods, a.regime)
+    binding = build_binding(cfg, m, modes, a.scheme, prot, groups)
+    dispatch = build_dispatch(cfg, a.scheme, a.scenario, mods, groups, a.regime)
     kss = float(M.val(cfg["motor"]["kss"]))
     case = build_case(cfg, a.scheme, a.scenario, kss, a.regime)
     for name, obj in (("binding.json", binding), ("dispatch-case.json", dispatch), ("case.json", case)):

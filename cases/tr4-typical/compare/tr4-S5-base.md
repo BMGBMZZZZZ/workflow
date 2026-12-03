@@ -17,8 +17,10 @@ tr4 重跑与入库的潮流年度指标完全一致。
 | 能量层 socMin | 0.3 | — | 0.3 |
 | 能量层 curtailedHours | 517 | — | 517 |
 | 能量层 importCapHours | 0 | — | 0 |
-| 能量层 servedPct[LOAD_F] | None | — | 100.0 |
-| 能量层 servedPct[LOAD_X] | None | — | 100.0 |
+| 能量层 servedPct[LOAD_X1] | None | — | 100.0 |
+| 能量层 servedPct[LOAD_X2] | None | — | 100.0 |
+| 能量层 servedPct[LOAD_F1] | None | — | 100.0 |
+| 能量层 servedPct[LOAD_F2] | None | — | 100.0 |
 | 能量层 sheds | None | — | 0 |
 | 能量层 restores | None | — | 0 |
 | 潮流 lossMWh | 1461.1 | 1461.1 | 1461.1 |
@@ -140,13 +142,13 @@ workflow：64 组合 → 合法 6；tr4：含接地开关合法 24，主回路�
 
 workflow 覆盖：{'networkStates': 1, 'intervals': 8760, 'intervalsSelected': 161, 'solves': 2576, 'notConverged': 0}；事故后越限 2 条。
 
-| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | tr4 后继方式全年潮流：网络切负荷 MWh / h，最重 % | workflow 事故 | workflow 结论 | 转供操作 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % |
-|---|---|---|---|---|---|---|---|---|---|---|
-| PCC | I01 | 无需操作 | 可转供 | 0 / 0，T1 80.85 | infeed:PCC | ISLANDING | — | None | 0.0（0.0） | None |
-| TL1 | G09 | 合 BC35 | 可转供 | 0 / 0，T1 80.98 | line:TL1 | ok | 合 BC35 | True | 0.0（18.0） | ['source:PV1', 100.0] |
-| TL2 | G05 | 合 BC35 | 可转供 | 0 / 0，T1 80.98 | line:TL2 | ok | 合 BC35 | True | 0.0（0.0） | ['source:PV1', 100.0] |
-| T1 | — | — | 失去单岛供电（部分或全部负荷失电） | — | trafo:T1 | ok | — | None | 18.0（0.0） | ['source:PV1', 100.0] |
-| BC10 | — | — | 失去单岛供电（部分或全部负荷失电） | — | tie:BC10 | ok | — | None | 9.0（0.0） | ['source:PV1', 100.0] |
+| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | tr4 后继方式全年潮流：网络切负荷 MWh / h，最重 % | workflow 事故 | workflow 结论 | 转供操作 | 备自投联切 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % | 转供后主变最大负载率 % |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| PCC | I01 | 无需操作 | 可转供 | 0 / 0，T1 80.85 | infeed:PCC | ISLANDING | — | — | None | 0.0（0.0） | None | — |
+| TL1 | G09 | 合 BC35 | 可转供 | 0 / 0，T1 80.98 | line:TL1 | ok | 合 BC35 | — | True | 0.0（18.0） | ['source:PV1', 100.0] | ['trafo:T1', 81.0] |
+| TL2 | G05 | 合 BC35 | 可转供 | 0 / 0，T1 80.98 | line:TL2 | ok | 合 BC35 | — | True | 0.0（0.0） | ['source:PV1', 100.0] | ['trafo:T1', 81.0] |
+| T1 | — | — | 失去单岛供电（部分或全部负荷失电） | — | trafo:T1 | ok | — | — | None | 18.0（0.0） | ['source:PV1', 100.0] | — |
+| BC10 | — | — | 失去单岛供电（部分或全部负荷失电） | — | tie:BC10 | ok | — | — | None | 9.0（0.0） | ['source:PV1', 100.0] | — |
 
 | 支路 | 正常最大 A | N-1 最大 A | N-1 由 | 整定基础值 A（×K_ss） | tr4 I_L.max A（场景） | tr4 含 N-1 A |
 |---|---|---|---|---|---|---|

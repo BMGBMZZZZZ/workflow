@@ -31,7 +31,10 @@
 * 并网时功率缺额由电网平衡，定功率运行的电源分担后超过额定容量的部分按限幅处理（记入 curtailedMaxMW）；
   孤网时有功缺额由全部在线构网源按额定容量比例分担（下垂的稳态近似），网损由参考源承担；
 * 绑定给出 ``contingencyResponse.shedOnSourceLoss`` 时，孤网失去电源后联切所列负荷组（快速减载）；参考源退出时改由其余在线构网源担任，没有则记为 COLLAPSE；
-* 绑定给出 ``contingencyResponse.shedOnTransfer`` 时，发生转供即联切所列负荷组（备自投联切，用于剩余主变容量不足的接线）；
+* 绑定给出 ``contingencyResponse.shedOnTransfer`` 时，转供动作联切所列负荷组（备自投联切，用于剩余主变容量不足的接线）。
+  给数组时任何转供都联切；给对象（开关号 → 负荷组）时只在转供合上该开关时联切，例如 10 kV 分段备自投合母联
+  时联切三级负荷，35 kV 侧转供不改变主变台数、不联切。联切是无条件的（不看转供后是否真的过载），
+  按过负荷分轮联切的装置在轻载时段切得更少，这里的失负荷是上限；
 * 与主网断开的电源一律按跳闸处理，不形成第二个岛。
 
 不含：事故后的暂态（电压/频率跌落、备自投动作时间与闭锁逻辑、电动机自启动冲击）、母线故障（母线故障时备自投
@@ -117,7 +120,8 @@ def contingencies(b: Bound, classes=CLASSES) -> list[dict]:
 class _Plan:
     """某个运行状态叠加某个事故后的结构结果，同一状态的各时刻复用。"""
     __slots__ = ("status", "detail", "net", "meta", "src_factor", "load_factor", "lost_share", "energized",
-                 "arrays", "transfer", "cap", "shed", "action", "switches", "interrupt_share", "sw_index")
+                 "arrays", "transfer", "cap", "shed", "action", "switches", "interrupt_share", "sw_index",
+                 "dropped", "lost_disp", "re_live")
 
 
 def _group_of(mapper, sid: str, fsm_mode: str) -> tuple[str | None, dict[str, float]]:
@@ -141,6 +145,7 @@ def _plan(b: Bound, mapper, pt: dict, ctg: dict, blackstart_ref: str | None, lim
     pl = _Plan()
     pl.status, pl.detail, pl.transfer, pl.shed, pl.cap = "ok", None, None, [], {}
     pl.action, pl.switches, pl.interrupt_share = None, None, {}
+    pl.dropped, pl.lost_disp, pl.re_live = [], [], []
     actual = copy.deepcopy(pt["actual"])
     mode = pt["mode"]
     topo = b.binding.get("topology") or {}
@@ -336,6 +341,12 @@ def _plan(b: Bound, mapper, pt: dict, ctg: dict, blackstart_ref: str | None, lim
         alive = sum(v for m, v in shares.items() if online.get(m) and m not in dropped)
         total = sum(v for m, v in shares.items() if online.get(m))
         pl.src_factor[sid] = total / alive if alive > 0 else 0.0
+    # 孤网失去可调度电源（储能、机组）：缺额或富余由其余在线构网源按额定容量比例承担。逐时刻判断见 _over_frequency
+    pl.dropped = sorted(s for s in dropped if online.get(s))
+    if mode != "G":
+        pl.lost_disp = [s for s in pl.dropped if b.sources[s]["kind"] not in ("pv", "wind")]
+        pl.re_live = [s for s, spec in b.sources.items()
+                      if online.get(s) and s not in dropped and spec["kind"] in ("pv", "wind")]
     # 并网时定功率电源按额定容量限幅
     pl.cap = {}
     if mode == "G":
@@ -347,7 +358,12 @@ def _plan(b: Bound, mapper, pt: dict, ctg: dict, blackstart_ref: str | None, lim
     resp = b.binding.get("contingencyResponse") or {}
     shed = set(resp.get("shedOnSourceLoss") or []) if (mode != "G" and dropped) else set()
     if pl.action is not None:
-        shed |= set(resp.get("shedOnTransfer") or [])
+        sot = resp.get("shedOnTransfer") or []
+        if isinstance(sot, dict):         # 按转供合上的开关（备自投装置）给出联切负荷组
+            for sw in pl.action["close"]:
+                shed |= set(sot.get(sw) or [])
+        else:
+            shed |= set(sot)
     pl.shed = sorted(shed & set(b.loads))
     pl.load_factor, pl.lost_share = {}, {}
     for gid, spec in b.loads.items():
@@ -388,6 +404,16 @@ def _arrays(b: Bound, net, energized: list[str], limits: dict) -> dict:
                 break
     return {"bus": idx, "lo": lo, "hi": hi, "names": energized,
             "line": [str(n) for n in net.line["name"]], "trafo": [str(n) for n in net.trafo["name"]]}
+
+
+def _over_frequency(pl: _Plan, inj: dict, tol: float = 1e-6) -> bool:
+    """孤网失去的可调度电源原在充电、且光伏或风电有出力：事故后功率富余、频率升高，光伏、风电本应按过频降功率
+    （P-f droop）减出力，这里不建模，剩余构网源的负载率因此是上界。"""
+    if not pl.lost_disp or not pl.re_live:
+        return False
+    lost = sum(inj.get(k, {}).get(s, 0.0) for s in pl.lost_disp for k in ("storage", "units"))
+    re_p = sum(inj.get("renewables", {}).get(s, 0.0) for s in pl.re_live)
+    return lost < -tol and re_p > tol
 
 
 def _inject(b: Bound, pl: _Plan, inj: dict) -> tuple[float, float, float]:
@@ -561,7 +587,7 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
             except ValueError as ex:
                 pl = _Plan()
                 pl.status, pl.detail, pl.transfer, pl.shed = "ERROR", str(ex), None, []
-                pl.action, pl.switches = None, None
+                pl.action, pl.switches, pl.dropped, pl.lost_disp, pl.re_live = None, None, [], [], []
             okey = (name, ctg["id"])
             oc = outcomes.setdefault(okey, {"topologyMode": name, "contingency": ctg["id"], "status": pl.status,
                                             "detail": pl.detail, "transferTo": pl.transfer,
@@ -569,7 +595,8 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
                                             "lostLoadMaxMW": 0.0, "interruptedLoadMaxMW": 0.0, "curtailedMaxMW": 0.0,
                                             "shedGroups": getattr(pl, "shed", None) or [], "worstLoadingPct": None,
                                             "worstLoadingElement": None, "worstLoadingAtMin": None,
-                                            "vmMin": None, "vmMax": None, "violations": 0})
+                                            "vmMin": None, "vmMax": None, "violations": 0,
+                                            "droppedSources": [], "assumptionFlags": []})
             rank = {"notApplicable": 0, "ok": 1, "ISLANDING": 2, "COLLAPSE": 3, "ERROR": 3}
             if rank[pl.status] > rank[oc["status"]]:
                 oc["status"], oc["detail"], oc["transferTo"] = pl.status, pl.detail, pl.transfer
@@ -581,8 +608,10 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
                 oc.setdefault("branchMaxKA", {})
             if pl.status != "ok":
                 continue
+            oc["droppedSources"] = sorted(set(oc["droppedSources"]) | set(pl.dropped))
             for it in chosen:
                 t = it["iv"]["startMin"]
+                flags_t = ["NO_PV_FREQUENCY_RESPONSE"] if _over_frequency(pl, it["pt"]["injections"]) else []
                 lost, curt, intr = _inject(b, pl, it["pt"]["injections"])
                 res = run_pf(pl.net, engine)
                 solves += 1
@@ -591,6 +620,8 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
                     continue
                 chk = _check(b, pl, limits)
                 oc["solved"] += 1
+                if flags_t:
+                    oc["assumptionFlags"] = sorted(set(oc["assumptionFlags"]) | set(flags_t))
                 oc["lostLoadMaxMW"] = max(oc["lostLoadMaxMW"], lost)
                 oc["interruptedLoadMaxMW"] = max(oc["interruptedLoadMaxMW"], intr)
                 oc["curtailedMaxMW"] = max(oc["curtailedMaxMW"], curt)
@@ -613,11 +644,11 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
                     vk = (v["element"], v["quantity"], name, ctg["id"])
                     d = viol.setdefault(vk, {"element": v["element"], "quantity": v["quantity"], "topologyMode": name,
                                              "contingency": ctg["id"], "limit": v["limit"], "worst": v["value"],
-                                             "worstAtMin": t, "count": 0})
+                                             "worstAtMin": t, "count": 0, "assumptionFlags": flags_t})
                     d["count"] += 1
                     worse = v["value"] < d["worst"] if v["value"] < v["limit"] else v["value"] > d["worst"]
                     if worse:
-                        d["worst"], d["worstAtMin"] = v["value"], t
+                        d["worst"], d["worstAtMin"], d["assumptionFlags"] = v["value"], t, flags_t
             oc["violations"] = sum(1 for vk in viol if vk[2] == name and vk[3] == ctg["id"])
     for oc in outcomes.values():
         if oc["status"] == "ok" and oc["violations"]:
@@ -647,6 +678,10 @@ def run(b: Bound, result: dict, mapper, *, engine: str = "perunit", blackstart_r
                         "转供恢复供电的母线上的电源随之重新并网、按事故前设定出力（autoTransfer.reconnectSources=false 时按跳闸）",
                         "每段内功率恒定（准稳态），平衡三相",
                         "与主网断开的电源按跳闸处理", "不含 N-1-1",
+                        "孤网失去储能或机组后，缺额或富余由其余构网源按额定容量比例承担（下垂的稳态近似）。失去的电源原在充电、"
+                        "光伏有出力时（事故后功率富余、频率升高），光伏、风电的过频降功率（P-f droop）不建模，剩余构网源的"
+                        "负载率是上界（assumptionFlags 记 NO_PV_FREQUENCY_RESPONSE）；剩余 PCS 的过载耐受时间与光伏降功率时间"
+                        "谁先到属动态问题，不在稳态范围内。失去的电源原在放电时（功率缺额）光伏帮不上，结果不是上界",
                         "自启动系数对全部支路取同一个值，是保守的统一假设，不区分负荷类别"],
         "limits": limits,
         "contingencies": ctgs,

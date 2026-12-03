@@ -107,6 +107,10 @@ def hourly(run: Path, n: int) -> pd.DataFrame:
     fl = seg["flags"].fillna("").astype(str)
     out["flags"] = fl.groupby(h).agg(lambda xs: "|".join(sorted({f for x in xs for f in x.split("|") if f}))).reindex(range(n))
     out["shedMW"] = out.demandMW - out.servedMW
+    # 本小时内是否切过 F 点（二级及以上）、X 点（三级）的负荷组：对应 tr4 孤网的 I_SHED_L2、I_SHED_L3
+    sg = seg["shedGroups"].fillna("").astype(str) if "shedGroups" in seg else pd.Series("", index=seg.index)
+    for tag in ("F", "X"):
+        out[f"shed{tag}"] = sg.str.contains(f"LOAD_{tag}").groupby(h).any().reindex(range(n)).fillna(False).astype(bool)
     return out
 
 
@@ -239,8 +243,9 @@ def cmp_committed(src: Path, scheme: str, scenario: str, run: Path, meta: dict, 
         energy["importCapHours"] = {"committed": st.get("G_RESERVE_USED", 0) + st.get("G_SHED", 0),
                                     "workflow": int(hr["flags"].str.contains("IMPORT_CAP_BINDING").sum())}
     else:
-        energy["shedHoursX"] = {"committed": st.get("I_SHED_L3", 0), "workflow": None}
-        energy["shedHoursF"] = {"committed": st.get("I_SHED_L2", 0), "workflow": None}
+        # tr4 每小时一个状态：I_SHED_L2 切到二级（F 点），I_SHED_L3 只切三级（X 点）；workflow 按小时内任一分段计
+        energy["shedHoursX"] = {"committed": st.get("I_SHED_L3", 0), "workflow": int((hr.shedX & ~hr.shedF).sum())}
+        energy["shedHoursF"] = {"committed": st.get("I_SHED_L2", 0), "workflow": int(hr.shedF.sum())}
     for g, v in (t.get("loads") or {}).items():
         energy[f"servedPct[{g}]"] = {"committed": None, "workflow": r(100 * v["servedMWh"] / v["demandMWh"], 3)}
     acts = rep.get("actions") or []
@@ -349,7 +354,18 @@ def cmp_modes(run: Path, src: Path, scheme: str) -> dict:
             "common": len(set(w_legal) & set(t_main)), "onlyTr4": only_tr4, "onlyWorkflow": only_wf}
 
 
-def cmp_n1(run: Path, src: Path, scheme: str, mode_id: str = "G01", scenario: str = "base") -> dict:
+def _trafo_max_pct(o: dict, rated: dict) -> list | None:
+    """转供后的主变最大负载率（%，按各侧电流与额定电流之比），以及所在主变。"""
+    best = None
+    for el, v in (o.get("branchMaxKA") or {}).items():
+        if el.startswith("trafo:") and el in rated:
+            pct = 100 * v["kA"] / rated[el]
+            if best is None or pct > best[1]:
+                best = [el.rsplit(":", 1)[0], r(pct, 1)]
+    return best
+
+
+def cmp_n1(run: Path, src: Path, scheme: str, mode_id: str = "G01", scenario: str = "base", case: Path | None = None) -> dict:
     """tr4 的开关类 N-1（02_n1.csv）与 workflow 的稳态 N-1。
 
     tr4 的“可转供”只看拓扑：后继方式能否给全部母线供电。workflow 按转供后的开关位置重算潮流，校核另一台主变、
@@ -363,6 +379,14 @@ def cmp_n1(run: Path, src: Path, scheme: str, mode_id: str = "G01", scenario: st
     qs = read_csv(src / "results" / scheme / "03_qsts_summary.csv")
     qs = qs[qs["scenario"] == scenario].set_index("mode")
     wf = {o["contingency"]: o for o in n1["outcomes"] if o["topologyMode"] == mode_id}
+    rated = {}
+    if case is not None:
+        import pandapower as pp
+
+        net = pp.from_json(str(case / "network.json"))
+        for _, tr in net.trafo.iterrows():
+            for side in ("hv", "lv"):
+                rated[f"trafo:{tr['name']}:{side}"] = tr["sn_mva"] / (math.sqrt(3) * tr[f"vn_{side}_kv"])
     rows = []
     for _, x in t.iterrows():
         el = x["outage"]
@@ -382,6 +406,8 @@ def cmp_n1(run: Path, src: Path, scheme: str, mode_id: str = "G01", scenario: st
                      "wfLostLoadMaxMW": r(o["lostLoadMaxMW"], 3) if o else None,
                      "wfInterruptedLoadMaxMW": r(o.get("interruptedLoadMaxMW"), 3) if o else None,
                      "wfWorst": [o["worstLoadingElement"], r(o["worstLoadingPct"], 1)] if o and o["worstLoadingPct"] else None,
+                     "wfShedGroups": (o or {}).get("shedGroups") or [],
+                     "wfTrafoMaxPct": _trafo_max_pct(o, rated) if o and act else None,
                      "wfViolations": o["violations"] if o else None,
                      "tr4SuccessorQsts": None if q is None else {
                          "netShedMWh": float(q["net_shed_mwh"]), "netShedHours": int(q["net_shed_h"]),
@@ -485,8 +511,9 @@ def md(res: dict) -> str:
     n1 = res["n1"]
     L += ["", f"### N-1（{mid}）", "", f"workflow 覆盖：{n1['coverage']}；事故后越限 {n1['violations']} 条。", "",
           "| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | tr4 后继方式全年潮流：网络切负荷 MWh / h，最重 % | workflow 事故 | "
-          "workflow 结论 | 转供操作 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % |",
-          "|---|---|---|---|---|---|---|---|---|---|---|"]
+          "workflow 结论 | 转供操作 | 备自投联切 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % | "
+          "转供后主变最大负载率 % |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for x in n1["vsTr4"]:
         q = x["tr4SuccessorQsts"]
         qtxt = f"{q['netShedMWh']:g} / {q['netShedHours']}，{q['loadingMaxBranch']} {q['loadingMaxPct']:g}" if q else "—"
@@ -496,8 +523,9 @@ def md(res: dict) -> str:
         atxt = "—" if not act else "，".join(([f"合 {'、'.join(act['close'])}"] if act["close"] else [])
                                             + ([f"断 {'、'.join(act['open'])}"] if act["open"] else [])) or "—"
         L.append(f"| {x['outage']} | {x['tr4Successor'] or '—'} | {x['tr4Transfer'] or '—'} | {x['tr4Result']} | {qtxt} | "
-                 f"{x['wfContingency']} | {x['wfStatus']} | {atxt} | {x['wfSwitchesMatchTr4Successor']} | "
-                 f"{x['wfLostLoadMaxMW']}（{x['wfInterruptedLoadMaxMW']}） | {x['wfWorst']} |")
+                 f"{x['wfContingency']} | {x['wfStatus']} | {atxt} | {'、'.join(x['wfShedGroups']) or '—'} | "
+                 f"{x['wfSwitchesMatchTr4Successor']} | {x['wfLostLoadMaxMW']}（{x['wfInterruptedLoadMaxMW']}） | {x['wfWorst']} | "
+                 f"{x['wfTrafoMaxPct'] or '—'} |")
     L += ["", "| 支路 | 正常最大 A | N-1 最大 A | N-1 由 | 整定基础值 A（×K_ss） | tr4 I_L.max A（场景） | tr4 含 N-1 A |",
           "|---|---|---|---|---|---|---|"]
     for x in n1["loadCurrent"]:
@@ -532,7 +560,7 @@ def main(argv=None) -> int:
         "sc": cmp_sc(a.run, src, scheme, mode, mid),
         "protection": cmp_protection(a.run, src, scheme, mode, mid),
         "modes": cmp_modes(a.run, src, scheme),
-        "n1": cmp_n1(a.run, src, scheme, mid, scenario),
+        "n1": cmp_n1(a.run, src, scheme, mid, scenario, a.case),
         "committed": cmp_committed(src, scheme, scenario, a.run, meta, cfg, regime),
     }
     (a.out / f"{cid}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")

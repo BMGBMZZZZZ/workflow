@@ -185,6 +185,23 @@
                 "timeMin"
               ]
             }
+          },
+          "droppedSources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "事故后退出的电源（事故元件本身，以及随失电母线断开的电源）"
+          },
+          "assumptionFlags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NO_PV_FREQUENCY_RESPONSE"
+              ]
+            },
+            "description": "稳态模型未计入、会影响结论的因素。NO_PV_FREQUENCY_RESPONSE：孤网失去的储能或机组原在充电且光伏、风电有出力，事故后功率富余，光伏过频降功率（P-f droop）未建模，剩余构网源的负载率是上界（取全部已算时刻的并集）"
           }
         }
       }
@@ -201,7 +218,19 @@
           "limit",
           "worst",
           "worstAtMin"
-        ]
+        ],
+        "properties": {
+          "assumptionFlags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NO_PV_FREQUENCY_RESPONSE"
+              ]
+            },
+            "description": "稳态模型未计入、会影响结论的因素。NO_PV_FREQUENCY_RESPONSE：孤网失去的储能或机组原在充电且光伏、风电有出力，事故后功率富余，光伏过频降功率（P-f droop）未建模，剩余构网源的负载率是上界（取越限最重时刻）"
+          }
+        }
       }
     },
     "maxBranchCurrentKA": {

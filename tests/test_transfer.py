@@ -32,6 +32,9 @@ TR4_CLOSE = {("S1", c): "BC10" for c in TR4_G01["S1"]} | {
     ("S3", "trafo:T1"): "BC10", ("S3", "trafo:T2"): "BC10", ("S5", "line:TL1"): "BC35", ("S5", "line:TL2"): "BC35"}
 
 
+NO_INTERTRIP = {"shedOnTransfer": []}   # 去掉算例里配置的备自投联切，看转供本身的后果
+
+
 def bound(scheme: str, **patch):
     from wf import binding
 
@@ -45,12 +48,12 @@ def bound(scheme: str, **patch):
 
 
 def interval(t=0, F=20.0, X=16.0, pv=0.0, ess=0.0):
-    """tr4 两段镜像模板的一个并网区间：负荷组 F、X 在两段均分。"""
+    """tr4 两段镜像模板的一个并网区间：F 点、X 点负荷在两段均分，每条馈线一个负荷组。"""
     a = {"mode": "G", "reference": {"kind": "grid", "id": "PCC"}, "switches": [{"id": "PCC", "closed": True}],
          "sources": [{"id": "ESS", "kind": "ess", "online": True}, {"id": "PV", "kind": "pv", "online": True}],
          "units": [], "loads": [], "outages": {}}
     return {"startMin": t, "endMin": t + 60, "mode": "G", "actual": a,
-            "loads": [{"id": "LOAD_F", "servedMW": F}, {"id": "LOAD_X", "servedMW": X}],
+            "loads": [{"id": f"LOAD_{c}{k}", "servedMW": v / 2} for c, v in (("F", F), ("X", X)) for k in (1, 2)],
             "renewableMW": {"PV": pv}, "storage": [{"id": "ESS", "acMW": ess}], "gridMW": F + X - pv - ess}
 
 
@@ -69,7 +72,8 @@ def by(rep, ctg, mode="G01"):
 @pytest.mark.parametrize("scheme", ["S1", "S3", "S5", "S7"])
 def test_auto_transfer_reproduces_tr4_successor_modes(scheme):
     """自动搜索得到的转供后开关位置与 tr4 的后继方式逐位一致；tr4 判失去供电的，workflow 也不转供并报失负荷。
-    S3 的 T1 退出：候选顺序里 BCH 在 BC10 之前，但合 BCH 恢复不了 L1，所以选 BC10，并断开空充的 TL1（G31）。"""
+    S3 的 T1 退出：候选顺序里 BCH 在 BC10 之前，但合 BCH 恢复不了 L1，所以选 BC10，并断开空充的 TL1（G31）。
+    算例按 GB 50059 配置了 10 kV 分段备自投联切三级负荷：合 BC10 的转供失去 X1、X2（共 16 MW），其余转供不切。"""
     b = bound(scheme)
     rep = n1(b)
     ids = [s["id"] for s in b.binding["elements"]["switches"]]
@@ -81,21 +85,24 @@ def test_auto_transfer_reproduces_tr4_successor_modes(scheme):
         bits = "".join("1" if o["transferSwitches"][k] else "0" for k in ids)
         assert bits == TR4_MODES[scheme][succ], (ctg, bits)
         assert o["transferAction"]["by"] == "auto" and o["transferAction"]["close"] == [TR4_CLOSE[(scheme, ctg)]]
-        assert o["lostLoadMaxMW"] == 0
+        if TR4_CLOSE[(scheme, ctg)] == "BC10":
+            assert o["shedGroups"] == ["LOAD_X1", "LOAD_X2"] and o["lostLoadMaxMW"] == pytest.approx(16.0), ctg
+        else:
+            assert o["shedGroups"] == [] and o["lostLoadMaxMW"] == 0, ctg
 
 
 def test_post_transfer_overload_is_found_and_hand_checked():
     """S1：两台 25 MVA 主变各带一段，T2 退出合 BC10 后 T1 带全站 36 MW。
     手算：Q = 20·tan(acos0.95) + 16·tan(acos0.9) − 2 × 3 Mvar·U² + 主变无功损耗 ≈ 14.3 − 5.6 + 4.6 ≈ 13.3 Mvar，
     P ≈ 36 + 损耗约 1 MW → S ≈ 39.3 MVA，I_hv ≈ 39.3 / (√3 × 35) = 0.648 kA，额定 25/(√3 × 35) = 0.412 kA → 约 157%。"""
-    o = by(n1(bound("S1")), "trafo:T2")
+    o = by(n1(bound("S1", contingencyResponse=NO_INTERTRIP)), "trafo:T2")
     assert o["status"] == "violations" and o["worstLoadingElement"] == "trafo:T1"
     assert o["worstLoadingPct"] == pytest.approx(157.0, abs=4.0)
     assert o["branchMaxKA"]["trafo:T1:hv"]["kA"] == pytest.approx(0.648, rel=0.03)
     # 转供动作期间失电的是 2 段：F、X 各一半
     assert o["interruptedLoadMaxMW"] == pytest.approx(18.0)
     # 不转供时（没有 autoTransfer）2 段负荷失去，T1 不过载
-    b = bound("S1")
+    b = bound("S1", contingencyResponse=NO_INTERTRIP)
     b.binding["topology"].pop("autoTransfer")
     o = by(n1(b), "trafo:T2")
     assert o["transferAction"] is None and o["lostLoadMaxMW"] == pytest.approx(18.0) and o["status"] == "ok"
@@ -109,7 +116,7 @@ def test_tie_current_matches_an_impedance_switch():
     from wf.solve import run_pf, switch_currents
     from wf.topology import Mapper
 
-    b = bound("S1")
+    b = bound("S1", contingencyResponse=NO_INTERTRIP)
     m = Mapper(b)
     iv = interval()
     from wf import sections
@@ -130,7 +137,7 @@ def test_tie_current_matches_an_impedance_switch():
 
 
 def test_tie_rating_is_checked_after_transfer():
-    b = bound("S1")
+    b = bound("S1", contingencyResponse=NO_INTERTRIP)
     b.net = copy.deepcopy(b.net)
     b.net.switch.loc[b.net.switch.name == "BC10", "in_ka"] = 0.8
     rep = n1(b)
@@ -141,13 +148,34 @@ def test_tie_rating_is_checked_after_transfer():
 
 
 def test_shed_on_transfer_keeps_the_remaining_transformer_within_rating():
-    """备自投联切 LOAD_X（两段共 16 MW）：T1 只带 F 负荷 20 MW → 约 20/0.95/25 ≈ 84%（另加损耗，减去电容补偿）。"""
-    b = bound("S1", contingencyResponse={"shedOnTransfer": ["LOAD_X"]})
+    """算例配置的 10 kV 分段备自投联切三级负荷（X1、X2 共 16 MW）：T1 只带 F 负荷 20 MW
+    → 约 20/0.95/25 ≈ 84%（另加损耗，减去电容补偿）。"""
+    b = bound("S1")
+    assert b.binding["contingencyResponse"] == {"shedOnTransfer": {"BC10": ["LOAD_X1", "LOAD_X2"]}}
     o = by(n1(b), "trafo:T2")
-    assert o["status"] == "ok" and o["shedGroups"] == ["LOAD_X"]
+    assert o["status"] == "ok" and o["shedGroups"] == ["LOAD_X1", "LOAD_X2"]
     assert o["lostLoadMaxMW"] == pytest.approx(16.0)
     assert o["interruptedLoadMaxMW"] == pytest.approx(10.0)   # 2 段的 F 负荷在转供期间短时失电
     assert o["worstLoadingElement"] == "trafo:T1" and 75 < o["worstLoadingPct"] < 92
+
+
+def test_shed_on_transfer_by_switch():
+    """联切挂在备自投装置（合上的开关）上：S3 合 35 kV 母联 BCH 的转供不切负荷，合 10 kV 分段 BC10 的才切。
+    S3 两台 12.5 MVA：T1 退出后 T2 只带 F 负荷 10 MW → 约 10/0.95/12.5 ≈ 84%。数组写法仍是任何转供都切。"""
+    iv = [interval(F=10.0, X=8.0)]
+    rep = n1(bound("S3"), iv)
+    for ctg in ("line:TL1", "line:TL2", "tie:BC35"):
+        o = by(rep, ctg)
+        assert o["transferAction"]["close"] == ["BCH"] and o["shedGroups"] == [] and o["lostLoadMaxMW"] == 0, ctg
+    o = by(rep, "trafo:T1")
+    assert o["transferAction"]["close"] == ["BC10"] and o["shedGroups"] == ["LOAD_X1", "LOAD_X2"]
+    assert o["lostLoadMaxMW"] == pytest.approx(8.0) and o["status"] == "ok"
+    assert o["worstLoadingElement"] == "trafo:T2" and 75 < o["worstLoadingPct"] < 95
+    # 不联切时 T2 带全部 18 MW：约 150%
+    assert by(n1(bound("S3", contingencyResponse=NO_INTERTRIP), iv), "trafo:T1")["worstLoadingPct"] > 140
+    # 数组写法：任何转供都联切
+    o = by(n1(bound("S3", contingencyResponse={"shedOnTransfer": ["LOAD_X1"]}), iv), "line:TL1")
+    assert o["shedGroups"] == ["LOAD_X1"] and o["lostLoadMaxMW"] == pytest.approx(4.0)
 
 
 def test_declared_transfer_overrides_the_search():
@@ -170,6 +198,8 @@ def test_transfer_declarations_are_validated(tmp_path):
         (("topology", "transfers"), {"G01": {"tie:BC35": "G99"}}, "G99"),
         (("topology", "autoTransfer"), {"close": ["BC10", "NOPE"]}, "NOPE"),
         (("contingencyResponse",), {"shedOnTransfer": ["LOAD_Y"]}, "LOAD_Y"),
+        (("contingencyResponse",), {"shedOnTransfer": {"BC99": ["LOAD_X1"]}}, "BC99"),
+        (("contingencyResponse",), {"shedOnTransfer": {"BC10": ["LOAD_Y"]}}, "LOAD_Y"),
     ]
     for path, value, msg in bad:
         d = copy.deepcopy(src)

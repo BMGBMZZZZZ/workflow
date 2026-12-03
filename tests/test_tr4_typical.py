@@ -1,6 +1,6 @@
 """tr4-typical 转换算例上发现的问题的回归测试：孤网合环判据、调度宿主越限标志升级为告警、
 全年潮流与 N-1 越限进入 findings；调度宿主 v0.2 的切负荷、备用 SOC、分组供电核对与全年孤网算例；
-孤网只有变流器时保护灵敏度按保护安装处电流估算。"""
+孤网只有变流器时保护灵敏度按保护安装处电流估算；负荷按馈线分组；孤网失去储能的 N-1 标为上界。"""
 
 import csv
 import json
@@ -70,24 +70,29 @@ def test_dispatch_import_limit_becomes_warning(tmp_path):
 
 def test_dispatch_shedding_and_reserve_become_findings(tmp_path):
     """v0.2：切负荷是处置结果，但缺供电量须进 findings（告警）；动用备用 SOC 作为提示，注明失网桥接裕度下降。
-    数字取 S1-stress 的调度结果：缺供 2200.3 MWh / 135.25 h，LOAD_X 供电 98.167 %，备用 SOC 动用 814 h。"""
+    数字取 S1-stress 按馈线拆组后的调度结果：缺供 1262.7 MWh / 140.5 h，LOAD_X1 供电 98.103 %、LOAD_X2 99.793 %，
+    一二级负荷 100 %，备用 SOC 动用 818 h。"""
     from wf.pipeline import _dispatch_findings
 
     rep = {"flags": ["CURTAILED", "IMPORT_CAP_BINDING", "LOAD_SHED", "RESERVE_USED"],
-           "totals": {"shedMWh": 2200.25, "shedHours": 135.25, "servedPct": 99.185, "importCapBindingHours": 814.0,
-                      "reserveUsedHours": 814.0, "minSoc": 0.1006,
-                      "loads": {"LOAD_F": {"demandMWh": 150075.5, "servedMWh": 150075.5},
-                                "LOAD_X": {"demandMWh": 120038.8, "servedMWh": 117838.6}}},
+           "totals": {"shedMWh": 1262.70, "shedHours": 140.5, "servedPct": 99.533, "importCapBindingHours": 818.0,
+                      "reserveUsedHours": 818.0, "minSoc": 0.1006,
+                      "loads": {"LOAD_X1": {"demandMWh": 60019.4, "servedMWh": 58880.7},
+                                "LOAD_X2": {"demandMWh": 60019.4, "servedMWh": 59895.4},
+                                "LOAD_F1": {"demandMWh": 75037.8, "servedMWh": 75037.8},
+                                "LOAD_F2": {"demandMWh": 75037.8, "servedMWh": 75037.8}}},
            "actions": [{"kind": "SHED"}, {"kind": "ARM"}, {"kind": "LOAD_RESTORE"}, {"kind": "SOC_SHED"}]}
     case = {"policy": {"pcc": {"maxImportMW": 30.0}, "storage": {"gridReserveSoc": 0.3}}}
     out = {f["code"]: f for f in _dispatch_findings(rep, case, tmp_path / "none.csv")}
     assert set(out) == {"DISPATCH_LOAD_SHED", "DISPATCH_RESERVE_USED"}
     shed = out["DISPATCH_LOAD_SHED"]
     assert shed["severity"] == "warning" and shed["sheds"] == 2 and shed["restores"] == 1
-    assert shed["servedPctByGroup"]["LOAD_F"] == pytest.approx(100.0)
-    assert shed["servedPctByGroup"]["LOAD_X"] == pytest.approx(100 * 117838.6 / 120038.8)
+    by = shed["servedPctByGroup"]
+    assert by["LOAD_F1"] == pytest.approx(100.0) and by["LOAD_F2"] == pytest.approx(100.0)
+    assert by["LOAD_X1"] == pytest.approx(100 * 58880.7 / 60019.4)
+    assert by["LOAD_X2"] == pytest.approx(100 * 59895.4 / 60019.4)
     res = out["DISPATCH_RESERVE_USED"]
-    assert res["severity"] == "info" and res["hours"] == 814.0 and res["reserveSoc"] == 0.3
+    assert res["severity"] == "info" and res["hours"] == 818.0 and res["reserveSoc"] == 0.3
     # 软约束：越限只记录不处置，告警须说明原因
     rep2 = {"flags": ["IMPORT_LIMIT_EXCEEDED"], "totals": {"importLimitExceededHours": 2.0}}
     soft = _dispatch_findings(rep2, {"policy": {"pcc": {"maxImportMW": 30.0, "importLimit": "soft"}}}, tmp_path / "none.csv")
@@ -124,18 +129,29 @@ def _build_case_module():
 
 
 def test_tr4_dispatch_maps_load_classes_and_regimes():
-    """tr4 先切 X 点（三级）、再切 F 点（二级及以上）：LOAD_X 1 级、LOAD_F 2 级。并网时购电上限为硬约束，
-    fsm-mg 的 config.pcc 按同一上限自查；孤网从 I 起算，储能作参考源，soc.shed 严格高于 soc_min（fsm-mg 的要求）。"""
+    """tr4 先切 X 点（三级）、再切 F 点（二级及以上）。每条馈线一个负荷组（按馈线开关减载）：X1 1 级、X2 2 级，
+    F1、F2 同为 3 级（fsm-mg 只有 1～3 级）。并网时购电上限为硬约束，fsm-mg 的 config.pcc 按同一上限自查；
+    孤网从 I 起算，储能作参考源，soc.shed 严格高于 soc_min（fsm-mg 的要求）。"""
+    import types
+
     bc = _build_case_module()
+    m = types.SimpleNamespace(loads=[
+        {"id": "LD_F1", "bus": "F1", "section": 1, "share": 0.5556, "pf": 0.95},
+        {"id": "LD_X1", "bus": "X1", "section": 1, "share": 0.4444, "pf": 0.9},
+        {"id": "LD_F2", "bus": "F2", "section": 2, "share": 0.5556, "pf": 0.95},
+        {"id": "LD_X2", "bus": "X2", "section": 2, "share": 0.4444, "pf": 0.9}])
+    groups = bc.feeder_groups(m)
+    assert [g["id"] for g in groups] == ["LOAD_X1", "LOAD_X2", "LOAD_F1", "LOAD_F2"]
     cfg = {"name": "x", "ess_mwh": 80.0, "ess_mw": 20.0,
            "pcs": {"soc_min": 0.1, "soc_max": 1.0, "soc_island_reserve": 0.3, "soc_init": 0.5,
                    "eff_charge": 1.0, "eff_discharge": 0.95},
            "grid": {"import_cap_mw": 10.0, "export_cap_mw": 0.0}}
-    g = bc.build_dispatch(cfg, "S7", "base", [], "grid")
-    i = bc.build_dispatch(cfg, "S7", "base", [], "island")
+    g = bc.build_dispatch(cfg, "S7", "base", [], groups, "grid")
+    i = bc.build_dispatch(cfg, "S7", "base", [], groups, "island")
     for d in (g, i):
         stages = {x["id"]: x["stage"] for x in d["fsm"]["config"]["loads"]}
-        assert stages == {"LOAD_X": 1, "LOAD_F": 2} and d["fsm"]["config"]["autoShedPermitted"] is True
+        assert stages == {"LOAD_X1": 1, "LOAD_X2": 2, "LOAD_F1": 3, "LOAD_F2": 3}
+        assert d["fsm"]["config"]["autoShedPermitted"] is True
         assert d["policy"]["storage"]["gridReserveSoc"] == 0.3 and not d["outages"]
     assert g["id"] == "tr4-S7-base" and g["fsm"]["init"]["initialMode"] == "G"
     assert g["fsm"]["config"]["pcc"] == {"maxImportMW": 10.0, "maxExportMW": 0.0}
@@ -144,6 +160,20 @@ def test_tr4_dispatch_maps_load_classes_and_regimes():
     assert i["fsm"]["config"]["reference"] == {"kind": "ess", "id": "ESS"}
     assert i["fsm"]["config"]["switches"] == [{"id": "PCC", "closed": False}] and "pcc" not in i["fsm"]["config"]
     assert i["fsm"]["config"]["soc"]["shed"] == pytest.approx(0.11) and i["policy"]["pcc"] == {}
+    # 段数超出 fsm-mg 的级别：X 点只能占 1、2 级
+    m3 = types.SimpleNamespace(loads=m.loads + [{"id": "LD_X3", "bus": "X3", "section": 3, "share": 0.4444, "pf": 0.9}])
+    with pytest.raises(SystemExit, match="LD_X3"):
+        bc.feeder_groups(m3)
+    # 入库算例：剖面列、绑定的负荷组、调度的负荷组一一对应；联切只挂在 10 kV 分段 BC10 上
+    for d in ("S1-base", "S7-base"):
+        b = json.loads((CASES / d / "binding.json").read_text(encoding="utf-8"))
+        dc = json.loads((CASES / d / "dispatch-case.json").read_text(encoding="utf-8"))
+        with open(CASES / d / "profiles.csv", encoding="utf-8") as fh:
+            cols = next(csv.reader(fh))
+        ids = ["LOAD_X1", "LOAD_X2", "LOAD_F1", "LOAD_F2"]
+        assert [x["id"] for x in b["elements"]["loads"]] == ids and cols == ids + ["PV"]
+        assert [x["id"] for x in dc["fsm"]["config"]["loads"]] == ids
+        assert b["contingencyResponse"] == {"shedOnTransfer": {"BC10": ["LOAD_X1", "LOAD_X2"]}}
     # 入库的孤网算例与转换器一致
     disk = json.loads((CASES / "S7-island-base" / "dispatch-case.json").read_text(encoding="utf-8"))
     assert disk["fsm"]["init"]["initialMode"] == "I" and disk["fsm"]["config"]["soc"]["shed"] > disk["fsm"]["config"]["storage"][0]["minMWh"] / disk["fsm"]["config"]["storage"][0]["baseMWh"]
@@ -283,16 +313,56 @@ def test_pv_member_loss_is_not_picked_up_by_the_other_pv_member():
          "sources": [{"id": "ESS", "kind": "ess", "online": True}, {"id": "PV", "kind": "pv", "online": True}],
          "units": [], "loads": [], "outages": {}}
     iv = {"startMin": 0, "endMin": 60, "mode": "I", "actual": a,
-          "loads": [{"id": "LOAD_F", "servedMW": 4.0}, {"id": "LOAD_X", "servedMW": 3.2}],
+          "loads": _feeders(F=4.0, X=3.2),
           "renewableMW": {"PV": 16.0}, "storage": [{"id": "ESS", "acMW": 7.2 - 16.0}], "gridMW": 0.0}
     rep = contingency.run(b, {"intervals": [iv]}, Mapper(b), engine="pandapower",
                           config={"sample": "all", "classes": ["branch", "source"]})
     o = next(x for x in rep["outcomes"] if x["topologyMode"] == "I01" and x["contingency"] == "line:C_PV1")
     assert o["status"] == "ok", o
+    assert o["droppedSources"] == ["PV1"] and o["assumptionFlags"] == []   # 失去的是光伏，不涉及过频降功率
     assert not [v for v in rep["violations"] if v["element"].startswith("source:PV")]
     # 储能（构网）一台退出：另一台按额定容量承担全部充电功率 8.8 MW（额定 10 MW），不越限
     o = next(x for x in rep["outcomes"] if x["topologyMode"] == "I01" and x["contingency"] == "source:ESS1")
     assert o["status"] == "ok" and o["worstLoadingElement"] == "source:ESS2" and 80 < o["worstLoadingPct"] < 100
+    assert o["droppedSources"] == ["ESS1"] and o["assumptionFlags"] == ["NO_PV_FREQUENCY_RESPONSE"]
+
+
+def _feeders(F: float, X: float) -> list[dict]:
+    """tr4 两段镜像模板：F 点、X 点负荷在两段均分，每条馈线一个负荷组。"""
+    return [{"id": f"LOAD_{c}{k}", "servedMW": v / 2} for c, v in (("F", F), ("X", X)) for k in (1, 2)]
+
+
+def test_island_storage_loss_is_an_upper_bound_only_when_pv_surplus():
+    """孤网失去一台储能：
+    * 原在充电、光伏有出力（功率富余、频率升高）：剩余储能负载率未计光伏过频降功率，是上界，findings 注明并给出措施；
+    * 原在放电（功率缺额）：光伏帮不上，过载是真实的，不标上界。
+    S7 孤网（两台储能各 10 MVA，参考源 ESS2 承担全岛无功）：
+    * 白天光伏 19 MW、负荷 3 MW，两台储能共充约 16 MW；ESS1 退出后 ESS2 吸收全部富余，约 158%；
+    * 夜间负荷 16 MW 全由储能放电；ESS1 退出后 ESS2 放电 16 MW，加上负荷无功（约 6.4 Mvar），约 174%，不是上界。"""
+    from wf import binding, contingency
+    from wf.pipeline import _study_findings
+    from wf.topology import Mapper
+
+    b = binding.load(CASES / "S7-base" / "binding.json")
+    a = {"mode": "I", "reference": {"kind": "ess", "id": "ESS"}, "switches": [{"id": "PCC", "closed": False}],
+         "sources": [{"id": "ESS", "kind": "ess", "online": True}, {"id": "PV", "kind": "pv", "online": True}],
+         "units": [], "loads": [], "outages": {}}
+    day = {"startMin": 0, "endMin": 60, "mode": "I", "actual": a, "loads": _feeders(F=1.5, X=1.5),
+           "renewableMW": {"PV": 19.0}, "storage": [{"id": "ESS", "acMW": 3.0 - 19.0}], "gridMW": 0.0}
+    night = {"startMin": 60, "endMin": 120, "mode": "I", "actual": a, "loads": _feeders(F=9.0, X=7.0),
+             "renewableMW": {"PV": 0.0}, "storage": [{"id": "ESS", "acMW": 16.0}], "gridMW": 0.0}
+    for iv, upper, pct in ((day, True, 158.3), (night, False, 173.6)):
+        rep = contingency.run(b, {"intervals": [iv]}, Mapper(b), engine="pandapower",
+                              config={"sample": "all", "classes": ["source"]})
+        v = next(x for x in rep["violations"] if x["element"] == "source:ESS2" and x["contingency"] == "source:ESS1")
+        assert v["worst"] == pytest.approx(pct, abs=1.0)
+        assert v["assumptionFlags"] == (["NO_PV_FREQUENCY_RESPONSE"] if upper else [])
+        f = next(x for x in _study_findings(None, rep) if x["code"] == "N1_LIMIT_VIOLATION"
+                 and x["element"] == "source:ESS2")
+        assert f.get("upperBound", False) is upper
+        assert ("过频降功率" in f["message"] and "联切光伏" in f["message"]) is upper
+        if upper:
+            assert f["mitigation"] and f["assumptionFlags"] == ["NO_PV_FREQUENCY_RESPONSE"]
 
 
 def test_converted_cases_keep_provenance():

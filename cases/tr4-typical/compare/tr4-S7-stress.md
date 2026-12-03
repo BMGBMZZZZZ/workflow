@@ -17,8 +17,10 @@ tr4 重跑与入库的潮流年度指标完全一致。
 | 能量层 socMin | 0.3 | — | 0.3 |
 | 能量层 curtailedHours | 441 | — | 441 |
 | 能量层 importCapHours | 0 | — | 0 |
-| 能量层 servedPct[LOAD_F] | None | — | 100.0 |
-| 能量层 servedPct[LOAD_X] | None | — | 100.0 |
+| 能量层 servedPct[LOAD_X1] | None | — | 100.0 |
+| 能量层 servedPct[LOAD_X2] | None | — | 100.0 |
+| 能量层 servedPct[LOAD_F1] | None | — | 100.0 |
+| 能量层 servedPct[LOAD_F2] | None | — | 100.0 |
 | 能量层 sheds | None | — | 0 |
 | 能量层 restores | None | — | 0 |
 | 潮流 lossMWh | 355.9 | 355.9 | 355.9 |
@@ -131,12 +133,12 @@ workflow：4 组合 → 合法 2；tr4：含接地开关合法 4，主回路去�
 
 ### N-1（G01）
 
-workflow 覆盖：{'networkStates': 1, 'intervals': 8760, 'intervalsSelected': 159, 'solves': 2067, 'notConverged': 0}；事故后越限 42 条。
+workflow 覆盖：{'networkStates': 1, 'intervals': 8760, 'intervalsSelected': 155, 'solves': 2015, 'notConverged': 0}；事故后越限 42 条。
 
-| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | tr4 后继方式全年潮流：网络切负荷 MWh / h，最重 % | workflow 事故 | workflow 结论 | 转供操作 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % |
-|---|---|---|---|---|---|---|---|---|---|---|
-| PCC | I01 | 无需操作 | 可转供 | 2.6 / 3，C_PV1 99.59 | infeed:PCC | ISLANDING | — | None | 0.0（0.0） | None |
-| BC10 | — | — | 失去单岛供电（部分或全部负荷失电） | — | tie:BC10 | violations | — | None | 4.14（0.0） | ['source:PV1', 109.4] |
+| 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | tr4 后继方式全年潮流：网络切负荷 MWh / h，最重 % | workflow 事故 | workflow 结论 | 转供操作 | 备自投联切 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % | 转供后主变最大负载率 % |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| PCC | I01 | 无需操作 | 可转供 | 2.6 / 3，C_PV1 99.59 | infeed:PCC | ISLANDING | — | — | None | 0.0（0.0） | None | — |
+| BC10 | — | — | 失去单岛供电（部分或全部负荷失电） | — | tie:BC10 | violations | — | — | None | 4.14（0.0） | ['source:PV1', 109.4] | — |
 
 | 支路 | 正常最大 A | N-1 最大 A | N-1 由 | 整定基础值 A（×K_ss） | tr4 I_L.max A（场景） | tr4 含 N-1 A |
 |---|---|---|---|---|---|---|

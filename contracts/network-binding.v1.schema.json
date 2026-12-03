@@ -643,11 +643,24 @@
           "description": "孤网失去电源后联切的负荷组"
         },
         "shedOnTransfer": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "转供（备自投、母联转供）动作时联切的负荷组（备自投联切）"
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          ],
+          "description": "转供（备自投、母联转供）动作时联切的负荷组（备自投联切）。数组：任何转供都联切；对象：开关号 → 负荷组，只在转供合上该开关时联切（例如 10 kV 分段备自投）"
         }
       }
     }

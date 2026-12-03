@@ -668,6 +668,8 @@
     "wfLostLoadMaxMW": 0.0,
     "wfInterruptedLoadMaxMW": 0.0,
     "wfWorst": null,
+    "wfShedGroups": [],
+    "wfTrafoMaxPct": null,
     "wfViolations": 0,
     "tr4SuccessorQsts": {
      "netShedMWh": 0.0,
@@ -692,6 +694,8 @@
      "source:ESS1",
      100.0
     ],
+    "wfShedGroups": [],
+    "wfTrafoMaxPct": null,
     "wfViolations": 0,
     "tr4SuccessorQsts": null
    }
@@ -969,11 +973,19 @@
     "committed": 0,
     "workflow": 0
    },
-   "servedPct[LOAD_F]": {
+   "servedPct[LOAD_X1]": {
     "committed": null,
     "workflow": 100.0
    },
-   "servedPct[LOAD_X]": {
+   "servedPct[LOAD_X2]": {
+    "committed": null,
+    "workflow": 100.0
+   },
+   "servedPct[LOAD_F1]": {
+    "committed": null,
+    "workflow": 100.0
+   },
+   "servedPct[LOAD_F2]": {
     "committed": null,
     "workflow": 100.0
    },
