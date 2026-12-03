@@ -277,6 +277,8 @@ def cmp_sc(run: Path, src: Path, scheme: str, mode: str = "G", mode_id: str = "G
     rows = [x for x in rep["sc"] if x.get("mode") == mode]
     if not rows:
         return {"status": "skipped"}
+    # v5：短路断面按供电中的电动机再分；与 tr4 G01/I01（全部电源、电动机在线）对比时取电动机最多、最早出现的断面
+    rows.sort(key=lambda x: (-len(x.get("motors") or []), x.get("firstMin") or 0))
     res = rows[0]["results"]
     fl = read_csv(src / "results" / scheme / "06_fault_levels.csv")
     fl = fl[fl["mode"] == mode_id].set_index("bus")
@@ -302,9 +304,12 @@ def cmp_sc(run: Path, src: Path, scheme: str, mode: str = "G", mode_id: str = "G
                     "wfIpKA": r(v.get("ipKA"), 3), "tr4IpKA": float(t["ip_max_ka"])})
     conv = {w: (res[w].get("converterEstimate") or {}).get("sources") for w in ("max", "min")}
     cc = {w: res[w].get("crossCheck") for w in ("max", "min")}
-    eq = [{"bus": e["bus"], "wfMaxIkssKA": r(e["maxIkssKA"], 3), "ratingKA": e["ratingKA"], "status": e["status"]}
+    eq = [{"bus": e["bus"], "wfMaxIkssKA": r(e["maxIkssKA"], 3), "ratingKA": e["ratingKA"], "status": e["status"],
+           "method": "estimate" if (e.get("method") or "").startswith("estimate") else e.get("method")}
           for e in rep["equipment"]]
     return {"mode": mode_id, "method": {"max": how_max, "min": how_min}, "buses": out, "converterEstimate": conv,
+            "motors": [m[1] for m in rows[0].get("motors") or []],
+            "motorEstimate": (res["max"].get("converterEstimate") or {}).get("motors"),
             "crossCheck": cc, "equipment": eq}
 
 
@@ -486,7 +491,8 @@ def md(res: dict) -> str:
         L += ["workflow 没有该运行状态的短路断面。", ""]
         sc = {"buses": [], "crossCheck": None}
     else:
-        L += [f"workflow 方法：最大 {sc['method']['max']}；最小 {sc['method']['min']}。", ""]
+        L += [f"workflow 方法：最大 {sc['method']['max']}；最小 {sc['method']['min']}。"
+              f"断面内供电中的电动机：{'、'.join(sc.get('motors') or []) or '无'}（只进最大方式）。", ""]
     L += ["| 母线 | wf max kA | tr4 max kA | 相对差 | wf min kA | tr4 min kA | 相对差 |",
           "|---|---|---|---|---|---|---|"]
     for x in sc["buses"]:

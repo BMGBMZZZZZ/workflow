@@ -171,7 +171,28 @@
     "onElementLoss": "shed"
    }
   ],
-  "motors": []
+  "motors": [
+   {
+    "id": "M1",
+    "loadId": "LOAD_F1",
+    "element": {
+     "table": "motor",
+     "name": "M1"
+    },
+    "modelKey": "mot-5f22c60f7164",
+    "basis": "tr4 mgflow/sc.py 等值电动机：第 1 段 2.5 MW，计入 LOAD_F1，只进最大方式短路"
+   },
+   {
+    "id": "M2",
+    "loadId": "LOAD_F2",
+    "element": {
+     "table": "motor",
+     "name": "M2"
+    },
+    "modelKey": "mot-5f22c60f7164",
+    "basis": "tr4 mgflow/sc.py 等值电动机：第 2 段 2.5 MW，计入 LOAD_F2，只进最大方式短路"
+   }
+  ]
  },
  "aggregates": {
   "ESS": {

@@ -230,7 +230,20 @@ def build_sc_variant(b: Bound, actual: dict):
         net[tab].at[b.index(tab, s["element"]["name"]), "in_service"] = bool(online.get(sid)) and sid not in outaged
     for pid, p in b.pccs.items():
         net.ext_grid.at[b.index("ext_grid", p["extGrid"]), "in_service"] = b.pcc_closed(p, sw)
+    # 电动机随所属负荷组投退（fsm-mg 的短路签名按同一口径只计供电中的负荷组的电动机）；
+    # 实况里缺该负荷组时按投入计，最大方式偏保守
+    served = {g["id"]: bool(g.get("served")) for g in actual.get("loads") or []}
+    for mid, mo in b.motors.items():
+        e = mo.get("element")
+        if e:
+            net.motor.at[b.index("motor", e["name"]), "in_service"] = served.get(mo["loadId"], True)
     return net
+
+
+def motor_z_ohm(row) -> float:
+    """IEC 60909-0:2016 异步电动机短路阻抗 Z_M = U_rM²/(I_LR/I_rM · S_rM)，S_rM = P_rM/(η_r·cosφ_r)，Ω。"""
+    srm = float(row["pn_mech_mw"]) / (float(row["efficiency_n_percent"]) / 100.0 * float(row["cos_phi_n"]))
+    return float(row["vn_kv"]) ** 2 / (float(row["lrc_pu"]) * srm)
 
 
 # ---------------------------------------------------------------- switch currents
@@ -385,6 +398,9 @@ def converter_estimate(b: Bound, net, energized: list[str], which: str) -> dict:
     """k·I_r of online full converters referred to each bus, summed in phase (upper bound).
 
     Not IEC 60909. ``which`` = "max" uses sgen.k, "min" uses binding converterMinK.
+    "max" also adds the bound asynchronous motors in service on an energized bus: I″_kM = c·U_n/(√3·Z_M)
+    (IEC 60909-0 motor impedance, network impedance between motor and fault neglected, so again an upper bound);
+    "min" leaves motors out, as IEC 60909-0 does for minimum short-circuit currents.
     """
     kmin = b.binding.get("shortCircuit", {}).get("converterMinK", {})
     contrib = []
@@ -403,13 +419,34 @@ def converter_estimate(b: Bound, net, energized: list[str], which: str) -> dict:
             continue  # converterMinK = 0：最小方式不计该源（例如夜间光伏、非黑启动储能）
         vn = float(net.bus.at[int(net.sgen.at[i, "bus"]), "vn_kv"])
         contrib.append((sid, k * float(net.sgen.at[i, "sn_mva"]) / (SQ3 * vn), vn, k))
+    motors = []
+    if which == "max" and "motor" in net:
+        lv_tol = int(b.binding.get("shortCircuit", {}).get("lvTolPercent", 10))
+        for mid, mo in b.motors.items():
+            e = mo.get("element")
+            if not e:
+                continue
+            i = b.index("motor", e["name"])
+            bus = int(net.motor.at[i, "bus"])
+            if not bool(net.motor.at[i, "in_service"]) or b.bus_name(bus) not in energized:
+                continue
+            vn = float(net.bus.at[bus, "vn_kv"])
+            c = 1.1 if vn > 1.0 else (1.05 if lv_tol == 6 else 1.1)   # IEC 60909-0 c_max
+            motors.append((mid, c * vn / (SQ3 * motor_z_ohm(net.motor.loc[i])), vn, mo["loadId"]))
     buses = {}
     for name in energized:
         vn_f = float(net.bus.at[b.bus_index(name), "vn_kv"])
-        buses[name] = {"ikssKA": sum(ika * vn / vn_f for _, ika, vn, _ in contrib)}
-    return {"status": "estimate", "method": "converter current limit k·Ir, in-phase sum (not IEC 60909-0)",
-            "sources": [{"id": sid, "k": k, "irKA": ika / k, "vnKv": vn} for sid, ika, vn, k in contrib],
-            "buses": buses}
+        buses[name] = {"ikssKA": sum(ika * vn / vn_f for _, ika, vn, _ in contrib)
+                       + sum(ika * vn / vn_f for _, ika, vn, _ in motors)}
+    method = "converter current limit k·Ir, in-phase sum (not IEC 60909-0)"
+    if motors:
+        method = "converter current limit k·Ir + asynchronous motors c·Un/(√3·Z_M), in-phase sum (not IEC 60909-0)"
+    out = {"status": "estimate", "method": method,
+           "sources": [{"id": sid, "k": k, "irKA": ika / k, "vnKv": vn} for sid, ika, vn, k in contrib],
+           "buses": buses}
+    if motors:
+        out["motors"] = [{"id": mid, "loadId": lid, "ikssKA": ika, "vnKv": vn} for mid, ika, vn, lid in motors]
+    return out
 
 
 def converter_relay_estimate(b: Bound, net, actual: dict, energized: list[str], which: str, opts: dict) -> dict:
@@ -597,6 +634,8 @@ def solve_sections(b: Bound, points: list[dict], cases: list[dict], *, engine: s
         row = {k: case[k] for k in ("signature", "mode", "hours", "occurrences", "firstMin", "eventDerived")}
         row["inventory"] = case["key"].get("inventory")
         row["pccs"] = case["key"].get("pccs")
+        if case["key"].get("motors"):
+            row["motors"] = case["key"]["motors"]
         row["protectionProfile"] = case["key"].get("protectionProfile")
         if case["actual"] is None:
             row["status"] = "no_state_record"
@@ -643,17 +682,26 @@ def solve_sections(b: Bound, points: list[dict], cases: list[dict], *, engine: s
 
 
 def equipment_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
+    """开断校核：各断面最大方式 I″k 的最大值与额定开断电流比较。
+
+    IEC 60909 不适用的断面（只有变流器和电动机，没有外网和同步机）取限流估算（同相相加，上界）；
+    IEC 计算失败（status = error）的断面不取估算，估算漏掉外网馈入、会偏小。按 I″k 校核开断偏保守：
+    电动机反馈在开断时刻已衰减（IEC 60909-0 的 μ、q 系数），这里不计衰减。"""
     out = []
     for eq in b.binding.get("shortCircuit", {}).get("equipment", []):
-        worst, where = None, None
+        worst, where, how = None, None, None
         for row in sc_rows:
             r = row.get("results", {}).get("max", {})
-            v = (r.get("buses") or {}).get(eq["bus"], {}).get("ikssKA")
+            v, m = (r.get("buses") or {}).get(eq["bus"], {}).get("ikssKA"), "IEC 60909-0"
+            if v is None and r.get("status") == "iec60909_not_applicable":
+                est = r.get("converterEstimate") or {}
+                if est.get("status") == "estimate":
+                    v, m = (est.get("buses") or {}).get(eq["bus"], {}).get("ikssKA"), "estimate: " + est["method"]
             if v is not None and (worst is None or v > worst):
-                worst, where = v, row["signature"]
+                worst, where, how = v, row["signature"], m
         status = "unknown" if worst is None else ("ok" if worst <= eq["ratingKA"] else "violated")
         out.append({**eq, "maxIkssKA": worst, "atSignature": where, "marginKA": None if worst is None else eq["ratingKA"] - worst,
-                    "status": status})
+                    "method": how, "status": status})
     return out
 
 

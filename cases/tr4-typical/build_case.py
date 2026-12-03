@@ -42,14 +42,28 @@
        复电：每级恢复条件保持 restoreHoldMin = 10 min 后启动 restMs = 5 min 计时，再提交；tr4 没有复电延时。
     2. 储能、光伏按台数均分，负荷按段、按 F/X 份额分到各馈线（tr4 set_injections 同式）；SVG 不进潮流（tr4 qsts 同口径）。
     2a. N-1 转供：按 GB 50059-2011“一台主变停运时，其余主变满足全部一、二级负荷”（条款号未核对），
-       连接两段负荷母线的母联（10 kV 分段，BC10）由备自投合上时联切全部三级负荷（X1、X2）；
+       连接两段负荷母线的母联（10 kV 分段，BC10）由备自投合上时可联切全部三级负荷（X1、X2）；
        35 kV 侧转供（BC35、BCH、进线开关）不改变主变台数，不联切。联切按无条件动作建模，失负荷是上限。
+       【v5】是否配联切由本转换器按方案静态判断（transfer_check）：剩余一台主变带全部 10 kV 负荷的全年同时最大视在功率
+       S_peak = max_t |Σ(P + jQ)|（负荷按各自功率因数计无功，不计电容器补偿和主变自身损耗，偏保守）取 base、stress
+       两个场景的大者，S_peak ≤ limits.loading_max_pct % × S_rT（剩余主变额定容量，两侧取小）则不配联切，否则联切全部
+       三级负荷，并复核联切后的 S_peak。备自投联切是设计配置，不随场景变，所以两个场景取同一结论。母联常闭的方案
+       （S5～S8，BC10 正常合位，不经备自投合闸）不判、不配。结论写入 provenance.json transferCheck。
     3. 短路：变流器按电流源，k 取 tr4 限流倍数区间上限（与 tr4 θ_max 一致）。最小方式按 tr4 θ_min：
        光伏不在线、储能只有黑启动机组在线，所以 converterMinK 黑启动储能取 PCS 限流倍数区间下限，其余储能和光伏取 0；
-       线路短路终温 70 °C（R 修正 1.2，与 tr4 θ_min 的 r_temp 一致）；不含电动机反馈（workflow 不建模）。
+       线路短路终温 70 °C（R 修正 1.2，与 tr4 θ_min 的 r_temp 一致）。
+       【v5】计入电动机反馈：按 tr4 mgflow/sc.py，每段一台等值异步电动机挂在 10 kV 负荷母线（L1、L2），
+       P_rM = load.motor_mw_per_section（并网方案 2.5 MW，纯离网方案 1.0 MW），I_LR/I_rM、R/X、cosφ、η 取 base.json motor；
+       U_rM 取母线标称电压 10.5 kV（与 tr4 一致；电动机铭牌若为 10 kV，Z_M 小 9.3 %、反馈大约 10 %）。
+       电动机计入所在段 F 点负荷内，loading_percent = 0（潮流不取功率，功率由 F 点负荷元件承担），只进 IEC 60909-0
+       最大方式短路（perunit、pandapower 都只在最大方式计电动机）；绑定 elements.motors 按所属负荷组（LOAD_F1、LOAD_F2）
+       投退：F 点切除时该段电动机退出。
 适用范围：tr4 两段镜像模板的并网方案（S1、S3、S5、S7），全年并网或全年孤网；【v4】纯离网方案（S2、S4、S6、S8），
 全年孤网。不含柴发（base.json diesel.enabled=false）。纯离网方案按“差动 + 电压型”配保护，tr4 没有线路过流Ⅲ段定值，
 workflow 的过流灵敏度校核对它们不适用（只比较短路电流）。
+【v5】tr4 数据边界：S7（P_rM 2.5 MW）、S8（1.0 MW）的电动机额定功率大于所在段 F 点峰值负荷（2.0、0.8 MW），
+tr4 把这部分 F 点恒阻抗负荷置零（mgflow/sc.py max(p − P_rM, 0)）；本转换器照 tr4 取值，短路偏大（对开断校核偏保守），
+provenance.json motors[].exceedsFPeak 标出。
 """
 
 from __future__ import annotations
@@ -76,6 +90,10 @@ F_STAGE = 3             # 二级及以上负荷（F 点）的切除级别；fsm-
 
 def sha256(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def short_key(prefix: str, obj) -> str:
+    return f"{prefix}-" + hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
 
 
 def git_head(p: Path) -> str | None:
@@ -172,7 +190,40 @@ def build_network(M, m, cfg: dict, g01: dict, cap_steps: dict):
     for c in m.caps:
         i = int(net.shunt.index[net.shunt.name == c["id"]][0])
         net.shunt.at[i, "step"] = int(cap_steps.get(c["id"], 0))
+    # 【v5】电动机：每段一台等值异步电动机挂在 10 kV 负荷母线（tr4 mgflow/sc.py 同位置、同参数），只进最大方式短路。
+    # loading_percent = 0：潮流不取功率（功率由 F 点负荷元件承担）
+    for mo in motor_specs(m, cfg):
+        bus = int(net.bus.index[net.bus.name == mo["bus"]][0])
+        pp.create_motor(net, bus, pn_mech_mw=mo["pnMechMW"], cos_phi=mo["cosPhi"], efficiency_percent=mo["effPct"],
+                        loading_percent=0.0, name=mo["id"], lrc_pu=mo["lrcPu"], rx=mo["rx"], vn_kv=mo["vnKv"],
+                        cos_phi_n=mo["cosPhi"], efficiency_n_percent=mo["effPct"], scaling=1.0)
     return net
+
+
+def motor_specs(m, cfg: dict) -> list[dict]:
+    """【v5】tr4 的等值电动机：每段一台，挂在该段 10 kV 负荷母线（m.lbus），计入该段 F 点负荷内。
+
+    返回参数与手算：S_rM = P_rM/(η·cosφ)，Z_M = U_rM²/(I_LR/I_rM · S_rM)，最大方式母线三相短路时的
+    反馈 I″_kM = c·U_n/(√3·Z_M)（c = 1.1，U_n 取母线标称电压；IEC 60909-0:2016 异步电动机阻抗式，条款号未逐条核对）。"""
+    mo = cfg["motor"]
+    p = float(cfg["load"].get("motor_mw_per_section") or 0.0)
+    if p <= 0:
+        return []
+    lrc, rx, cos, eff = (float(M_val(mo[k])) for k in ("lrc", "rx", "cos_phi", "eff"))
+    out = []
+    for sec, lb in sorted(m.lbus.items()):
+        vn = float(m.buses[lb])
+        f_load = [ld for ld in m.loads if ld["bus"][0] == "F" and int(ld["section"]) == int(sec)]
+        if len(f_load) != 1:
+            raise SystemExit(f"第 {sec} 段没有唯一的 F 点负荷，电动机无法归属负荷组")
+        f_peak = float(cfg["load_mw_per_section"]) * float(f_load[0]["share"])
+        srm = p / (eff * cos)
+        z = vn * vn / (lrc * srm)
+        out.append({"id": f"M{sec}", "bus": lb, "loadId": f"LOAD_{f_load[0]['bus']}", "section": int(sec),
+                    "pnMechMW": p, "vnKv": vn, "lrcPu": lrc, "rx": rx, "cosPhi": cos, "effPct": eff * 100.0,
+                    "srMVA": round(srm, 6), "zOhm": round(z, 6), "ikssContribKA": round(1.1 * vn / (math.sqrt(3) * z), 6),
+                    "fPeakMW": round(f_peak, 6), "exceedsFPeak": p > f_peak + 1e-9})
+    return out
 
 
 # ---------------------------------------------------------------- load groups
@@ -236,7 +287,8 @@ def protection_rows(src: Path, sid: str, m, mode: str = "G01") -> list[dict]:
     return out
 
 
-def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups: list[dict]) -> dict:
+def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups: list[dict],
+                  transfer: dict | None = None, motors: list[dict] | None = None) -> dict:
     grid = bool(cfg.get("grid_connected", True))
     island_buses = list(m.buses)
     base = "G01" if grid else "I01"
@@ -253,10 +305,14 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups:
     loads = [{"id": g["id"], "cosPhi": g["pf"], "elements": [{"table": "load", "name": g["element"], "share": 1.0}],
               "onElementLoss": "shed"} for g in groups]
     # 备自投联切：连接两段负荷母线的母联（10 kV 分段）合上时联切全部三级负荷。GB 50059-2011：一台主变停运时，
-    # 其余主变满足全部一、二级负荷（条款号未核对）。35 kV 侧转供不改变主变台数，不联切
-    kv_load = {m.buses[g["bus"]] for g in groups}
-    load_ties = [t for t, a, b in m.ties if m.buses[a] == m.buses[b] and m.buses[a] in kv_load]
+    # 其余主变满足全部一、二级负荷（条款号未核对）。35 kV 侧转供不改变主变台数，不联切。
+    # 【v5】只在 transfer_check 判定剩余主变带不了全部 10 kV 负荷的母联上配（决定 1(a)）
     x_groups = [g["id"] for g in groups if g["cls"] == "X"]
+    shed_ties = [t for t, d in ((transfer or {}).get("ties") or {}).items() if d["decision"] == "intertrip"]
+    motor_rows = [{"id": mo["id"], "loadId": mo["loadId"], "element": {"table": "motor", "name": mo["id"]},
+                   "modelKey": short_key("mot", {k: mo[k] for k in ("pnMechMW", "vnKv", "lrcPu", "rx", "cosPhi", "effPct")}),
+                   "basis": f"tr4 mgflow/sc.py 等值电动机：第 {mo['section']} 段 {mo['pnMechMW']:g} MW，计入 {mo['loadId']}，"
+                            f"只进最大方式短路"} for mo in (motors or [])]
     kv_hi = max(m.buses.values())
     lim = cfg["limits"]
     eq = cfg["equipment"]
@@ -281,7 +337,7 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups:
             "switches": [{"id": s, "switch": s} for s in sw_ids],
             "sources": sources,
             "loads": loads,
-            "motors": [],
+            "motors": motor_rows,
         },
         "aggregates": {
             "ESS": {"members": [s["id"] for s in ess], "shares": [1.0 / len(ess)] * len(ess), "reference": bs[0]},
@@ -317,7 +373,7 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups:
             "protection": prot,
         },
         "islandGridFormingAsPV": False,
-        "contingencyResponse": {"shedOnTransfer": {t: x_groups for t in load_ties}},
+        **({"contingencyResponse": {"shedOnTransfer": {t: x_groups for t in shed_ties}}} if shed_ties else {}),
     }
 
 
@@ -326,6 +382,87 @@ def M_interval(x):
         return tuple(x["interval"])
     v = x["value"] if isinstance(x, dict) else x
     return (v, v)
+
+
+def M_val(x):
+    return x["value"] if isinstance(x, dict) else x
+
+
+# ---------------------------------------------------------------- 【v5】备自投联切的静态判断（决定 1(a)）
+def _hourly_mw(rows: list[dict], mods: list[dict], gid: str) -> list[float]:
+    out = [float(r[gid]) for r in rows]
+    for md in mods:
+        f = (md.get("factors") or {}).get(gid)
+        if f is None:
+            continue
+        for t in range(int(md["startHour"]), min(int(md["endHour"]), len(out))):
+            out[t] *= float(f)
+    return out
+
+
+def _coincident_peak(scen: dict, groups: list[dict], keep: set[str]) -> dict:
+    """各场景全年同时最大视在功率 max_t |Σ_g P_g·(1 + j·tanφ_g)|，只计 ``keep`` 中的负荷组。"""
+    best = None
+    for name, (rows, mods) in scen.items():
+        p = q = None
+        for g in groups:
+            if g["id"] not in keep:
+                continue
+            h = _hourly_mw(rows, mods, g["id"])
+            tan = math.tan(math.acos(g["pf"]))
+            p = h if p is None else [a + b for a, b in zip(p, h)]
+            q = [x * tan for x in h] if q is None else [a + b * tan for a, b in zip(q, h)]
+        s = [math.hypot(a, b) for a, b in zip(p, q)]
+        t = max(range(len(s)), key=s.__getitem__)
+        row = {"scenario": name, "hour": t, "sMVA": round(s[t], 4), "pMW": round(p[t], 4), "qMvar": round(q[t], 4)}
+        if best is None or row["sMVA"] > best["sMVA"]:
+            best = row
+    return best
+
+
+def transfer_check(cfg: dict, m, modes: dict, groups: list[dict], scen: dict) -> dict:
+    """连接两段 10 kV 负荷母线的母联：备自投合上后剩余一台主变能否带全部 10 kV 负荷（决定 1(a)）。
+
+    scen：{场景名: (profiles 行, modifiers)}，取各场景同时最大的大者。母联常闭则不经备自投合闸，不判；
+    母联一侧没有主变（电源直接接在 10 kV）时无法按主变容量判断，保守配联切。"""
+    grid = bool(cfg.get("grid_connected", True))
+    base = modes["G01" if grid else "I01"]["switches"]
+    lim = float(cfg["limits"]["loading_max_pct"])
+    kv_load = {m.buses[g["bus"]] for g in groups}
+    trafos = [b for b in m.branches if b["kind"] != "line"]
+    all_ids = {g["id"] for g in groups}
+    keep_ids = {g["id"] for g in groups if g["cls"] != "X"}
+    s_all = _coincident_peak(scen, groups, all_ids)
+    s_keep = _coincident_peak(scen, groups, keep_ids)
+    ties = {}
+    for t, a, b in m.ties:
+        if not (m.buses[a] == m.buses[b] and m.buses[a] in kv_load):
+            continue
+        if base.get(t, 0):
+            ties[t] = {"decision": "not_applicable", "normallyClosed": True,
+                       "reason": f"{t} 在 {'G01' if grid else 'I01'} 正常合位，不经备自投合闸"}
+            continue
+        side = {x: sum(float(tr["sn"]) for tr in trafos if tr["t"] == x) for x in (a, b)}
+        if min(side.values()) <= 0:
+            ties[t] = {"decision": "intertrip", "normallyClosed": False, "sides": side,
+                       "reason": "母联一侧没有主变，无法按剩余主变容量判断，保守配联切"}
+            continue
+        s_rt = min(side.values())
+        cap = lim / 100.0 * s_rt
+        need = s_all["sMVA"] > cap
+        row = {"decision": "intertrip" if need else "no_intertrip", "normallyClosed": False,
+               "remainingTrafoMVA": s_rt, "sides": side, "loadingLimitPct": lim,
+               "peakAll": s_all, "loadingAllPct": round(100 * s_all["sMVA"] / s_rt, 1)}
+        if need:
+            row["peakKept"] = s_keep
+            row["loadingKeptPct"] = round(100 * s_keep["sMVA"] / s_rt, 1)
+            row["residualOverload"] = s_keep["sMVA"] > cap
+        row["reason"] = (f"剩余主变 {s_rt:g} MVA 带全部 10 kV 负荷 {row['loadingAllPct']} %"
+                         + (f" > {lim:g} %，联切三级负荷后 {row['loadingKeptPct']} %" if need else f" ≤ {lim:g} %，不联切"))
+        ties[t] = row
+    return {"criterion": "max_t |Σ(P+jQ)| ≤ loading_max_pct × S_rT（剩余主变，两侧取小）；场景取大者；"
+                         "不计电容器补偿、主变损耗",
+            "scenarios": sorted(scen), "ties": ties}
 
 
 # ---------------------------------------------------------------- dispatch
@@ -461,7 +598,11 @@ def main(argv=None) -> int:
         for r in rows:
             w.writerow({k: repr(v) for k, v in r.items()})
     prot = protection_rows(src, a.scheme, m, "G01" if grid else "I01")
-    binding = build_binding(cfg, m, modes, a.scheme, prot, groups)
+    # 【v5】备自投联切按方案静态判断：两个场景都算，取大者（设计配置不随场景变）
+    scen = {sc: profiles(M, EN, cfg, sc, groups) for sc in EN.SCENARIOS}
+    transfer = transfer_check(cfg, m, modes, groups, scen)
+    motors = motor_specs(m, cfg)
+    binding = build_binding(cfg, m, modes, a.scheme, prot, groups, transfer, motors)
     dispatch = build_dispatch(cfg, a.scheme, a.scenario, mods, groups, a.regime)
     kss = float(M.val(cfg["motor"]["kss"]))
     case = build_case(cfg, a.scheme, a.scenario, kss, a.regime)
@@ -480,10 +621,14 @@ def main(argv=None) -> int:
                   for k, v in modes.items()},
         "inputs": {str(p.relative_to(src)): sha256(p) for p in inputs},
         "generator": "cases/tr4-typical/build_case.py",
+        "transferCheck": transfer,
+        "motors": motors,
     }
     (out / "provenance.json").write_text(json.dumps(prov, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"out": str(out), "buses": len(net.bus), "switches": list(net.switch.name),
-                      "modes": {k: v["switches"] for k, v in modes.items()}, "protection": len(prot)},
+                      "modes": {k: v["switches"] for k, v in modes.items()}, "protection": len(prot),
+                      "transfer": {t: d["reason"] for t, d in transfer["ties"].items()},
+                      "motors": [(mo["id"], mo["bus"], mo["pnMechMW"], mo["ikssContribKA"]) for mo in motors]},
                      ensure_ascii=False))
     return 0
 

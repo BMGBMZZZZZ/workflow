@@ -299,145 +299,145 @@
   "buses": [
    {
     "bus": "ESS1",
-    "wfMaxKA": 7.383,
+    "wfMaxKA": 8.006,
     "tr4MaxKA": 7.999,
-    "maxRel": -0.077,
+    "maxRel": 0.0009,
     "wfMinKA": 2.958,
     "tr4MinKA": 3.408,
     "minRel": -0.1321,
-    "wfIpKA": 15.594,
+    "wfIpKA": 17.125,
     "tr4IpKA": 22.619
    },
    {
     "bus": "ESS2",
-    "wfMaxKA": 6.724,
+    "wfMaxKA": 7.282,
     "tr4MaxKA": 7.268,
-    "maxRel": -0.0748,
+    "maxRel": 0.002,
     "wfMinKA": 2.737,
     "tr4MinKA": 3.186,
     "minRel": -0.1409,
-    "wfIpKA": 13.351,
+    "wfIpKA": 14.635,
     "tr4IpKA": 19.124
    },
    {
     "bus": "F1",
-    "wfMaxKA": 11.815,
+    "wfMaxKA": 13.692,
     "tr4MaxKA": 13.674,
-    "maxRel": -0.136,
+    "maxRel": 0.0013,
     "wfMinKA": 5.689,
     "tr4MinKA": 6.592,
     "minRel": -0.137,
-    "wfIpKA": 23.703,
+    "wfIpKA": 27.981,
     "tr4IpKA": 36.101
    },
    {
     "bus": "F2",
-    "wfMaxKA": 11.815,
+    "wfMaxKA": 13.692,
     "tr4MaxKA": 13.674,
-    "maxRel": -0.136,
+    "maxRel": 0.0013,
     "wfMinKA": 5.689,
     "tr4MinKA": 6.592,
     "minRel": -0.137,
-    "wfIpKA": 23.703,
+    "wfIpKA": 27.981,
     "tr4IpKA": 36.1
    },
    {
     "bus": "H1",
-    "wfMaxKA": 7.073,
+    "wfMaxKA": 7.719,
     "tr4MaxKA": 7.709,
-    "maxRel": -0.0825,
+    "maxRel": 0.0013,
     "wfMinKA": 2.855,
     "tr4MinKA": 3.305,
     "minRel": -0.1362,
-    "wfIpKA": 14.479,
+    "wfIpKA": 16.074,
     "tr4IpKA": 21.136
    },
    {
     "bus": "L1",
-    "wfMaxKA": 12.947,
+    "wfMaxKA": 15.379,
     "tr4MaxKA": 15.359,
-    "maxRel": -0.157,
+    "maxRel": 0.0013,
     "wfMinKA": 6.125,
     "tr4MinKA": 7.098,
     "minRel": -0.1371,
-    "wfIpKA": 26.86,
+    "wfIpKA": 32.863,
     "tr4IpKA": 42.857
    },
    {
     "bus": "L2",
-    "wfMaxKA": 12.947,
+    "wfMaxKA": 15.379,
     "tr4MaxKA": 15.359,
-    "maxRel": -0.157,
+    "maxRel": 0.0013,
     "wfMinKA": 6.125,
     "tr4MinKA": 7.098,
     "minRel": -0.1371,
-    "wfIpKA": 26.86,
+    "wfIpKA": 32.863,
     "tr4IpKA": 42.856
    },
    {
     "bus": "PV1",
-    "wfMaxKA": 7.053,
+    "wfMaxKA": 7.601,
     "tr4MaxKA": 7.593,
-    "maxRel": -0.0712,
+    "maxRel": 0.001,
     "wfMinKA": 2.86,
     "tr4MinKA": 3.295,
     "minRel": -0.1321,
-    "wfIpKA": 14.575,
+    "wfIpKA": 15.859,
     "tr4IpKA": 20.848
    },
    {
     "bus": "PV2",
-    "wfMaxKA": 6.451,
+    "wfMaxKA": 6.947,
     "tr4MaxKA": 6.932,
-    "maxRel": -0.0694,
+    "maxRel": 0.0022,
     "wfMinKA": 2.651,
     "tr4MinKA": 3.084,
     "minRel": -0.1404,
-    "wfIpKA": 12.616,
+    "wfIpKA": 13.721,
     "tr4IpKA": 17.865
    },
    {
     "bus": "S1",
-    "wfMaxKA": 7.422,
+    "wfMaxKA": 8.054,
     "tr4MaxKA": 8.047,
-    "maxRel": -0.0777,
+    "maxRel": 0.0008,
     "wfMinKA": 2.969,
     "tr4MinKA": 3.421,
     "minRel": -0.1321,
-    "wfIpKA": 15.717,
+    "wfIpKA": 17.279,
     "tr4IpKA": 22.76
    },
    {
     "bus": "S2",
-    "wfMaxKA": 6.756,
+    "wfMaxKA": 7.322,
     "tr4MaxKA": 7.307,
-    "maxRel": -0.0754,
+    "maxRel": 0.002,
     "wfMinKA": 2.747,
     "tr4MinKA": 3.196,
     "minRel": -0.1405,
-    "wfIpKA": 13.439,
+    "wfIpKA": 14.745,
     "tr4IpKA": 19.275
    },
    {
     "bus": "X1",
-    "wfMaxKA": 10.774,
+    "wfMaxKA": 12.208,
     "tr4MaxKA": 12.192,
-    "maxRel": -0.1163,
+    "maxRel": 0.0013,
     "wfMinKA": 5.272,
     "tr4MinKA": 6.108,
     "minRel": -0.1369,
-    "wfIpKA": 20.89,
+    "wfIpKA": 23.901,
     "tr4IpKA": 30.504
    },
    {
     "bus": "X2",
-    "wfMaxKA": 10.774,
+    "wfMaxKA": 12.208,
     "tr4MaxKA": 12.192,
-    "maxRel": -0.1163,
+    "maxRel": 0.0013,
     "wfMinKA": 5.272,
     "tr4MinKA": 6.108,
     "minRel": -0.1369,
-    "wfIpKA": 20.89,
+    "wfIpKA": 23.901,
     "tr4IpKA": 30.503
    }
   ],
@@ -477,11 +477,29 @@
     }
    ]
   },
+  "motors": [
+   "M1",
+   "M2"
+  ],
+  "motorEstimate": [
+   {
+    "id": "M1",
+    "loadId": "LOAD_F1",
+    "ikssKA": 1.2158465675778007,
+    "vnKv": 10.5
+   },
+   {
+    "id": "M2",
+    "loadId": "LOAD_F2",
+    "ikssKA": 1.2158465675778007,
+    "vnKv": 10.5
+   }
+  ],
   "crossCheck": {
    "max": {
     "engine": "pandapower",
     "status": "ok",
-    "maxRelDiffIkss": 9.728383199178849e-15
+    "maxRelDiffIkss": 7.805606741423156e-15
    },
    "min": {
     "engine": "pandapower",
@@ -492,81 +510,94 @@
   "equipment": [
    {
     "bus": "S1",
-    "wfMaxIkssKA": 7.422,
+    "wfMaxIkssKA": 8.054,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "L1",
-    "wfMaxIkssKA": 12.947,
+    "wfMaxIkssKA": 15.379,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "F1",
-    "wfMaxIkssKA": 11.815,
+    "wfMaxIkssKA": 13.692,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "X1",
-    "wfMaxIkssKA": 10.774,
+    "wfMaxIkssKA": 12.208,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "S2",
-    "wfMaxIkssKA": 6.756,
+    "wfMaxIkssKA": 7.322,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "L2",
-    "wfMaxIkssKA": 12.947,
+    "wfMaxIkssKA": 15.379,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "F2",
-    "wfMaxIkssKA": 11.815,
+    "wfMaxIkssKA": 13.692,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "X2",
-    "wfMaxIkssKA": 10.774,
+    "wfMaxIkssKA": 12.208,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "H1",
-    "wfMaxIkssKA": 7.073,
+    "wfMaxIkssKA": 7.719,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "PV1",
-    "wfMaxIkssKA": 7.053,
+    "wfMaxIkssKA": 7.601,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "PV2",
-    "wfMaxIkssKA": 6.451,
+    "wfMaxIkssKA": 6.947,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "ESS1",
-    "wfMaxIkssKA": 7.383,
+    "wfMaxIkssKA": 8.006,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "ESS2",
-    "wfMaxIkssKA": 6.724,
+    "wfMaxIkssKA": 7.282,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    }
   ]
  },

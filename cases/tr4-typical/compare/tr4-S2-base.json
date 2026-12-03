@@ -345,9 +345,9 @@
   "buses": [
    {
     "bus": "ESS1",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.23,
-    "maxRel": -0.0538,
+    "maxRel": 0.002,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -356,9 +356,9 @@
    },
    {
     "bus": "ESS2",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.23,
-    "maxRel": -0.0538,
+    "maxRel": 0.002,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -367,9 +367,9 @@
    },
    {
     "bus": "ESS3",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.23,
-    "maxRel": -0.0538,
+    "maxRel": 0.002,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -378,9 +378,9 @@
    },
    {
     "bus": "ESS4",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.23,
-    "maxRel": -0.0538,
+    "maxRel": 0.002,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -389,9 +389,9 @@
    },
    {
     "bus": "F1",
-    "wfMaxKA": 16.496,
+    "wfMaxKA": 17.468,
     "tr4MaxKA": 16.834,
-    "maxRel": -0.0201,
+    "maxRel": 0.0377,
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
@@ -400,9 +400,9 @@
    },
    {
     "bus": "F2",
-    "wfMaxKA": 16.496,
+    "wfMaxKA": 17.468,
     "tr4MaxKA": 16.834,
-    "maxRel": -0.0201,
+    "maxRel": 0.0377,
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
@@ -411,9 +411,9 @@
    },
    {
     "bus": "H1",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.223,
-    "maxRel": -0.0525,
+    "maxRel": 0.0034,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -422,9 +422,9 @@
    },
    {
     "bus": "H2",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.223,
-    "maxRel": -0.0525,
+    "maxRel": 0.0034,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -433,9 +433,9 @@
    },
    {
     "bus": "L1",
-    "wfMaxKA": 16.496,
+    "wfMaxKA": 17.468,
     "tr4MaxKA": 17.01,
-    "maxRel": -0.0302,
+    "maxRel": 0.0269,
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
@@ -444,9 +444,9 @@
    },
    {
     "bus": "L2",
-    "wfMaxKA": 16.496,
+    "wfMaxKA": 17.468,
     "tr4MaxKA": 17.01,
-    "maxRel": -0.0302,
+    "maxRel": 0.0269,
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
@@ -455,9 +455,9 @@
    },
    {
     "bus": "PV1",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.216,
-    "maxRel": -0.0512,
+    "maxRel": 0.0047,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -466,9 +466,9 @@
    },
    {
     "bus": "PV2",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.216,
-    "maxRel": -0.0512,
+    "maxRel": 0.0047,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -477,9 +477,9 @@
    },
    {
     "bus": "PV3",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.216,
-    "maxRel": -0.0512,
+    "maxRel": 0.0047,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -488,9 +488,9 @@
    },
    {
     "bus": "PV4",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.216,
-    "maxRel": -0.0512,
+    "maxRel": 0.0047,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -499,9 +499,9 @@
    },
    {
     "bus": "S1",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.231,
-    "maxRel": -0.054,
+    "maxRel": 0.0018,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -510,9 +510,9 @@
    },
    {
     "bus": "S2",
-    "wfMaxKA": 4.949,
+    "wfMaxKA": 5.241,
     "tr4MaxKA": 5.231,
-    "maxRel": -0.054,
+    "maxRel": 0.0018,
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
@@ -521,9 +521,9 @@
    },
    {
     "bus": "X1",
-    "wfMaxKA": 16.496,
+    "wfMaxKA": 17.468,
     "tr4MaxKA": 16.646,
-    "maxRel": -0.009,
+    "maxRel": 0.0494,
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
@@ -532,9 +532,9 @@
    },
    {
     "bus": "X2",
-    "wfMaxKA": 16.496,
+    "wfMaxKA": 17.468,
     "tr4MaxKA": 16.646,
-    "maxRel": -0.009,
+    "maxRel": 0.0494,
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
@@ -608,6 +608,24 @@
     }
    ]
   },
+  "motors": [
+   "M1",
+   "M2"
+  ],
+  "motorEstimate": [
+   {
+    "id": "M1",
+    "loadId": "LOAD_F1",
+    "ikssKA": 0.48633862703112035,
+    "vnKv": 10.5
+   },
+   {
+    "id": "M2",
+    "loadId": "LOAD_F2",
+    "ikssKA": 0.48633862703112035,
+    "vnKv": 10.5
+   }
+  ],
   "crossCheck": {
    "max": {
     "engine": "pandapower",
@@ -623,111 +641,129 @@
   "equipment": [
    {
     "bus": "S1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "L1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "F1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "X1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "S2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "L2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "F2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "X2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "H1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "H2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "PV1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "PV2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "PV3",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "PV4",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "ESS1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "ESS2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "ESS3",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "ESS4",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    }
   ]
  },
@@ -858,19 +894,16 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 6.399,
-    "wfInterruptedLoadMaxMW": 4.0,
+    "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 7.2,
     "wfWorst": [
      "source:PV1",
      100.0
     ],
-    "wfShedGroups": [
-     "LOAD_X1",
-     "LOAD_X2"
-    ],
+    "wfShedGroups": [],
     "wfTrafoMaxPct": [
      "trafo:T1",
-     18.4
+     37.3
     ],
     "wfViolations": 0,
     "tr4SuccessorQsts": {
@@ -898,19 +931,16 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 6.399,
-    "wfInterruptedLoadMaxMW": 4.0,
+    "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 7.2,
     "wfWorst": [
      "source:PV1",
      100.0
     ],
-    "wfShedGroups": [
-     "LOAD_X1",
-     "LOAD_X2"
-    ],
+    "wfShedGroups": [],
     "wfTrafoMaxPct": [
      "trafo:T2",
-     34.2
+     64.2
     ],
     "wfViolations": 0,
     "tr4SuccessorQsts": {
@@ -938,19 +968,16 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 6.399,
-    "wfInterruptedLoadMaxMW": 4.0,
+    "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 7.2,
     "wfWorst": [
      "source:PV1",
      100.0
     ],
-    "wfShedGroups": [
-     "LOAD_X1",
-     "LOAD_X2"
-    ],
+    "wfShedGroups": [],
     "wfTrafoMaxPct": [
      "trafo:T1",
-     34.2
+     64.2
     ],
     "wfViolations": 0,
     "tr4SuccessorQsts": {
@@ -978,19 +1005,16 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 6.399,
-    "wfInterruptedLoadMaxMW": 4.0,
+    "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 7.2,
     "wfWorst": [
      "source:PV1",
      100.0
     ],
-    "wfShedGroups": [
-     "LOAD_X1",
-     "LOAD_X2"
-    ],
+    "wfShedGroups": [],
     "wfTrafoMaxPct": [
      "trafo:T2",
-     34.2
+     64.2
     ],
     "wfViolations": 0,
     "tr4SuccessorQsts": {
@@ -1018,19 +1042,16 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 6.399,
-    "wfInterruptedLoadMaxMW": 4.0,
+    "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 7.2,
     "wfWorst": [
      "source:PV1",
      100.0
     ],
-    "wfShedGroups": [
-     "LOAD_X1",
-     "LOAD_X2"
-    ],
+    "wfShedGroups": [],
     "wfTrafoMaxPct": [
      "trafo:T1",
-     34.2
+     64.2
     ],
     "wfViolations": 0,
     "tr4SuccessorQsts": {
@@ -1336,9 +1357,9 @@
    {
     "branch": "line:C_PV3",
     "normalA": 411.2,
-    "n1A": 413.7,
+    "n1A": 417.9,
     "n1By": "tie:BC35",
-    "settingBasisA": 620.5,
+    "settingBasisA": 626.9,
     "tr4IlMaxA": 449.8,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 449.8
@@ -1346,9 +1367,9 @@
    {
     "branch": "line:C_PV4",
     "normalA": 411.2,
-    "n1A": 413.7,
+    "n1A": 417.9,
     "n1By": "tie:BC35",
-    "settingBasisA": 620.5,
+    "settingBasisA": 626.9,
     "tr4IlMaxA": 449.8,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 449.8
@@ -1356,9 +1377,9 @@
    {
     "branch": "line:FX1",
     "normalA": 199.7,
-    "n1A": 199.7,
-    "n1By": "line:C_ESS3",
-    "settingBasisA": 299.5,
+    "n1A": 202.7,
+    "n1By": "line:TL1",
+    "settingBasisA": 304.1,
     "tr4IlMaxA": 230.3,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 234.5
@@ -1366,9 +1387,9 @@
    {
     "branch": "line:FX2",
     "normalA": 199.7,
-    "n1A": 199.7,
-    "n1By": "line:C_ESS1",
-    "settingBasisA": 299.5,
+    "n1A": 202.7,
+    "n1By": "line:TL1",
+    "settingBasisA": 304.1,
     "tr4IlMaxA": 230.3,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 234.5
@@ -1376,9 +1397,9 @@
    {
     "branch": "line:LF1",
     "normalA": 434.4,
-    "n1A": 434.4,
-    "n1By": "line:C_ESS3",
-    "settingBasisA": 651.6,
+    "n1A": 441.0,
+    "n1By": "line:TL1",
+    "settingBasisA": 661.6,
     "tr4IlMaxA": 501.1,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 510.1
@@ -1386,9 +1407,9 @@
    {
     "branch": "line:LF2",
     "normalA": 434.4,
-    "n1A": 434.4,
-    "n1By": "line:C_ESS1",
-    "settingBasisA": 651.6,
+    "n1A": 441.0,
+    "n1By": "line:TL1",
+    "settingBasisA": 661.6,
     "tr4IlMaxA": 501.1,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 510.1
@@ -1396,9 +1417,9 @@
    {
     "branch": "line:TL1",
     "normalA": 130.3,
-    "n1A": 141.0,
+    "n1A": 264.6,
     "n1By": "line:TL2",
-    "settingBasisA": 211.5,
+    "settingBasisA": 396.9,
     "tr4IlMaxA": 150.3,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 306.0
@@ -1406,9 +1427,9 @@
    {
     "branch": "line:TL2",
     "normalA": 130.3,
-    "n1A": 141.0,
+    "n1A": 264.6,
     "n1By": "line:TL1",
-    "settingBasisA": 211.5,
+    "settingBasisA": 396.9,
     "tr4IlMaxA": 150.3,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 306.0
@@ -1416,9 +1437,9 @@
    {
     "branch": "switch:BC10",
     "normalA": null,
-    "n1A": 235.0,
+    "n1A": 440.9,
     "n1By": "line:TL1",
-    "settingBasisA": 352.5
+    "settingBasisA": 661.4
    },
    {
     "branch": "switch:BC35",
@@ -1433,9 +1454,9 @@
    {
     "branch": "trafo:T1:hv",
     "normalA": 130.3,
-    "n1A": 141.0,
+    "n1A": 264.6,
     "n1By": "line:TL2",
-    "settingBasisA": 211.5,
+    "settingBasisA": 396.9,
     "tr4IlMaxA": 150.3,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 306.0
@@ -1443,16 +1464,16 @@
    {
     "branch": "trafo:T1:lv",
     "normalA": 434.3,
-    "n1A": 470.0,
+    "n1A": 881.9,
     "n1By": "line:TL2",
-    "settingBasisA": 705.0
+    "settingBasisA": 1322.8
    },
    {
     "branch": "trafo:T2:hv",
     "normalA": 130.3,
-    "n1A": 141.0,
+    "n1A": 264.6,
     "n1By": "line:TL1",
-    "settingBasisA": 211.5,
+    "settingBasisA": 396.9,
     "tr4IlMaxA": 150.3,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 306.0
@@ -1460,9 +1481,9 @@
    {
     "branch": "trafo:T2:lv",
     "normalA": 434.3,
-    "n1A": 470.0,
+    "n1A": 881.9,
     "n1By": "line:TL1",
-    "settingBasisA": 705.0
+    "settingBasisA": 1322.8
    }
   ],
   "violations": 24

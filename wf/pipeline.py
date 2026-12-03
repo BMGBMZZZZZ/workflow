@@ -303,9 +303,12 @@ def _findings(report: dict, mi_missing: list, stale: list, fb_log: dict) -> list
     for c in report["sc"]:
         for which, r in (c.get("results") or {}).items():
             if r.get("status") == "iec60909_not_applicable":
+                # 有电动机时：IEC 60909 本身可把电动机阻抗计入戴维南阻抗，但求解器只认外网和同步机为馈入，同样算不了
+                mot = (r.get("converterEstimate") or {}).get("motors")
+                what = ("全功率变流器和异步电动机（求解器不把电动机计为馈入源）" if mot else "全功率变流器")
                 add("warning", "SC_IEC60909_NOT_APPLICABLE",
                     f"{c['mode']} 断面（{c['hours']:.3f} h，在线源 {[i[1] + ':' + str(i[0]) for i in c.get('inventory') or []]}）"
-                    f"只有全功率变流器，IEC 60909 等效电压源法不适用（{which}）；须用厂家故障电流特性或 EMT 校核",
+                    f"只有{what}，IEC 60909 等效电压源法不适用（{which}），改用限流估算；须用厂家故障电流特性或 EMT 校核",
                     signature=c["signature"], case=which)
             elif r.get("status") == "error":
                 add("error", "SC_ERROR", f"{c['mode']} 断面短路计算失败（{which}）：{r.get('error', '')[:200]}", signature=c["signature"])

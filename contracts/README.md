@@ -80,3 +80,12 @@ fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`）
 | `05-dispatch/dispatch.report.json`（不在契约内） | 新增 `derived`（备用点、复电门槛等推导参数）；切负荷动作可带 `reason = "reserve"`，对应 fsm-mg 场景里的 `SHED-RESERVE-<组>-<时刻>` 令牌 |
 
 `network-report.v1` 的 findings 新增提示 `DISPATCH_PROTECTED_RESERVE`（备用参数、到备用点切负荷的次数、保护组与其余负荷的供电率）；findings 条目 schema 不变。
+
+## v0.9 新增
+
+| 契约 | 新增或放宽 |
+|---|---|
+| `network-binding.v1` | `elements.motors[]` 可给 `element: {"table": "motor", "name": …}`：该异步电动机进 IEC 60909-0 最大方式短路，按 `loadId` 所属负荷组投退（负荷组切除时退出，与 fsm-mg 短路签名同一口径）。绑定校验：`loadId` 须为已定义负荷组；元件所接母线在 `islandBuses` 中；`loading_percent·scaling` 须为 0（功率已含在负荷组里，潮流再计一次会重复）；`pn_mech_mw`、`vn_kv`、`lrc_pu`、`rx`、`cos_phi_n`、`efficiency_n_percent` 须为正。不给 `element` 时同 v0.8，只进 fsm-mg 签名。schema 不变（条目原本只要求 `id`、`loadId`、`modelKey`）。网络里有电动机时，`scModelKey` 计入电动机参数 |
+| `network-report.v1` | 短路断面新增 `motors`（断面内供电中的电动机，取自 fsm-mg 短路签名）。`converterEstimate` 在最大方式加上供电中的电动机：I″kM = c·U_n/(√3·Z_M)，与变流器 k·I_r 同相相加，不计电动机到故障点的网络阻抗（上界），新增 `motors[]`（`id`、`loadId`、`ikssKA`、`vnKv`），`method` 注明；最小方式不计电动机。`equipment[]` 新增 `method`：IEC 60909 不适用的断面（`iec60909_not_applicable`）取限流估算参与开断校核（v0.8 不取，只有这类断面的母线为 `unknown`）；IEC 计算失败（`error`）的断面仍不取，估算漏掉外网馈入会偏小 |
+
+两项都只增不改。perunit（`30f8f0c`）和 pandapower 3.5.6 只把外网和同步机当作短路馈入源，网内只有变流器和电动机时都判为无馈入（perunit `NoSource`，pandapower 除零），所以这类断面仍标 `iec60909_not_applicable`，按上面的估算处理。IEC 60909 本身可把电动机阻抗计入戴维南阻抗；要在求解器里按标准算，须改 perunit。

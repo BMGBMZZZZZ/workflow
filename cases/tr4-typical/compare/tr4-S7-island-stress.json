@@ -297,9 +297,9 @@
   "buses": [
    {
     "bus": "ESS1",
-    "wfMaxKA": 3.299,
+    "wfMaxKA": 5.731,
     "tr4MaxKA": 5.678,
-    "maxRel": -0.419,
+    "maxRel": 0.0093,
     "wfMinKA": 0.605,
     "tr4MinKA": 0.605,
     "minRel": -0.0003,
@@ -308,9 +308,9 @@
    },
    {
     "bus": "ESS2",
-    "wfMaxKA": 3.299,
+    "wfMaxKA": 5.731,
     "tr4MaxKA": 5.678,
-    "maxRel": -0.419,
+    "maxRel": 0.0093,
     "wfMinKA": 0.605,
     "tr4MinKA": 0.605,
     "minRel": -0.0003,
@@ -319,9 +319,9 @@
    },
    {
     "bus": "F1",
-    "wfMaxKA": 3.299,
+    "wfMaxKA": 5.731,
     "tr4MaxKA": 5.574,
-    "maxRel": -0.4081,
+    "maxRel": 0.0281,
     "wfMinKA": 0.605,
     "tr4MinKA": 0.605,
     "minRel": -0.0003,
@@ -330,9 +330,9 @@
    },
    {
     "bus": "F2",
-    "wfMaxKA": 3.299,
+    "wfMaxKA": 5.731,
     "tr4MaxKA": 5.574,
-    "maxRel": -0.4081,
+    "maxRel": 0.0281,
     "wfMinKA": 0.605,
     "tr4MinKA": 0.605,
     "minRel": -0.0003,
@@ -341,9 +341,9 @@
    },
    {
     "bus": "L1",
-    "wfMaxKA": 3.299,
+    "wfMaxKA": 5.731,
     "tr4MaxKA": 5.724,
-    "maxRel": -0.4236,
+    "maxRel": 0.0012,
     "wfMinKA": 0.605,
     "tr4MinKA": 0.605,
     "minRel": -0.0003,
@@ -352,9 +352,9 @@
    },
    {
     "bus": "L2",
-    "wfMaxKA": 3.299,
+    "wfMaxKA": 5.731,
     "tr4MaxKA": 5.724,
-    "maxRel": -0.4236,
+    "maxRel": 0.0012,
     "wfMinKA": 0.605,
     "tr4MinKA": 0.605,
     "minRel": -0.0003,
@@ -363,9 +363,9 @@
    },
    {
     "bus": "PV1",
-    "wfMaxKA": 3.299,
+    "wfMaxKA": 5.731,
     "tr4MaxKA": 5.3,
-    "maxRel": -0.3775,
+    "maxRel": 0.0813,
     "wfMinKA": 0.605,
     "tr4MinKA": 0.605,
     "minRel": -0.0003,
@@ -374,9 +374,9 @@
    },
    {
     "bus": "PV2",
-    "wfMaxKA": 3.299,
+    "wfMaxKA": 5.731,
     "tr4MaxKA": 5.3,
-    "maxRel": -0.3775,
+    "maxRel": 0.0813,
     "wfMinKA": 0.605,
     "tr4MinKA": 0.605,
     "minRel": -0.0003,
@@ -385,9 +385,9 @@
    },
    {
     "bus": "X1",
-    "wfMaxKA": 3.299,
+    "wfMaxKA": 5.731,
     "tr4MaxKA": 5.419,
-    "maxRel": -0.3912,
+    "maxRel": 0.0575,
     "wfMinKA": 0.605,
     "tr4MinKA": 0.605,
     "minRel": -0.0003,
@@ -396,9 +396,9 @@
    },
    {
     "bus": "X2",
-    "wfMaxKA": 3.299,
+    "wfMaxKA": 5.731,
     "tr4MaxKA": 5.419,
-    "maxRel": -0.3912,
+    "maxRel": 0.0575,
     "wfMinKA": 0.605,
     "tr4MinKA": 0.605,
     "minRel": -0.0003,
@@ -442,6 +442,24 @@
     }
    ]
   },
+  "motors": [
+   "M1",
+   "M2"
+  ],
+  "motorEstimate": [
+   {
+    "id": "M1",
+    "loadId": "LOAD_F1",
+    "ikssKA": 1.2158465675778007,
+    "vnKv": 10.5
+   },
+   {
+    "id": "M2",
+    "loadId": "LOAD_F2",
+    "ikssKA": 1.2158465675778007,
+    "vnKv": 10.5
+   }
+  ],
   "crossCheck": {
    "max": {
     "engine": "pandapower",
@@ -457,63 +475,73 @@
   "equipment": [
    {
     "bus": "L1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.731,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "F1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.731,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "X1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.731,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "L2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.731,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "F2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.731,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "X2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.731,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "PV1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.731,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "PV2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.731,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "ESS1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.731,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "ESS2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 5.731,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    }
   ]
  },

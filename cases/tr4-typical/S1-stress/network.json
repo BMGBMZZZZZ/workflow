@@ -86,7 +86,7 @@
     "motor": {
       "_module": "pandas.core.frame",
       "_class": "DataFrame",
-      "_object": "{\"columns\":[\"name\",\"bus\",\"pn_mech_mw\",\"loading_percent\",\"cos_phi\",\"cos_phi_n\",\"efficiency_percent\",\"efficiency_n_percent\",\"lrc_pu\",\"vn_kv\",\"scaling\",\"in_service\",\"rx\"],\"index\":[],\"data\":[]}",
+      "_object": "{\"columns\":[\"name\",\"bus\",\"pn_mech_mw\",\"loading_percent\",\"cos_phi\",\"cos_phi_n\",\"efficiency_percent\",\"efficiency_n_percent\",\"lrc_pu\",\"vn_kv\",\"scaling\",\"in_service\",\"rx\"],\"index\":[0,1],\"data\":[[\"M1\",1,2.5,0.0,0.82,0.82,91.0,91.0,6.0,10.5,1.0,true,0.1],[\"M2\",5,2.5,0.0,0.82,0.82,91.0,91.0,6.0,10.5,1.0,true,0.1]]}",
       "orient": "split",
       "dtype": {
         "name": "object",

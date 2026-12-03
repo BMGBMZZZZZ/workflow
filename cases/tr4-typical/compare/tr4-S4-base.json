@@ -313,9 +313,9 @@
   "buses": [
    {
     "bus": "ESS1",
-    "wfMaxKA": 2.474,
+    "wfMaxKA": 2.766,
     "tr4MaxKA": 2.75,
-    "maxRel": -0.1002,
+    "maxRel": 0.0059,
     "wfMinKA": 0.454,
     "tr4MinKA": 0.454,
     "minRel": -0.0008,
@@ -324,9 +324,9 @@
    },
    {
     "bus": "ESS2",
-    "wfMaxKA": 2.474,
+    "wfMaxKA": 2.766,
     "tr4MaxKA": 2.75,
-    "maxRel": -0.1002,
+    "maxRel": 0.0059,
     "wfMinKA": 0.454,
     "tr4MinKA": 0.454,
     "minRel": -0.0008,
@@ -335,9 +335,9 @@
    },
    {
     "bus": "F1",
-    "wfMaxKA": 8.248,
+    "wfMaxKA": 9.221,
     "tr4MaxKA": 8.685,
-    "maxRel": -0.0503,
+    "maxRel": 0.0617,
     "wfMinKA": 1.512,
     "tr4MinKA": 1.512,
     "minRel": 0.0001,
@@ -346,9 +346,9 @@
    },
    {
     "bus": "F2",
-    "wfMaxKA": 8.248,
+    "wfMaxKA": 9.221,
     "tr4MaxKA": 8.685,
-    "maxRel": -0.0503,
+    "maxRel": 0.0617,
     "wfMinKA": 1.512,
     "tr4MinKA": 1.512,
     "minRel": 0.0001,
@@ -357,9 +357,9 @@
    },
    {
     "bus": "H1",
-    "wfMaxKA": 2.474,
+    "wfMaxKA": 2.766,
     "tr4MaxKA": 2.746,
-    "maxRel": -0.0989,
+    "maxRel": 0.0073,
     "wfMinKA": 0.454,
     "tr4MinKA": 0.454,
     "minRel": -0.0008,
@@ -368,9 +368,9 @@
    },
    {
     "bus": "H2",
-    "wfMaxKA": 2.474,
+    "wfMaxKA": 2.766,
     "tr4MaxKA": 2.746,
-    "maxRel": -0.0989,
+    "maxRel": 0.0073,
     "wfMinKA": 0.454,
     "tr4MinKA": 0.454,
     "minRel": -0.0008,
@@ -379,9 +379,9 @@
    },
    {
     "bus": "L1",
-    "wfMaxKA": 8.248,
+    "wfMaxKA": 9.221,
     "tr4MaxKA": 8.774,
-    "maxRel": -0.06,
+    "maxRel": 0.0509,
     "wfMinKA": 1.512,
     "tr4MinKA": 1.512,
     "minRel": 0.0001,
@@ -390,9 +390,9 @@
    },
    {
     "bus": "L2",
-    "wfMaxKA": 8.248,
+    "wfMaxKA": 9.221,
     "tr4MaxKA": 8.774,
-    "maxRel": -0.06,
+    "maxRel": 0.0509,
     "wfMinKA": 1.512,
     "tr4MinKA": 1.512,
     "minRel": 0.0001,
@@ -401,9 +401,9 @@
    },
    {
     "bus": "PV1",
-    "wfMaxKA": 2.474,
+    "wfMaxKA": 2.766,
     "tr4MaxKA": 2.743,
-    "maxRel": -0.0979,
+    "maxRel": 0.0084,
     "wfMinKA": 0.454,
     "tr4MinKA": 0.454,
     "minRel": -0.0008,
@@ -412,9 +412,9 @@
    },
    {
     "bus": "PV2",
-    "wfMaxKA": 2.474,
+    "wfMaxKA": 2.766,
     "tr4MaxKA": 2.743,
-    "maxRel": -0.0979,
+    "maxRel": 0.0084,
     "wfMinKA": 0.454,
     "tr4MinKA": 0.454,
     "minRel": -0.0008,
@@ -423,9 +423,9 @@
    },
    {
     "bus": "S1",
-    "wfMaxKA": 2.474,
+    "wfMaxKA": 2.766,
     "tr4MaxKA": 2.75,
-    "maxRel": -0.1002,
+    "maxRel": 0.0059,
     "wfMinKA": 0.454,
     "tr4MinKA": 0.454,
     "minRel": -0.0008,
@@ -434,9 +434,9 @@
    },
    {
     "bus": "S2",
-    "wfMaxKA": 2.474,
+    "wfMaxKA": 2.766,
     "tr4MaxKA": 2.75,
-    "maxRel": -0.1002,
+    "maxRel": 0.0059,
     "wfMinKA": 0.454,
     "tr4MinKA": 0.454,
     "minRel": -0.0008,
@@ -445,9 +445,9 @@
    },
    {
     "bus": "X1",
-    "wfMaxKA": 8.248,
+    "wfMaxKA": 9.221,
     "tr4MaxKA": 8.591,
-    "maxRel": -0.0399,
+    "maxRel": 0.0733,
     "wfMinKA": 1.512,
     "tr4MinKA": 1.512,
     "minRel": 0.0001,
@@ -456,9 +456,9 @@
    },
    {
     "bus": "X2",
-    "wfMaxKA": 8.248,
+    "wfMaxKA": 9.221,
     "tr4MaxKA": 8.591,
-    "maxRel": -0.0399,
+    "maxRel": 0.0733,
     "wfMinKA": 1.512,
     "tr4MinKA": 1.512,
     "minRel": 0.0001,
@@ -502,6 +502,24 @@
     }
    ]
   },
+  "motors": [
+   "M1",
+   "M2"
+  ],
+  "motorEstimate": [
+   {
+    "id": "M1",
+    "loadId": "LOAD_F1",
+    "ikssKA": 0.48633862703112035,
+    "vnKv": 10.5
+   },
+   {
+    "id": "M2",
+    "loadId": "LOAD_F2",
+    "ikssKA": 0.48633862703112035,
+    "vnKv": 10.5
+   }
+  ],
   "crossCheck": {
    "max": {
     "engine": "pandapower",
@@ -517,87 +535,101 @@
   "equipment": [
    {
     "bus": "S1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 2.766,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "L1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 9.221,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "F1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 9.221,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "X1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 9.221,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "S2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 2.766,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "L2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 9.221,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "F2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 9.221,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "X2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 9.221,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "H1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 2.766,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "H2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 2.766,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "PV1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 2.766,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "PV2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 2.766,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "ESS1",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 2.766,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    },
    {
     "bus": "ESS2",
-    "wfMaxIkssKA": null,
+    "wfMaxIkssKA": 2.766,
     "ratingKA": 31.5,
-    "status": "unknown"
+    "status": "ok",
+    "method": "estimate"
    }
   ]
  },
@@ -866,19 +898,16 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 3.2,
-    "wfInterruptedLoadMaxMW": 2.0,
+    "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 3.6,
     "wfWorst": [
      "source:PV1",
      100.0
     ],
-    "wfShedGroups": [
-     "LOAD_X1",
-     "LOAD_X2"
-    ],
+    "wfShedGroups": [],
     "wfTrafoMaxPct": [
      "trafo:T2",
-     34.1
+     63.8
     ],
     "wfViolations": 0,
     "tr4SuccessorQsts": {
@@ -906,19 +935,16 @@
      "by": "auto"
     },
     "wfSwitchesMatchTr4Successor": true,
-    "wfLostLoadMaxMW": 3.2,
-    "wfInterruptedLoadMaxMW": 2.0,
+    "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 3.6,
     "wfWorst": [
      "source:PV1",
      100.0
     ],
-    "wfShedGroups": [
-     "LOAD_X1",
-     "LOAD_X2"
-    ],
+    "wfShedGroups": [],
     "wfTrafoMaxPct": [
      "trafo:T1",
-     34.1
+     63.8
     ],
     "wfViolations": 0,
     "tr4SuccessorQsts": {
@@ -1124,9 +1150,9 @@
    {
     "branch": "line:FX1",
     "normalA": 99.4,
-    "n1A": 99.4,
-    "n1By": "line:TL1",
-    "settingBasisA": 149.2,
+    "n1A": 100.8,
+    "n1By": "trafo:T1",
+    "settingBasisA": 151.1,
     "tr4IlMaxA": 114.5,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 116.4
@@ -1134,9 +1160,9 @@
    {
     "branch": "line:FX2",
     "normalA": 99.4,
-    "n1A": 99.4,
-    "n1By": "line:TL1",
-    "settingBasisA": 149.2,
+    "n1A": 100.8,
+    "n1By": "trafo:T1",
+    "settingBasisA": 151.1,
     "tr4IlMaxA": 114.5,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 116.4
@@ -1144,9 +1170,9 @@
    {
     "branch": "line:LF1",
     "normalA": 216.3,
-    "n1A": 216.5,
-    "n1By": "line:TL1",
-    "settingBasisA": 324.7,
+    "n1A": 219.3,
+    "n1By": "trafo:T1",
+    "settingBasisA": 329.0,
     "tr4IlMaxA": 249.3,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 253.5
@@ -1154,9 +1180,9 @@
    {
     "branch": "line:LF2",
     "normalA": 216.3,
-    "n1A": 216.5,
-    "n1By": "line:TL1",
-    "settingBasisA": 324.7,
+    "n1A": 219.3,
+    "n1By": "trafo:T1",
+    "settingBasisA": 329.0,
     "tr4IlMaxA": 249.3,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 253.5
@@ -1164,9 +1190,9 @@
    {
     "branch": "line:TL1",
     "normalA": 64.9,
-    "n1A": 129.8,
-    "n1By": "line:TL2",
-    "settingBasisA": 194.7,
+    "n1A": 131.5,
+    "n1By": "trafo:T2",
+    "settingBasisA": 197.3,
     "tr4IlMaxA": 74.8,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 152.0
@@ -1174,9 +1200,9 @@
    {
     "branch": "line:TL2",
     "normalA": 64.9,
-    "n1A": 129.8,
-    "n1By": "line:TL1",
-    "settingBasisA": 194.7,
+    "n1A": 131.5,
+    "n1By": "trafo:T1",
+    "settingBasisA": 197.3,
     "tr4IlMaxA": 74.8,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 152.0
@@ -1184,9 +1210,9 @@
    {
     "branch": "switch:BC10",
     "normalA": null,
-    "n1A": 117.1,
+    "n1A": 219.2,
     "n1By": "trafo:T1",
-    "settingBasisA": 175.7
+    "settingBasisA": 328.8
    },
    {
     "branch": "switch:BC35",
@@ -1208,9 +1234,9 @@
    {
     "branch": "trafo:T1:hv",
     "normalA": 64.9,
-    "n1A": 70.3,
+    "n1A": 131.5,
     "n1By": "trafo:T2",
-    "settingBasisA": 105.4,
+    "settingBasisA": 197.3,
     "tr4IlMaxA": 74.8,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 152.0
@@ -1218,16 +1244,16 @@
    {
     "branch": "trafo:T1:lv",
     "normalA": 216.2,
-    "n1A": 234.3,
+    "n1A": 438.4,
     "n1By": "trafo:T2",
-    "settingBasisA": 351.4
+    "settingBasisA": 657.7
    },
    {
     "branch": "trafo:T2:hv",
     "normalA": 64.9,
-    "n1A": 70.3,
+    "n1A": 131.5,
     "n1By": "trafo:T1",
-    "settingBasisA": 105.4,
+    "settingBasisA": 197.3,
     "tr4IlMaxA": 74.8,
     "tr4IlMaxScenario": "stress",
     "tr4IlMaxInclN1A": 152.0
@@ -1235,9 +1261,9 @@
    {
     "branch": "trafo:T2:lv",
     "normalA": 216.2,
-    "n1A": 234.3,
+    "n1A": 438.4,
     "n1By": "trafo:T1",
-    "settingBasisA": 351.4
+    "settingBasisA": 657.7
    }
   ],
   "violations": 8

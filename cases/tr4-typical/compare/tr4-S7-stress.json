@@ -289,112 +289,112 @@
   "buses": [
    {
     "bus": "ESS1",
-    "wfMaxKA": 11.213,
+    "wfMaxKA": 13.453,
     "tr4MaxKA": 13.445,
-    "maxRel": -0.166,
+    "maxRel": 0.0006,
     "wfMinKA": 4.318,
     "tr4MinKA": 4.909,
     "minRel": -0.1205,
-    "wfIpKA": 23.959,
+    "wfIpKA": 29.303,
     "tr4IpKA": 37.359
    },
    {
     "bus": "ESS2",
-    "wfMaxKA": 11.213,
+    "wfMaxKA": 13.453,
     "tr4MaxKA": 13.445,
-    "maxRel": -0.166,
+    "maxRel": 0.0006,
     "wfMinKA": 4.318,
     "tr4MinKA": 4.919,
     "minRel": -0.1223,
-    "wfIpKA": 23.959,
+    "wfIpKA": 29.303,
     "tr4IpKA": 37.359
    },
    {
     "bus": "F1",
-    "wfMaxKA": 10.573,
+    "wfMaxKA": 12.486,
     "tr4MaxKA": 12.479,
-    "maxRel": -0.1528,
+    "maxRel": 0.0005,
     "wfMinKA": 4.172,
     "tr4MinKA": 4.743,
     "minRel": -0.1204,
-    "wfIpKA": 22.091,
+    "wfIpKA": 26.418,
     "tr4IpKA": 33.47
    },
    {
     "bus": "F2",
-    "wfMaxKA": 10.573,
+    "wfMaxKA": 12.486,
     "tr4MaxKA": 12.479,
-    "maxRel": -0.1528,
+    "maxRel": 0.0005,
     "wfMinKA": 4.172,
     "tr4MinKA": 4.743,
     "minRel": -0.1204,
-    "wfIpKA": 22.091,
+    "wfIpKA": 26.418,
     "tr4IpKA": 33.469
    },
    {
     "bus": "L1",
-    "wfMaxKA": 11.543,
+    "wfMaxKA": 13.974,
     "tr4MaxKA": 13.966,
-    "maxRel": -0.1735,
+    "maxRel": 0.0005,
     "wfMinKA": 4.399,
     "tr4MinKA": 5.001,
     "minRel": -0.1204,
-    "wfIpKA": 25.026,
+    "wfIpKA": 31.029,
     "tr4IpKA": 39.502
    },
    {
     "bus": "L2",
-    "wfMaxKA": 11.543,
+    "wfMaxKA": 13.974,
     "tr4MaxKA": 13.966,
-    "maxRel": -0.1735,
+    "maxRel": 0.0005,
     "wfMinKA": 4.399,
     "tr4MinKA": 5.001,
     "minRel": -0.1204,
-    "wfIpKA": 25.026,
+    "wfIpKA": 31.029,
     "tr4IpKA": 39.502
    },
    {
     "bus": "PV1",
-    "wfMaxKA": 8.919,
+    "wfMaxKA": 10.072,
     "tr4MaxKA": 10.052,
-    "maxRel": -0.1127,
+    "maxRel": 0.002,
     "wfMinKA": 3.689,
     "tr4MinKA": 4.195,
     "minRel": -0.1205,
-    "wfIpKA": 17.403,
+    "wfIpKA": 19.649,
     "tr4IpKA": 24.667
    },
    {
     "bus": "PV2",
-    "wfMaxKA": 8.919,
+    "wfMaxKA": 10.072,
     "tr4MaxKA": 10.052,
-    "maxRel": -0.1127,
+    "maxRel": 0.002,
     "wfMinKA": 3.689,
     "tr4MinKA": 4.195,
     "minRel": -0.1205,
-    "wfIpKA": 17.403,
+    "wfIpKA": 19.649,
     "tr4IpKA": 24.666
    },
    {
     "bus": "X1",
-    "wfMaxKA": 9.675,
+    "wfMaxKA": 11.168,
     "tr4MaxKA": 11.162,
-    "maxRel": -0.1332,
+    "maxRel": 0.0005,
     "wfMinKA": 3.947,
     "tr4MinKA": 4.487,
     "minRel": -0.1204,
-    "wfIpKA": 19.469,
+    "wfIpKA": 22.556,
     "tr4IpKA": 28.324
    },
    {
     "bus": "X2",
-    "wfMaxKA": 9.675,
+    "wfMaxKA": 11.168,
     "tr4MaxKA": 11.162,
-    "maxRel": -0.1332,
+    "maxRel": 0.0005,
     "wfMinKA": 3.947,
     "tr4MinKA": 4.487,
     "minRel": -0.1204,
-    "wfIpKA": 19.469,
+    "wfIpKA": 22.556,
     "tr4IpKA": 28.323
    }
   ],
@@ -434,11 +434,29 @@
     }
    ]
   },
+  "motors": [
+   "M1",
+   "M2"
+  ],
+  "motorEstimate": [
+   {
+    "id": "M1",
+    "loadId": "LOAD_F1",
+    "ikssKA": 1.2158465675778007,
+    "vnKv": 10.5
+   },
+   {
+    "id": "M2",
+    "loadId": "LOAD_F2",
+    "ikssKA": 1.2158465675778007,
+    "vnKv": 10.5
+   }
+  ],
   "crossCheck": {
    "max": {
     "engine": "pandapower",
     "status": "ok",
-    "maxRelDiffIkss": 2.5891536190543984e-15
+    "maxRelDiffIkss": 4.06790177394196e-15
    },
    "min": {
     "engine": "pandapower",
@@ -449,63 +467,73 @@
   "equipment": [
    {
     "bus": "L1",
-    "wfMaxIkssKA": 11.543,
+    "wfMaxIkssKA": 13.974,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "F1",
-    "wfMaxIkssKA": 10.573,
+    "wfMaxIkssKA": 12.486,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "X1",
-    "wfMaxIkssKA": 9.675,
+    "wfMaxIkssKA": 11.168,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "L2",
-    "wfMaxIkssKA": 11.543,
+    "wfMaxIkssKA": 13.974,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "F2",
-    "wfMaxIkssKA": 10.573,
+    "wfMaxIkssKA": 12.486,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "X2",
-    "wfMaxIkssKA": 9.675,
+    "wfMaxIkssKA": 11.168,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "PV1",
-    "wfMaxIkssKA": 8.919,
+    "wfMaxIkssKA": 10.072,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "PV2",
-    "wfMaxIkssKA": 8.919,
+    "wfMaxIkssKA": 10.072,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "ESS1",
-    "wfMaxIkssKA": 11.213,
+    "wfMaxIkssKA": 13.453,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    },
    {
     "bus": "ESS2",
-    "wfMaxIkssKA": 11.213,
+    "wfMaxIkssKA": 13.453,
     "ratingKA": 31.5,
-    "status": "ok"
+    "status": "ok",
+    "method": "IEC 60909-0"
    }
   ]
  },

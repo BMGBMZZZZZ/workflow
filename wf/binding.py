@@ -75,6 +75,11 @@ class Bound:
         return {s["id"]: s for s in self.binding["elements"]["switches"]}
 
     @property
+    def motors(self) -> dict[str, dict]:
+        """异步电动机（短路反馈）：随所属负荷组 ``loadId`` 投退；给出 ``element`` 的才进短路计算。"""
+        return {m["id"]: m for m in self.binding["elements"].get("motors") or []}
+
+    @property
     def pccs(self) -> dict[str, dict]:
         return {p["id"]: p for p in self.binding["elements"]["pcc"]}
 
@@ -127,6 +132,28 @@ def validate(b: Bound) -> None:
             raise BindingError(f"负荷组 {g['id']} 的 share 合计须为 1")
     for s in el["switches"]:
         b.index("switch", s["switch"])
+    for mid, mo in b.motors.items():
+        if mo["loadId"] not in b.loads:
+            raise BindingError(f"电动机 {mid} 的 loadId {mo['loadId']!r} 不是已定义的负荷组")
+        e = mo.get("element")
+        if not e:
+            continue      # 只进 fsm-mg 短路签名，不进短路计算
+        if e.get("table", "motor") != "motor":
+            raise BindingError(f"电动机 {mid} 的元件表须为 motor，而不是 {e.get('table')}")
+        i = b.index("motor", e["name"])
+        if b.bus_name(int(b.net.motor.at[i, "bus"])) not in island:
+            raise BindingError(f"电动机 {mid} 所接母线不在 islandBuses 中")
+        # 电动机的功率已含在所属负荷组里（loadsAsElements），潮流不能再取一次
+        lp = float(b.net.motor.at[i, "loading_percent"]) * float(b.net.motor.at[i, "scaling"]
+                                                                  if "scaling" in b.net.motor.columns else 1.0)
+        if lp != 0.0:
+            raise BindingError(f"电动机 {mid} 的 loading_percent·scaling 须为 0：其功率由负荷组 {mo['loadId']} 承担，"
+                               f"潮流里再计一次会重复")
+        for col in ("pn_mech_mw", "vn_kv", "lrc_pu", "rx", "cos_phi_n", "efficiency_n_percent"):
+            v = b.net.motor.at[i, col] if col in b.net.motor.columns else None
+            if v is None or not (float(v) > 0):
+                raise BindingError(f"电动机 {mid} 缺短路参数 {col}（IEC 60909-0 异步电动机阻抗须有 P_rM、U_rM、I_LR/I_rM、"
+                                   f"R/X、cosφ、η）")
     for p in el["pcc"]:
         if not p.get("switch") and not p.get("switches"):
             raise BindingError(f"并网点 {p['id']} 须给出 switch 或 switches")
@@ -206,6 +233,9 @@ def issue_keys(b: Bound) -> dict[str, Any]:
         "sgen": _rows(net.sgen, ["name", "sn_mva", "generator_type", "k", "kappa", "rx"]),
         "options": {k: sc_opts.get(k) for k in ("lvTolPercent", "tkS", "kappaMethod", "topology")},
     }
+    if "motor" in net and len(net.motor):   # 只在有电动机时计入，已有算例的键不变
+        sc_model["motor"] = _rows(net.motor, ["name", "pn_mech_mw", "vn_kv", "lrc_pu", "rx", "cos_phi_n",
+                                              "efficiency_n_percent"])
     src_keys = {}
     for s in bd["elements"]["sources"]:
         tab = s["element"]["table"]

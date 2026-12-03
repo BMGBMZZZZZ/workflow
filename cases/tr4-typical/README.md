@@ -1,9 +1,11 @@
 # tr4-typical：典型主接线方案转成 workflow 算例
 
-> 【v4】v4（2026-12-03）。本次更新：
-> - 纯离网方案 S2、S4、S6、S8 可以转换（没有并网点，只有 I01），新增 8 个算例；
-> - 孤网给一二级负荷（F1、F2）留 4 h 储能备用，复电可从主步内开始（调度宿主 el-banlance-mg v0.3）。
-> 改动处标【v4】。
+> 【v5】v5（2026-12-03）。本次更新：
+> - 备自投联切按方案静态判断：剩余一台主变带全部 10 kV 负荷的全年同时最大视在功率（场景取大者）超过额定才联切三级负荷。S1、S3 配，S2、S4 不配，BC10 常闭的 S5～S8 不判；结论写入 `provenance.json` 的 `transferCheck`；
+> - 短路计入电动机反馈：每段一台等值异步电动机挂在 L1、L2（tr4 `mgflow/sc.py` 同参数），随所属 F 点负荷组投退，只进最大方式；参数与手算写入 `provenance.json` 的 `motors`。
+> 改动处标【v5】。
+>
+> v4（2026-12-03）：纯离网方案 S2、S4、S6、S8 可以转换（没有并网点，只有 I01），新增 8 个算例；孤网给一二级负荷（F1、F2）留 4 h 储能备用，复电可从主步内开始（调度宿主 el-banlance-mg v0.3）。
 >
 > v3（2026-12-03）：负荷按馈线拆组（X1、X2、F1、F2 各成一组，级别错开），备自投合 10 kV 母联时联切三级负荷。
 >
@@ -31,7 +33,8 @@
 | 【v4】纯离网方案：`to_pandapower(m, I01, "island")`，`grid_connected` 为假 | `network.json` 没有 `GRID`、`PCC` 和外网；`elements.pcc = []`；`topology.modes` 只有 I01，`byFsmMode`：I、B → I01；`referenceVoltagePu = vref_island_pu` | tr4 孤网把 V/f 参考（`GFM_REF`）作为 ext_grid 挂在站端母线，转换器去掉它，workflow 按储能参考源建参考（与 S7 全年孤网相同，见 REPORT §3.5 的参考源口径差） |
 | 方式开关（`PCC`、`BC35`、`BCH`、`TL*`、`T*`、`BC10`） | `elements.switches` | 线路开关在首端、主变开关在低压侧；接地开关 `GS*` 不进 workflow（只影响零序，workflow 不算）。母联、进线开关额定电流 1.25 kA（tr4 `mgflow/qsts.py` 的间隔额定 1250 A），写入网络 `switch.in_ka` |
 | N-1 后继方式规则（`mgflow/modes.py` 的 `n1_table`）：合一台母联或线路开关，空充元件退出 | `topology.autoTransfer`：`close` 按 BC35、TL1、TL2、BCH、BC10 的顺序（方案里有的），`isolateIdle`、`reconnectSources` 为真 | 自动搜索在 G01 上逐位复现 tr4 的全部后继方式（`tests/test_transfer.py`）；tr4 只判拓扑能否供电，workflow 另算转供后的潮流 |
-| 【v3】主变 N-1 的规划判据：GB 50059-2011 断开一台主变时，其余主变（含过负荷能力）满足全部一、二级负荷（条款号未核对） | `contingencyResponse.shedOnTransfer = {"BC10": ["LOAD_X1", "LOAD_X2"]}` | 合上两侧都是 10 kV 负荷母线的母联（BC10）转供时，联切两段三级负荷；35 kV 侧转供（BCH、BC35）不联切。S5、S7 的 BC10 常合，不会触发。联切无条件执行，失负荷是上界 |
+| 【v3】主变 N-1 的规划判据：GB 50059-2011 断开一台主变时，其余主变（含过负荷能力）满足全部一、二级负荷（条款号未核对） | `contingencyResponse.shedOnTransfer = {"BC10": ["LOAD_X1", "LOAD_X2"]}` | 合上两侧都是 10 kV 负荷母线的母联（BC10）转供时，联切两段三级负荷；35 kV 侧转供（BCH、BC35）不联切。联切无条件执行，失负荷是上界。【v5】只在需要的方案上配（下一行） |
+| 【v5】tr4 没有对应项（用户决定 1(a)：转换器静态判断） | `transfer_check`：S_peak = max_t \|Σ(P + jQ)\|（全部 10 kV 负荷，各按自己的 cosφ 计无功，base、stress 取大者），与 `limits.loading_max_pct`（100%）× S_rT（剩余主变，两侧取小）比较 | S1、S3：178.2%（stress）> 100%，配联切，联切后 96.8%；S2、S4：71.3% ≤ 100%，不配（绑定没有 `contingencyResponse`）；S5～S8 的 BC10 在 G01/I01 合位，不经备自投合闸，不判。不计电容器补偿和主变损耗（偏保守）；设计配置不随场景变，所以两个场景取同一结论 |
 | `modes.enumerate_modes` 的 G01 / I01 | `topology.modes` | `byFsmMode`：G → G01，I、B → I01（【v4】纯离网方案只有 I01） |
 | 光伏、储能按台数均分 | `aggregates.PV` / `aggregates.ESS` | fsm-mg 只有一组 `PV`、一组 `ESS`；储能参考机取第一台黑启动储能 |
 | 负荷 F 点（二级及以上）、X 点（三级）；切负荷先切 X、再切 F | 【v3】每个负荷点一组：`LOAD_X1` 1 级、`LOAD_X2` 2 级、`LOAD_F1` 和 `LOAD_F2` 3 级；`autoShedPermitted` 为真 | fsm-mg 只有 1–3 级加"不切"，所以 F1、F2 同级，同时切、同时恢复。每组接一条母线，`onElementLoss: shed`（辐射式单路供电）。tr4 只切缺额（连续），fsm-mg 一次切掉一级的整组，缺供电量因此大于等于 tr4。v2 是 `LOAD_X`、`LOAD_F` 两组，各占两段 0.5 |
@@ -44,7 +47,7 @@
 | θ_min 线路电阻 ×1.2 | `line.endtemp_degree = 70` | R(θe) = [1 + 0.004(θe − 20)]·R20 |
 | 10 kV 电容器逐时投切、档位逐时继承 | `shunt.step` 静态给定（`--cap-steps`） | S1 全年第 7 h 起两组均投 1 档，取 1；S3、S5 全年 0 档；S7 无电容器 |
 | SVG | 不建模 | tr4 潮流也不计 SVG |
-| 电动机（每段 2.5 MW） | 不建模 | workflow 的短路不计电动机反馈，见 REPORT |
+| 电动机：每段一台等值异步电动机挂在 10 kV 负荷母线，计入 F 点负荷内，只用于短路和自启动（`mgflow/sc.py` θ_max、θ_base 计入，θ_min 不计） | 【v5】`motor` 元件 M1、M2（L1、L2），`pn_mech_mw` = `load.motor_mw_per_section`（并网方案 2.5、纯离网方案 1.0），`lrc_pu` 6、`rx` 0.1、cosφ 0.82、η 91%，`vn_kv` 10.5，`loading_percent` 0；绑定 `elements.motors` 的 `loadId` 为该段 F 点（LOAD_F1、LOAD_F2） | 只进最大方式短路，F 点切除时退出。手算 I″kM = 1.1 × 10.5 / (√3 × Z_M)：2.5 MW 1.216 kA，1.0 MW 0.486 kA。U_rM 取母线标称 10.5 kV（同 tr4）；铭牌若为 10 kV，反馈约大 10%。S7、S8 的电动机额定（2.5、1.0 MW）大于所在段 F 点峰值负荷（2.0、0.8 MW），tr4 数据本身如此，照取（短路偏大，对开断偏保守），`provenance.json` 的 `motors[].exceedsFPeak` 标出 |
 | 保护：`results/<方案>/07_settings.csv` 中 G01 所在保护区的过流Ⅲ段定值 | `shortCircuit.protection` | 校核点取本线末端母线，`branch` 给出本线，workflow 按本线流过的电流校核；`kSenMin = 1.5`。tr4 判该保护区无解（无推荐值，如 S5 的 TL2）时取躲负荷电流下限 `lo` |
 | 【v4】纯离网方案的保护：tr4 按纵联电流差动 + 电压型后备（低电压、负序过压）+ 零序配置，没有线路过流Ⅲ段 | `shortCircuit.protection` 为空 | workflow 只校核过流灵敏度，不算不对称故障，所以对纯离网方案只比较短路电流，差动和电压型后备的结论以 tr4 为准 |
 

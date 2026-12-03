@@ -1,6 +1,7 @@
 """tr4-typical 转换算例上发现的问题的回归测试：孤网合环判据、调度宿主越限标志升级为告警、
 全年潮流与 N-1 越限进入 findings；调度宿主 v0.2 的切负荷、备用 SOC、分组供电核对与全年孤网算例；
-孤网只有变流器时保护灵敏度按保护安装处电流估算；负荷按馈线分组；孤网失去储能的 N-1 标为上界。"""
+孤网只有变流器时保护灵敏度按保护安装处电流估算；负荷按馈线分组；孤网失去储能的 N-1 标为上界；
+v5：备自投联切按剩余主变容量静态判断、短路计入电动机反馈。"""
 
 import csv
 import json
@@ -199,7 +200,8 @@ def test_tr4_dispatch_maps_load_classes_and_regimes():
     m3 = types.SimpleNamespace(loads=m.loads + [{"id": "LD_X3", "bus": "X3", "section": 3, "share": 0.4444, "pf": 0.9}])
     with pytest.raises(SystemExit, match="LD_X3"):
         bc.feeder_groups(m3)
-    # 入库算例：剖面列、绑定的负荷组、调度的负荷组一一对应；联切只挂在 10 kV 分段 BC10 上
+    # 入库算例：剖面列、绑定的负荷组、调度的负荷组一一对应；联切只挂在 10 kV 分段 BC10 上，
+    # v5 只在剩余主变带不了全部 10 kV 负荷的方案上配（S1 配；S7 的 BC10 常闭，不配）
     for d in ("S1-base", "S7-base"):
         b = json.loads((CASES / d / "binding.json").read_text(encoding="utf-8"))
         dc = json.loads((CASES / d / "dispatch-case.json").read_text(encoding="utf-8"))
@@ -208,7 +210,10 @@ def test_tr4_dispatch_maps_load_classes_and_regimes():
         ids = ["LOAD_X1", "LOAD_X2", "LOAD_F1", "LOAD_F2"]
         assert [x["id"] for x in b["elements"]["loads"]] == ids and cols == ids + ["PV"]
         assert [x["id"] for x in dc["fsm"]["config"]["loads"]] == ids
-        assert b["contingencyResponse"] == {"shedOnTransfer": {"BC10": ["LOAD_X1", "LOAD_X2"]}}
+        if d == "S1-base":
+            assert b["contingencyResponse"] == {"shedOnTransfer": {"BC10": ["LOAD_X1", "LOAD_X2"]}}
+        else:
+            assert "contingencyResponse" not in b
     # 入库的孤网算例与转换器一致
     disk = json.loads((CASES / "S7-island-base" / "dispatch-case.json").read_text(encoding="utf-8"))
     assert disk["fsm"]["init"]["initialMode"] == "I" and disk["fsm"]["config"]["soc"]["shed"] > disk["fsm"]["config"]["storage"][0]["minMWh"] / disk["fsm"]["config"]["storage"][0]["baseMWh"]
@@ -434,3 +439,161 @@ def test_converted_cases_keep_provenance():
         assert "schemes/base.json" in p["inputs"]
         assert p["regime"] == ("island" if "-island-" in d or d in off else "grid")
         assert p.get("offGrid", False) == (d in off)
+
+
+def _case(d: str, name: str) -> dict:
+    return json.loads((CASES / d / name).read_text(encoding="utf-8"))
+
+
+def test_transfer_intertrip_decided_by_remaining_trafo():
+    """v5 决定 1(a)：备自投合 10 kV 母联 BC10 后，剩余一台主变能否带全部 10 kV 负荷（全年同时最大视在功率，
+    负荷按各自功率因数计无功，base、stress 取大者）。S1、S3 带不了 → 联切三级负荷；S2、S4 带得了 → 不联切；
+    S5～S8 的 BC10 正常合位、不经备自投合闸 → 不判、不配。同一方案两个场景结论相同（设计配置不随场景变）。
+
+    手算 S1（stress 负荷系数 1.15，峰值时 load_pu = 1）：每段 F 18×0.5556 MW、cosφ 0.95，X 18×0.4444 MW、cosφ 0.90；
+    两段 P = 41.4 MW，Q = 2×1.15×(10.0008·tan φ_F + 7.9992·tan φ_X) = 16.47 Mvar，S = 44.56 MVA = 178.2 % × 25 MVA；
+    只留 F 点：S = 2×1.15×10.0008/0.95 = 24.21 MVA = 96.8 %。"""
+    import math
+
+    exp = {"S1": "intertrip", "S3": "intertrip", "S2": "no_intertrip", "S4": "no_intertrip",
+           "S5": "not_applicable", "S6": "not_applicable", "S7": "not_applicable", "S8": "not_applicable"}
+    dirs = {"S1": ["S1-base", "S1-stress"], "S2": ["S2-base", "S2-stress"], "S3": ["S3-base"],
+            "S4": ["S4-base", "S4-stress"], "S5": ["S5-base"], "S6": ["S6-base", "S6-stress"],
+            "S7": ["S7-base", "S7-stress", "S7-island-base", "S7-island-stress"], "S8": ["S8-base", "S8-stress"]}
+    for sid, ds in dirs.items():
+        for d in ds:
+            t = _case(d, "provenance.json")["transferCheck"]["ties"]["BC10"]
+            b = _case(d, "binding.json")
+            assert t["decision"] == exp[sid], d
+            if exp[sid] == "intertrip":
+                assert b["contingencyResponse"] == {"shedOnTransfer": {"BC10": ["LOAD_X1", "LOAD_X2"]}}
+                assert not t["residualOverload"]
+            else:
+                assert "contingencyResponse" not in b
+            if exp[sid] != "not_applicable":
+                assert t["peakAll"]["scenario"] == "stress" and t["loadingLimitPct"] == 100.0
+    tf, tx = math.tan(math.acos(0.95)), math.tan(math.acos(0.90))
+    f, x = 18 * 0.5556, 18 * 0.4444
+    s_all = math.hypot(2 * 1.15 * (f + x), 2 * 1.15 * (f * tf + x * tx))
+    t = _case("S1-base", "provenance.json")["transferCheck"]["ties"]["BC10"]
+    assert t["peakAll"]["sMVA"] == pytest.approx(s_all, abs=1e-3) and t["remainingTrafoMVA"] == 25
+    assert t["loadingAllPct"] == pytest.approx(100 * s_all / 25, abs=0.05)
+    assert t["peakKept"]["sMVA"] == pytest.approx(2 * 1.15 * f / 0.95, abs=1e-3)
+    t4 = _case("S4-base", "provenance.json")["transferCheck"]["ties"]["BC10"]
+    assert t4["remainingTrafoMVA"] == 12.5 and t4["loadingAllPct"] < 100
+
+
+def test_motors_feed_max_short_circuit_only():
+    """v5 决定 3(b)：每段一台等值异步电动机挂在 L1、L2（tr4 mgflow/sc.py），随所属 F 点负荷组投退，潮流不取功率，
+    只进最大方式短路。手算（IEC 60909-0:2016 异步电动机阻抗，c = 1.1，U = 10.5 kV）：
+    2.5 MW：S_rM = 2.5/(0.91×0.82) = 3.350 MVA，Z_M = 10.5²/(6×3.350) = 5.485 Ω，I″kM = 1.1×10.5/(√3×5.485) = 1.216 kA；
+    1.0 MW：0.486 kA。孤网只有变流器和电动机时 perunit、pandapower 都不把电动机计为馈入（IEC 60909 不适用），
+    限流估算在最大方式加上供电中的电动机：S7 孤网 L1 = 4×1.5×0.5499 + 2×1.216 = 5.731 kA（tr4 I01 最大 5.724 kA）。"""
+    import math
+
+    from conftest import require
+
+    require("perunit")
+    from wf import binding
+    from wf.descriptor import energized_buses
+    from wf.solve import build_sc_variant, converter_estimate, equipment_check, motor_z_ohm, run_sc
+
+    b = binding.load(CASES / "S7-island-base" / "binding.json")
+    assert {m["id"]: m["loadId"] for m in b.binding["elements"]["motors"]} == {"M1": "LOAD_F1", "M2": "LOAD_F2"}
+    assert (b.net.motor["loading_percent"] == 0).all() and set(b.net.motor["name"]) == {"M1", "M2"}
+    srm = 2.5 / (0.91 * 0.82)
+    z = 10.5 ** 2 / (6 * srm)
+    assert motor_z_ohm(b.net.motor.loc[b.index("motor", "M1")]) == pytest.approx(z, rel=1e-12)
+    ikm = 1.1 * 10.5 / (math.sqrt(3) * z)
+    assert ikm == pytest.approx(1.216, abs=1e-3)
+    prov = {m["id"]: m for m in _case("S8-base", "provenance.json")["motors"]}
+    assert prov["M1"]["ikssContribKA"] == pytest.approx(0.486, abs=1e-3) and prov["M1"]["exceedsFPeak"]
+    i01 = b.binding["topology"]["modes"]["I01"]
+    loads = [{"id": g, "served": True} for g in b.loads]
+    actual = {"mode": "I", "switches": [{"id": k, "closed": v} for k, v in i01.items()],
+              "sources": [{"id": s, "online": True} for s in b.sources], "units": [], "outages": {}, "loads": loads}
+    energized, _ = energized_buses(b, actual, "I")
+    opts = b.binding["shortCircuit"]
+    net = build_sc_variant(b, actual)
+    assert net.motor["in_service"].all()
+    assert run_sc(net, "perunit", "max", opts)["status"] == "iec60909_not_applicable"
+    est = converter_estimate(b, net, energized, "max")
+    conv = sum(1.5 * x["irKA"] for x in est["sources"])
+    assert est["buses"]["L1"]["ikssKA"] == pytest.approx(conv + 2 * ikm, rel=1e-9)
+    assert est["buses"]["L1"]["ikssKA"] == pytest.approx(5.724, rel=2e-3)   # tr4 06_fault_levels I01 最大
+    assert {m["id"] for m in est["motors"]} == {"M1", "M2"} and "motors" in est["method"]
+    assert "motors" not in converter_estimate(b, net, energized, "min")     # 最小方式不计电动机
+    # F1 切除：M1 退出
+    actual["loads"] = [{"id": g, "served": g != "LOAD_F1"} for g in b.loads]
+    net = build_sc_variant(b, actual)
+    assert not net.motor.at[b.index("motor", "M1"), "in_service"] and net.motor.at[b.index("motor", "M2"), "in_service"]
+    assert converter_estimate(b, net, energized, "max")["buses"]["L1"]["ikssKA"] == pytest.approx(conv + ikm, rel=1e-9)
+    # 开断校核：IEC 不适用的断面取估算；IEC 计算失败的断面不取（估算漏掉外网，会偏小）
+    est2 = converter_estimate(b, net, energized, "max")
+    rows = [{"signature": "a", "results": {"max": {"status": "iec60909_not_applicable", "converterEstimate": est2}}},
+            {"signature": "b", "results": {"max": {"status": "error", "converterEstimate": {**est2, "buses": {
+                "L1": {"ikssKA": 99.0}}}}}}]
+    eq = {e["bus"]: e for e in equipment_check(b, rows)}
+    assert eq["L1"]["maxIkssKA"] == pytest.approx(conv + ikm) and eq["L1"]["atSignature"] == "a"
+    assert eq["L1"]["method"].startswith("estimate") and eq["L1"]["status"] == "ok"
+
+
+def test_motors_grid_connected_iec_and_validation(tmp_path):
+    """并网断面电动机进 IEC 60909 最大方式（perunit 与 pandapower 一致），不进最小方式；潮流不受影响。
+    绑定校验：电动机的 loading_percent 不为 0（潮流会重复计功率）或 loadId 未定义时拒绝。"""
+    import copy
+
+    import pandapower as pp
+
+    from conftest import require
+
+    require("perunit")
+    from wf import binding
+    from wf.descriptor import energized_buses
+    from wf.solve import build_sc_variant, run_sc
+
+    b = binding.load(CASES / "S1-base" / "binding.json")
+    g01 = b.binding["topology"]["modes"]["G01"]
+    act = {"mode": "G", "switches": [{"id": k, "closed": v} for k, v in g01.items()],
+           "sources": [{"id": s, "online": True} for s in b.sources], "units": [], "outages": {},
+           "loads": [{"id": g, "served": True} for g in b.loads]}
+    opts = b.binding["shortCircuit"]
+    energized, _ = energized_buses(b, act, "G")
+    res = {}
+    for served in (True, False):
+        act["loads"] = [{"id": g, "served": served or g != "LOAD_F1"} for g in b.loads]
+        for which in ("max", "min"):
+            for eng in ("perunit", "pandapower"):
+                net = build_sc_variant(b, act)
+                assert run_sc(net, eng, which, opts)["status"] == "ok"
+                res[served, which, eng] = float(net.res_bus_sc.at[b.bus_index("L1"), "ikss_ka"])
+    for k in res:
+        assert res[k] == pytest.approx(res[k[0], k[1], "pandapower"], rel=1e-9)
+    # BC10 分位：L1 上只有 M1 反馈；M1 直接接在故障母线上，差值就是 M1 的 I″kM（相角与系统侧接近，模值差 < 0.2 %）
+    import math
+
+    ikm = 1.1 * 10.5 / (math.sqrt(3) * 10.5 ** 2 / (6 * 2.5 / (0.91 * 0.82)))
+    d = res[True, "max", "perunit"] - res[False, "max", "perunit"]
+    assert d == pytest.approx(ikm, abs=2e-3) and d <= ikm
+    assert res[True, "min", "perunit"] == pytest.approx(res[False, "min", "perunit"], rel=1e-12)
+    # 潮流不受电动机影响
+    net = pp.from_json(str(CASES / "S1-base" / "network.json"))
+    twin = copy.deepcopy(net)
+    twin.motor.drop(twin.motor.index, inplace=True)
+    pp.runpp(net)
+    pp.runpp(twin)
+    assert (net.res_bus.vm_pu - twin.res_bus.vm_pu).abs().max() < 1e-12
+    # 绑定校验
+    src = json.loads((CASES / "S1-base" / "binding.json").read_text(encoding="utf-8"))
+    bad_net = pp.from_json(str(CASES / "S1-base" / "network.json"))
+    bad_net.motor.loc[:, "loading_percent"] = 100.0
+    pp.to_json(bad_net, str(tmp_path / "net-bad.json"))
+    for mutate, msg in ((lambda d: d["network"].__setitem__("file", str(tmp_path / "net-bad.json")), "loading_percent"),
+                        (lambda d: d["elements"]["motors"][0].__setitem__("loadId", "LOAD_NOPE"), "LOAD_NOPE")):
+        d = copy.deepcopy(src)
+        d["network"]["file"] = str((CASES / "S1-base" / d["network"]["file"]).resolve())
+        mutate(d)
+        p = tmp_path / "binding.json"
+        p.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        with pytest.raises(binding.BindingError, match=msg):
+            binding.load(p)

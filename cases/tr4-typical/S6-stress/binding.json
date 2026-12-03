@@ -149,7 +149,28 @@
     "onElementLoss": "shed"
    }
   ],
-  "motors": []
+  "motors": [
+   {
+    "id": "M1",
+    "loadId": "LOAD_F1",
+    "element": {
+     "table": "motor",
+     "name": "M1"
+    },
+    "modelKey": "mot-13dc51e4c0ce",
+    "basis": "tr4 mgflow/sc.py 等值电动机：第 1 段 1 MW，计入 LOAD_F1，只进最大方式短路"
+   },
+   {
+    "id": "M2",
+    "loadId": "LOAD_F2",
+    "element": {
+     "table": "motor",
+     "name": "M2"
+    },
+    "modelKey": "mot-13dc51e4c0ce",
+    "basis": "tr4 mgflow/sc.py 等值电动机：第 2 段 1 MW，计入 LOAD_F2，只进最大方式短路"
+   }
+  ]
  },
  "aggregates": {
   "ESS": {
@@ -325,13 +346,5 @@
   ],
   "protection": []
  },
- "islandGridFormingAsPV": false,
- "contingencyResponse": {
-  "shedOnTransfer": {
-   "BC10": [
-    "LOAD_X1",
-    "LOAD_X2"
-   ]
-  }
- }
+ "islandGridFormingAsPV": false
 }

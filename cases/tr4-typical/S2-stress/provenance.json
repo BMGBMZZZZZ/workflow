@@ -37,5 +37,69 @@
   "mgflow/energy.py": "9a1dfa20de877ba07e0ffcc0e7023d52c1a08e9cfd18339deba5f5abd29d4697",
   "mgflow/modes.py": "0a44f45cacd4a87cad39bfa3cf19e60db09e33b593d51a8419975dd2681ca702"
  },
- "generator": "cases/tr4-typical/build_case.py"
+ "generator": "cases/tr4-typical/build_case.py",
+ "transferCheck": {
+  "criterion": "max_t |Σ(P+jQ)| ≤ loading_max_pct × S_rT（剩余主变，两侧取小）；场景取大者；不计电容器补偿、主变损耗",
+  "scenarios": [
+   "base",
+   "stress"
+  ],
+  "ties": {
+   "BC10": {
+    "decision": "no_intertrip",
+    "normallyClosed": false,
+    "remainingTrafoMVA": 25.0,
+    "sides": {
+     "L1": 25.0,
+     "L2": 25.0
+    },
+    "loadingLimitPct": 100.0,
+    "peakAll": {
+     "scenario": "stress",
+     "hour": 7,
+     "sMVA": 17.8225,
+     "pMW": 16.56,
+     "qMvar": 6.5884
+    },
+    "loadingAllPct": 71.3,
+    "reason": "剩余主变 25 MVA 带全部 10 kV 负荷 71.3 % ≤ 100 %，不联切"
+   }
+  }
+ },
+ "motors": [
+  {
+   "id": "M1",
+   "bus": "L1",
+   "loadId": "LOAD_F1",
+   "section": 1,
+   "pnMechMW": 1.0,
+   "vnKv": 10.5,
+   "lrcPu": 6.0,
+   "rx": 0.1,
+   "cosPhi": 0.82,
+   "effPct": 91.0,
+   "srMVA": 1.340123,
+   "zOhm": 13.711425,
+   "ikssContribKA": 0.486339,
+   "fPeakMW": 4.00032,
+   "exceedsFPeak": false
+  },
+  {
+   "id": "M2",
+   "bus": "L2",
+   "loadId": "LOAD_F2",
+   "section": 2,
+   "pnMechMW": 1.0,
+   "vnKv": 10.5,
+   "lrcPu": 6.0,
+   "rx": 0.1,
+   "cosPhi": 0.82,
+   "effPct": 91.0,
+   "srMVA": 1.340123,
+   "zOhm": 13.711425,
+   "ikssContribKA": 0.486339,
+   "fPeakMW": 4.00032,
+   "exceedsFPeak": false
+  }
+ ]
 }

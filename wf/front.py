@@ -171,12 +171,12 @@ $('sc').innerHTML='<tr><th>方式</th><th>时长 h</th><th>在线源</th><th>PCC
   return a?`${fx(a.ikssKA)} / ${z&&mn.status==='ok'?fx(z.ikssKA):(mn.estimate&&mn.estimate[b]?'≈'+fx(mn.estimate[b].ikssKA)+'*':'—')}`:'—'};
   return `<tr><td>${esc(c.mode)}</td><td>${fx(c.hours,3)}</td><td>${(c.inventory||[]).map(i=>esc(i[1]+':'+i[2].slice(0,10))).join('<br>')}</td>`+
   `<td>${(c.pccs||[]).map(p=>p[1]?'合':'分').join('')}</td>`+buses.map(b=>`<td>${cell(b)}</td>`).join('')+'</tr>'}).join('')+
- `<tr><td colspan="${4+buses.length}" style="color:var(--ink2)">* 只有全功率变流器的断面 IEC 60909 等效电压源法不适用，≈ 为 k·Ir 限流估算（非标准方法，仅提示风险）。min 工况按 perunit/pandapower 口径不计变流器贡献。</td></tr>`;
+ `<tr><td colspan="${4+buses.length}" style="color:var(--ink2)">* 只有全功率变流器（及异步电动机）的断面 IEC 60909 等效电压源法不适用，≈ 为限流估算：变流器 k·Ir 加 max 工况的电动机 c·Un/(√3·Z_M)，同相相加（非标准方法，仅提示风险）。min 工况按 perunit/pandapower 口径不计变流器和电动机贡献。</td></tr>`;
 $('prot').innerHTML='<tr><th>保护</th><th>故障点</th><th>动作值 A</th><th>门槛</th><th>各断面灵敏系数</th><th>结论</th></tr>'+B.network.protection.map(p=>
  `<tr><td>${esc(p.id)}</td><td>${esc(p.faultBus)}</td><td>${fx(p.pickupA,0)}</td><td>${fx(p.kSenMin,2)}</td><td>${p.sections.map(s=>`${esc(s.mode)}（${fx(s.hours,3)} h）: ${s.kSen==null?'—':fx(s.kSen,2)}${s.method&&s.method.startsWith('converter')?'*':''}`).join('<br>')}</td>`+
  `<td>${p.status==='ok'?'✓ 满足':p.status==='insufficient'?'✕ 不足':'? 未知'}</td></tr>`).join('');
 $('equip').innerHTML='<tr><th>母线</th><th>额定开断 kA</th><th>最大 Ik″ kA</th><th>裕度 kA</th><th>结论</th><th>依据</th></tr>'+B.network.equipment.map(e=>
- `<tr><td>${esc(e.bus)}</td><td>${fx(e.ratingKA,1)}</td><td>${fx(e.maxIkssKA)}</td><td>${fx(e.marginKA)}</td><td>${e.status==='ok'?'✓':e.status==='violated'?'✕':'?'} ${esc(e.status)}</td><td>${esc(e.basis||'')}</td></tr>`).join('');
+ `<tr><td>${esc(e.bus)}</td><td>${fx(e.ratingKA,1)}</td><td>${fx(e.maxIkssKA)}${(e.method||'').startsWith('estimate')?' ≈':''}</td><td>${fx(e.marginKA)}</td><td>${e.status==='ok'?'✓':e.status==='violated'?'✕':'?'} ${esc(e.status)}</td><td>${esc(e.basis||'')}</td></tr>`).join('');
 $('prov').innerHTML='<tr><th>仓库</th><th>使用的提交</th><th>固定的提交</th><th>一致</th></tr>'+Object.entries(B.provenance.repos).map(([n,r])=>
  `<tr><td>${esc(n)}</td><td class="mono">${esc((r.sha||'—').slice(0,12))}</td><td class="mono">${esc((r.pinned||'').slice(0,12))}</td><td>${r.matchesPin===true?'✓':r.matchesPin===false?'✕':'—'}</td></tr>`).join('')+
  `<tr><td>模型键</td><td class="mono" colspan="3">${esc(JSON.stringify(B.network.keys))}</td></tr>`;

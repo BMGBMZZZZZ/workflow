@@ -97,24 +97,24 @@ el-banlance 标志（小时数）：{'CURTAILED': 1602, 'LOAD_SHED': 594, 'RESER
 
 ### 三相短路（I01）
 
-workflow 方法：最大 iec60909_not_applicable：限流估算；最小 iec60909_not_applicable：限流估算。
+workflow 方法：最大 iec60909_not_applicable：限流估算；最小 iec60909_not_applicable：限流估算。断面内供电中的电动机：M1、M2（只进最大方式）。
 
 | 母线 | wf max kA | tr4 max kA | 相对差 | wf min kA | tr4 min kA | 相对差 |
 |---|---|---|---|---|---|---|
-| ESS1 | 2.474 | 2.75 | -0.1002 | 0.454 | 0.454 | -0.0008 |
-| ESS2 | 2.474 | 2.75 | -0.1002 | 0.454 | 0.454 | -0.0008 |
-| F1 | 8.248 | 8.685 | -0.0503 | 1.512 | 1.512 | 0.0001 |
-| F2 | 8.248 | 8.685 | -0.0503 | 1.512 | 1.512 | 0.0001 |
-| H1 | 2.474 | 2.746 | -0.0989 | 0.454 | 0.454 | -0.0008 |
-| H2 | 2.474 | 2.746 | -0.0989 | 0.454 | 0.454 | -0.0008 |
-| L1 | 8.248 | 8.774 | -0.06 | 1.512 | 1.512 | 0.0001 |
-| L2 | 8.248 | 8.774 | -0.06 | 1.512 | 1.512 | 0.0001 |
-| PV1 | 2.474 | 2.743 | -0.0979 | 0.454 | 0.454 | -0.0008 |
-| PV2 | 2.474 | 2.743 | -0.0979 | 0.454 | 0.454 | -0.0008 |
-| S1 | 2.474 | 2.75 | -0.1002 | 0.454 | 0.454 | -0.0008 |
-| S2 | 2.474 | 2.75 | -0.1002 | 0.454 | 0.454 | -0.0008 |
-| X1 | 8.248 | 8.591 | -0.0399 | 1.512 | 1.512 | 0.0001 |
-| X2 | 8.248 | 8.591 | -0.0399 | 1.512 | 1.512 | 0.0001 |
+| ESS1 | 2.766 | 2.75 | 0.0059 | 0.454 | 0.454 | -0.0008 |
+| ESS2 | 2.766 | 2.75 | 0.0059 | 0.454 | 0.454 | -0.0008 |
+| F1 | 9.221 | 8.685 | 0.0617 | 1.512 | 1.512 | 0.0001 |
+| F2 | 9.221 | 8.685 | 0.0617 | 1.512 | 1.512 | 0.0001 |
+| H1 | 2.766 | 2.746 | 0.0073 | 0.454 | 0.454 | -0.0008 |
+| H2 | 2.766 | 2.746 | 0.0073 | 0.454 | 0.454 | -0.0008 |
+| L1 | 9.221 | 8.774 | 0.0509 | 1.512 | 1.512 | 0.0001 |
+| L2 | 9.221 | 8.774 | 0.0509 | 1.512 | 1.512 | 0.0001 |
+| PV1 | 2.766 | 2.743 | 0.0084 | 0.454 | 0.454 | -0.0008 |
+| PV2 | 2.766 | 2.743 | 0.0084 | 0.454 | 0.454 | -0.0008 |
+| S1 | 2.766 | 2.75 | 0.0059 | 0.454 | 0.454 | -0.0008 |
+| S2 | 2.766 | 2.75 | 0.0059 | 0.454 | 0.454 | -0.0008 |
+| X1 | 9.221 | 8.591 | 0.0733 | 1.512 | 1.512 | 0.0001 |
+| X2 | 9.221 | 8.591 | 0.0733 | 1.512 | 1.512 | 0.0001 |
 
 perunit 与 pandapower 交叉校核：{'max': {'engine': 'pandapower', 'status': 'iec60909_not_applicable', 'error': 'ZeroDivisionError: division by zero'}, 'min': {'engine': 'pandapower', 'status': 'iec60909_not_applicable', 'error': 'ZeroDivisionError: division by zero'}}
 
@@ -140,15 +140,15 @@ workflow：128 组合 → 合法 15；tr4：含接地开关合法 34，主回路
 
 ### N-1（I01）
 
-workflow 覆盖：{'networkStates': 1, 'intervals': 9068, 'intervalsSelected': 95, 'solves': 1615, 'notConverged': 0}；事故后越限 46 条。
+workflow 覆盖：{'networkStates': 1, 'intervals': 9068, 'intervalsSelected': 95, 'solves': 1615, 'notConverged': 0}；事故后越限 42 条。
 
 | 退出元件 | tr4 后继 | tr4 操作 | tr4 结论 | tr4 后继方式全年潮流：网络切负荷 MWh / h，最重 % | workflow 事故 | workflow 结论 | 转供操作 | 备自投联切 | 开关位置同 tr4 后继 | 失负荷 MW（转供期间短时失电） | 转供后最重元件 % | 转供后主变最大负载率 % |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | BC35 | I03 | 合 BCH | 可转供 | 0 / 0，C_PV2 81.09 | tie:BC35 | violations | 合 BCH | — | True | 0.0（4.14） | ['source:PV1', 109.4] | ['trafo:T1', 36.3] |
 | TL1 | I09 | 合 BCH | 可转供 | 0 / 0，C_PV1 81.04 | line:TL1 | violations | 合 BCH | — | True | 0.0（4.14） | ['source:PV1', 109.4] | ['trafo:T2', 36.3] |
 | TL2 | I07 | 合 BCH | 可转供 | 0 / 0，C_PV1 81.04 | line:TL2 | violations | 合 BCH | — | True | 0.0（4.14） | ['source:PV1', 109.4] | ['trafo:T2', 36.3] |
-| T1 | I31 | 合 BC10 | 可转供 | 0 / 0，C_PV1 81.04 | trafo:T1 | violations | 合 BC10，断 TL1 | LOAD_X1、LOAD_X2 | True | 3.68（2.3） | ['source:PV1', 109.4] | ['trafo:T2', 39.3] |
-| T2 | I23 | 合 BC10 | 可转供 | 0 / 0，C_PV1 81.04 | trafo:T2 | violations | 合 BC10，断 TL2 | LOAD_X1、LOAD_X2 | True | 3.68（2.3） | ['source:PV1', 109.4] | ['trafo:T1', 39.3] |
+| T1 | I31 | 合 BC10 | 可转供 | 0 / 0，C_PV1 81.04 | trafo:T1 | violations | 合 BC10，断 TL1 | — | True | 0.0（4.14） | ['source:PV1', 109.4] | ['trafo:T2', 73.7] |
+| T2 | I23 | 合 BC10 | 可转供 | 0 / 0，C_PV1 81.04 | trafo:T2 | violations | 合 BC10，断 TL2 | — | True | 0.0（4.14） | ['source:PV1', 109.4] | ['trafo:T1', 73.7] |
 
 | 支路 | 正常最大 A | N-1 最大 A | N-1 由 | 整定基础值 A（×K_ss） | tr4 I_L.max A（场景） | tr4 含 N-1 A |
 |---|---|---|---|---|---|---|
@@ -156,16 +156,16 @@ workflow 覆盖：{'networkStates': 1, 'intervals': 9068, 'intervalsSelected': 9
 | line:C_ESS2 | 391.9 | 783.5 | line:C_ESS1 | 1175.3 | 391.8（stress） | 391.9 |
 | line:C_PV1 | 449.7 | 450.0 | tie:BC35 | 674.9 | 449.8（stress） | 449.8 |
 | line:C_PV2 | 449.7 | 449.8 | line:C_PV1 | 674.7 | 449.8（stress） | 450.1 |
-| line:FX1 | 114.6 | 114.7 | line:TL1 | 172.0 | 114.5（stress） | 116.4 |
-| line:FX2 | 114.6 | 114.7 | line:TL1 | 172.0 | 114.5（stress） | 116.4 |
-| line:LF1 | 249.4 | 249.6 | line:TL1 | 374.4 | 249.3（stress） | 253.5 |
-| line:LF2 | 249.4 | 249.6 | line:TL1 | 374.4 | 249.3（stress） | 253.5 |
-| line:TL1 | 74.8 | 149.7 | line:TL2 | 224.6 | 74.8（stress） | 152.0 |
-| line:TL2 | 74.8 | 149.7 | line:TL1 | 224.6 | 74.8（stress） | 152.0 |
-| switch:BC10 | None | 135.0 | trafo:T2 | 202.5 | None（None） | None |
+| line:FX1 | 114.6 | 116.5 | trafo:T1 | 174.7 | 114.5（stress） | 116.4 |
+| line:FX2 | 114.6 | 116.5 | trafo:T1 | 174.7 | 114.5（stress） | 116.4 |
+| line:LF1 | 249.4 | 253.5 | trafo:T1 | 380.2 | 249.3（stress） | 253.5 |
+| line:LF2 | 249.4 | 253.5 | trafo:T1 | 380.2 | 249.3（stress） | 253.5 |
+| line:TL1 | 74.8 | 152.0 | trafo:T2 | 228.0 | 74.8（stress） | 152.0 |
+| line:TL2 | 74.8 | 152.0 | trafo:T1 | 228.0 | 74.8（stress） | 152.0 |
+| switch:BC10 | None | 253.4 | trafo:T1 | 380.1 | None（None） | None |
 | switch:BC35 | 23.9 | 391.8 | line:C_ESS1 | 587.6 | 23.9（stress） | 90.9 |
 | switch:BCH | None | 74.9 | line:TL2 | 112.3 | None（None） | None |
-| trafo:T1:hv | 74.8 | 81.0 | trafo:T2 | 121.5 | 74.8（stress） | 152.0 |
-| trafo:T1:lv | 249.3 | 270.1 | trafo:T2 | 405.1 | None（None） | None |
-| trafo:T2:hv | 74.8 | 81.0 | trafo:T1 | 121.5 | 74.8（stress） | 152.0 |
-| trafo:T2:lv | 249.3 | 270.1 | trafo:T1 | 405.1 | None（None） | None |
+| trafo:T1:hv | 74.8 | 152.0 | trafo:T2 | 228.0 | 74.8（stress） | 152.0 |
+| trafo:T1:lv | 249.3 | 506.8 | trafo:T2 | 760.2 | None（None） | None |
+| trafo:T2:hv | 74.8 | 152.0 | trafo:T1 | 228.0 | 74.8（stress） | 152.0 |
+| trafo:T2:lv | 249.3 | 506.8 | trafo:T1 | 760.2 | None（None） | None |
