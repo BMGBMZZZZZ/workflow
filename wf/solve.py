@@ -828,8 +828,15 @@ def solve_sections(b: Bound, points: list[dict], cases: list[dict], *, engine: s
         sc_out.append(row)
 
     envelope = mode_envelope(b, engine, sc_opts, cross_check)
-    return {"pf": pf_out, "sc": sc_out, "equipment": equipment_check(b, sc_out, envelope),
-            "protection": protection_check(b, sc_out), "modeEnvelope": envelope}
+    out = {"pf": pf_out, "sc": sc_out, "equipment": equipment_check(b, sc_out, envelope),
+           "protection": protection_check(b, sc_out), "modeEnvelope": envelope}
+    # 【v8】不对称故障的保护复核（绑定 shortCircuit.faultStudy；wf/faults.py，perunit.fault_study）
+    from . import faults
+
+    asym = faults.run(b, cases, sc_out)
+    if asym is not None:
+        out["protectionAsym"] = asym
+    return out
 
 
 class _Worst:

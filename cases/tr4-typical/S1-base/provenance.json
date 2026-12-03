@@ -56,7 +56,9 @@
   "results/S1/07_settings.csv": "ab2250855cc5fe9500c1462f09198646d6315c966b5a989b036fd035d1ec3469",
   "mgflow/model.py": "d0e8e914db681e0c01257ed9f7175791edc5658111662ee5aab855925bae50a0",
   "mgflow/energy.py": "9a1dfa20de877ba07e0ffcc0e7023d52c1a08e9cfd18339deba5f5abd29d4697",
-  "mgflow/modes.py": "0a44f45cacd4a87cad39bfa3cf19e60db09e33b593d51a8419975dd2681ca702"
+  "mgflow/modes.py": "0a44f45cacd4a87cad39bfa3cf19e60db09e33b593d51a8419975dd2681ca702",
+  "mgflow/sc.py": "0f0dc80fe0af1c94841d6d702e694cd6fc22917e7baf7adf7083925e1c34dfaf",
+  "mgflow/protection.py": "c66d1eac8f3a8f26f4006a92dda08cc59c6308afe6da7b431b185754fb2ce548"
  },
  "generator": "cases/tr4-typical/build_case.py",
  "transferCheck": {

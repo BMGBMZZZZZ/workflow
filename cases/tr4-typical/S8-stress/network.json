@@ -325,7 +325,7 @@
     "line": {
       "_module": "pandas.core.frame",
       "_class": "DataFrame",
-      "_object": "{\"columns\":[\"name\",\"std_type\",\"from_bus\",\"to_bus\",\"length_km\",\"r_ohm_per_km\",\"x_ohm_per_km\",\"c_nf_per_km\",\"g_us_per_km\",\"max_i_ka\",\"df\",\"parallel\",\"type\",\"in_service\",\"geo\",\"endtemp_degree\"],\"index\":[0,1,2,3,4,5,6,7],\"data\":[[\"C_PV1\",null,0,6,2.0,0.0692,0.1218,231.5,0.0,0.555,1.0,1,null,true,null,69.999999999999986],[\"C_PV2\",null,3,7,2.0,0.0692,0.1218,231.5,0.0,0.555,1.0,1,null,true,null,69.999999999999986],[\"C_ESS1\",null,0,8,0.2,0.0692,0.1218,231.5,0.0,0.555,1.0,1,null,true,null,69.999999999999986],[\"C_ESS2\",null,3,9,0.2,0.0692,0.1218,231.5,0.0,0.555,1.0,1,null,true,null,69.999999999999986],[\"LF1\",null,0,1,0.5,0.08,0.14,300.0,0.0,1.2,1.0,1,null,true,null,69.999999999999986],[\"FX1\",null,1,2,0.6,0.083333333333333,0.125,300.0,0.0,0.8,1.0,1,null,true,null,69.999999999999986],[\"LF2\",null,3,4,0.5,0.08,0.14,300.0,0.0,1.2,1.0,1,null,true,null,69.999999999999986],[\"FX2\",null,4,5,0.6,0.083333333333333,0.125,300.0,0.0,0.8,1.0,1,null,true,null,69.999999999999986]]}",
+      "_object": "{\"columns\":[\"name\",\"std_type\",\"from_bus\",\"to_bus\",\"length_km\",\"r_ohm_per_km\",\"x_ohm_per_km\",\"c_nf_per_km\",\"g_us_per_km\",\"max_i_ka\",\"df\",\"parallel\",\"type\",\"in_service\",\"geo\",\"endtemp_degree\",\"r0_ohm_per_km\",\"x0_ohm_per_km\",\"c0_nf_per_km\"],\"index\":[0,1,2,3,4,5,6,7],\"data\":[[\"C_PV1\",null,0,6,2.0,0.0692,0.1218,231.5,0.0,0.555,1.0,1,null,true,null,69.999999999999986,0.2768,0.3654,231.5],[\"C_PV2\",null,3,7,2.0,0.0692,0.1218,231.5,0.0,0.555,1.0,1,null,true,null,69.999999999999986,0.2768,0.3654,231.5],[\"C_ESS1\",null,0,8,0.2,0.0692,0.1218,231.5,0.0,0.555,1.0,1,null,true,null,69.999999999999986,0.2768,0.3654,231.5],[\"C_ESS2\",null,3,9,0.2,0.0692,0.1218,231.5,0.0,0.555,1.0,1,null,true,null,69.999999999999986,0.2768,0.3654,231.5],[\"LF1\",null,0,1,0.5,0.08,0.14,300.0,0.0,1.2,1.0,1,null,true,null,69.999999999999986,0.32,0.42,300.0],[\"FX1\",null,1,2,0.6,0.083333333333333,0.125,300.0,0.0,0.8,1.0,1,null,true,null,69.999999999999986,0.333333333333333,0.375,300.0],[\"LF2\",null,3,4,0.5,0.08,0.14,300.0,0.0,1.2,1.0,1,null,true,null,69.999999999999986,0.32,0.42,300.0],[\"FX2\",null,4,5,0.6,0.083333333333333,0.125,300.0,0.0,0.8,1.0,1,null,true,null,69.999999999999986,0.333333333333333,0.375,300.0]]}",
       "orient": "split",
       "dtype": {
         "name": "object",
@@ -343,7 +343,10 @@
         "type": "object",
         "in_service": "bool",
         "geo": "object",
-        "endtemp_degree": "float64"
+        "endtemp_degree": "float64",
+        "r0_ohm_per_km": "float64",
+        "x0_ohm_per_km": "float64",
+        "c0_nf_per_km": "float64"
       },
       "is_multiindex": false,
       "is_multicolumn": false

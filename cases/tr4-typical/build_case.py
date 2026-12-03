@@ -190,6 +190,22 @@ def build_network(M, m, cfg: dict, g01: dict, cap_steps: dict):
     for c in m.caps:
         i = int(net.shunt.index[net.shunt.name == c["id"]][0])
         net.shunt.at[i, "step"] = int(cap_steps.get(c["id"], 0))
+    # 【v8】零序数据（不对称故障，决定 1(a)）。线路 r0、x0、c0 取 tr4 base.json sequence 的基准比值（tr4 mgflow/sc.py
+    # 同式：z0 = r·r0/r1 + j·x·x0/x1，c0 = c·c0/c1，π 型）；各样本的比值在 binding shortCircuit.faultStudy.samples 里另给。
+    # 主变：铭牌 YNd11，高压侧星点按 tr4 transformer.hv_neutral_grounded（false：不接地，零序不通，按 Yd）；
+    # 零序阻抗取正序值（只在星点接地时用到）
+    sq = cfg["sequence"]
+    r0r1, x0x1, c0c1 = (float(M_val(sq[k])) for k in ("line_r0_over_r1", "line_x0_over_x1", "line_c0_over_c1"))
+    net.line["r0_ohm_per_km"] = net.line["r_ohm_per_km"] * r0r1
+    net.line["x0_ohm_per_km"] = net.line["x_ohm_per_km"] * x0x1
+    net.line["c0_nf_per_km"] = net.line["c_nf_per_km"] * c0c1
+    if len(net.trafo):
+        net.trafo["vector_group"] = "YNd" if cfg["transformer"]["hv_neutral_grounded"] else "Yd"
+        net.trafo["vk0_percent"] = net.trafo["vk_percent"]
+        net.trafo["vkr0_percent"] = net.trafo["vkr_percent"]
+        net.trafo["mag0_percent"] = 100.0
+        net.trafo["mag0_rx"] = 0.0
+        net.trafo["si0_hv_partial"] = 0.5
     # 【v5】电动机：每段一台等值异步电动机挂在 10 kV 负荷母线（tr4 mgflow/sc.py 同位置、同参数），只进最大方式短路。
     # loading_percent = 0：潮流不取功率（功率由 F 点负荷元件承担）
     for mo in motor_specs(m, cfg):
@@ -342,7 +358,7 @@ def clearing_times(src: Path, sid: str, m, t_break: float = T_BREAK_S) -> dict:
 
 def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups: list[dict],
                   transfer: dict | None = None, motors: list[dict] | None = None,
-                  clearing: dict | None = None) -> dict:
+                  clearing: dict | None = None, fault_study: dict | None = None) -> dict:
     grid = bool(cfg.get("grid_connected", True))
     island_buses = list(m.buses)
     base = "G01" if grid else "I01"
@@ -430,10 +446,167 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups:
                                "clearingBasis": clearing[b]["basis"]} if b in (clearing or {}) else {}),
                            "basis": f"tr4 schemes/base.json equipment：{eq['basis']}"} for b in island_buses],
             "protection": prot,
+            # 【v8】不对称故障的保护复核（纯离网方案；决定 1(a)）
+            **({"faultStudy": fault_study} if fault_study else {}),
         },
         "islandGridFormingAsPV": False,
         **({"contingencyResponse": {"shedOnTransfer": {t: x_groups for t in shed_ties}}} if shed_ties else {}),
     }
+
+
+# ---------------------------------------------------------------- 【v8】不对称故障的保护复核（决定 1(a)）
+# tr4 mgflow/protection.py windows_for_mode 的保护功能：保护类别 → (功能号, 函数名)。纯离网方案按“差动 + 电压型”
+# 配保护（protection.philosophy = diff_voltage），线路、主变、母联配低电压和负序过压后备；接地故障按零序量
+ASYM_LINE_CLS = {"35 kV 联络线路": "L35", "10 kV 馈线": "F", "光伏集电线路": "C", "储能集电线路": "C", "母联分段": "B"}
+ZERO_OC = {"L35": "L35-7", "F": "F-5", "C": "C-5"}
+
+
+def _converter_model(s: dict, th: dict, cfg: dict, sources: list[dict]) -> dict | None:
+    """tr4 mgflow/sc.py SeqNet 的变流器（第二层）：光伏跟网、储能构网；负序电流上限为限流值的一半，正序让出裕度。"""
+    ess_all = [x for x in sources if x["kind"] == "ess"]
+    ess_on = ess_all if th["ess_units"] == "all" else ([x for x in ess_all if x.get("blackstart")] or ess_all[:1])
+    if s["kind"] == "pv":
+        if not th["pv_on"]:
+            return None
+        pvi = cfg["pv_inverter"]
+        neg = {"admittance": [float(pvi["y2_pu"]), 0.0], "share": 0.5} if th["neg"] == "y2" else None
+        return {"model": "gridFollowing", "limit": th["k_pv"], "gain": th["k_q"], "threshold": pvi["v_lvrt_pu"],
+                "active": 1.0, "negative": neg}
+    if s not in ess_on:
+        return None
+    if not cfg["pcs"]["gfm"]:
+        raise SystemExit("跟网型储能变流器（pcs.gfm = false）本转换器未转换")
+    xv = float(cfg["pcs"]["xv_pu"])
+    neg = {"admittance": [0.0, -1.0 / xv], "share": 0.5} if th.get("neg_pcs", th["neg"]) == "y2" else None
+    return {"model": "gridForming", "impedance": [0.0, xv], "limit": th["k_pcs"], "negative": neg}
+
+
+def fault_samples(SC, cfg: dict, m, groups: list[dict]) -> list[dict]:
+    """tr4 sc.theta_samples 的第二层样本（base、max、min 两个锚点及其逐个翻转），写成 workflow 的显式参数集。"""
+    out = []
+    for th in SC.theta_samples(cfg):
+        if th["r_temp"] not in (1.0, 1.2):
+            raise SystemExit(f"样本 {th['name']} 的线路电阻温度系数 {th['r_temp']} 不是 1.0 或 1.2（70 °C）")
+        if th["dg"]:
+            raise SystemExit("样本含柴发，本转换器未转换")
+        mo_mw = float(cfg["load"]["motor_mw_per_section"]) if th["motors"] else 0.0
+        loads = {}
+        for g in groups:
+            p = float(cfg["load_mw_per_section"]) * g["share"] * th["load_frac"]
+            loads[g["id"]] = max(p - mo_mw, 0.0) if g["bus"].startswith("F") else p
+        grounding = {}
+        for gnd in m.grounds:
+            if gnd["kind"] == "ngr":
+                grounding[gnd["id"]] = {"rOhm": th["ngr_r"], "x0Ohm": th["x0zig"]}
+            else:
+                grounding[gnd["id"]] = {"detuning": th["coil_v"], "damping": cfg["grounding"]["coil10"]["damping"]}
+        out.append({
+            "name": th["name"], "c": th["c"], "lineTemperature": "min" if th["r_temp"] > 1.0 else "max",
+            "lines": {"r0OverR1": th["r0r1"], "x0OverX1": th["x0x1"], "c0OverC1": th["c0c1"]},
+            "loadsMW": loads, "motors": bool(th["motors"]),
+            "converters": {s["id"]: _converter_model(s, th, cfg, m.sources) for s in m.sources if s["kind"] in ("pv", "ess")},
+            "grounding": grounding,
+            "earthCapacitanceNf": {b: th["c_extra_nf"] for b in m.buses if b.startswith("L")},
+        })
+    return out
+
+
+def fault_relays(SC, m, cfg: dict) -> list[dict]:
+    """tr4 sc.relay_points 的保护安装处，按 windows_for_mode 给出本轮复核的不对称故障功能。"""
+    dv = cfg["protection"].get("philosophy") == "diff_voltage"
+    lines = {b["id"] for b in m.branches if b["kind"] == "line"}
+    trafos = {b["id"] for b in m.branches if b["kind"] == "trafo"}
+    ties = {t[0] for t in m.ties}
+    out = []
+    for r in SC.relay_points(m):
+        meas = r["meas"]
+        if meas[0] == "source":
+            continue  # 并网进线、柴发：纯离网方案没有
+        rec = {"id": r["id"], "bay": r["bay"], "cls": r["cls"], "bus": r["bus"], "end": r.get("end"), "ctA": r["ct"],
+               "branch": None, "functions": []}
+        if meas[0] == "branch":
+            bid, side = meas[1], meas[2]
+            if bid in lines:
+                rec["branch"] = f"line:{bid}:{'from' if side == 'f' else 'to'}"
+            elif bid in trafos:
+                rec["branch"] = f"trafo:{bid}:{'hv' if side == 'f' else 'lv'}"
+            elif bid in ties:
+                rec["branch"] = f"switch:{bid}"
+            else:
+                raise SystemExit(f"保护 {r['id']} 的量测支路 {bid} 不在网络中")
+        pre = ASYM_LINE_CLS.get(r["cls"])
+        if pre:
+            rec["functions"] = (["V-1", "V-2"] if dv else []) + ([ZERO_OC[pre]] if pre in ZERO_OC else []) + (
+                ["F-6"] if pre == "F" else [])
+        elif r["cls"] == "主变压器":
+            rec["functions"] = ["V-1", "V-2"] if dv else []
+        elif r["cls"] == "接地变兼站用变":
+            rec["functions"] = ["GS-3"] if r["ground"] == "ngr" else ["GS-4"]
+            rec["ground"] = r["id"]
+        out.append(rec)
+    return out
+
+
+def fault_study_spec(cfg: dict, m, groups: list[dict]) -> dict:
+    """binding shortCircuit.faultStudy：不对称故障的保护复核（wf/faults.py）。
+
+    求解器 perunit.fault_study（各电源在自身内电势后，变流器按控制与限流，含负序、零序网络、对地电容与消弧线圈），
+    口径与 tr4 mgflow/sc.py SeqNet 第二层相同（2026-12 逐样本对拍：三序电压最大差 2e-5 p.u.，tr4 收敛容差 1e-5）。"""
+    from mgflow import sc as SC  # noqa: E402  （tr4_modules 已把 tr4 目录放进 sys.path）
+
+    P = cfg["protection"]
+    relays = fault_relays(SC, m, cfg)
+    bus_diff = []
+    if P.get("philosophy") == "diff_voltage":
+        for b in m.buses:
+            if b[0] in "SHLF":
+                ids = [r["id"] for r in relays if r["branch"] and (r["bus"] == b or r["end"] == b)]
+                if ids:
+                    bus_diff.append({"bus": b, "relays": ids})
+    return {
+        "solver": "perunit.fault_study",
+        "basis": "tr4 mgflow/sc.py 第二层（非线性）样本与 mgflow/protection.py windows_for_mode 的公式；参数区间端点取样，"
+                 "缺厂家资料的变流器负序特性按“抑制”“导纳”两种取样，结果是区间；"
+                 "另按光伏逆变器、储能变流器两组的负序选项做正交扫描（negativeSweep），给出各组合下的窗口。",
+        "grounding": [{"id": g["id"], "bus": g["bus"], "kind": g["kind"]} for g in m.grounds],
+        "groundingRule": "每个电气相连片（不经变压器）每种接地方式恰投一处：方式的 groundingPoints 优先，其次按本表顺序"
+                         "（tr4 mgflow/modes.py R4、R5）",
+        "relays": relays,
+        "busDifferential": bus_diff,
+        "factors": {"u2BlockPu": P["u2_block_pu"], "kSen47": P["k_sen_47"], "kRel0": P["k_rel_0"], "kSen0": P["k_sen_0"],
+                    "u0BlockPu": P["u0_59n_pu"], "kSen59N": 1.5, "kSen87": P["k_sen_87"],
+                    "diffPickupCtFrac": P["diff_pickup_ct_frac"], "kSen27": P["k_sen_27"],
+                    "uMinOperatePu": P["u_min_operate_pu"], "kRel27": P["k_rel_27"], "kRelGs3": 1.1, "kSenGs3": 2.0,
+                    "basis": f"tr4 schemes/base.json protection 与 mgflow/protection.py（F-6、GS-4 的 1.5，GS-3 的 1.1、2 为"
+                             f"代码内常数）：{P['basis']}"
+                             "【注】引文“0.2×CT 一次额定与 1.5×电容电流的大者”是 tr4 纵联差动（F-7、L35-1、C-6）的取法，"
+                             "workflow 不复核纵联差动；母线差动 BUS-1 按 tr4 mgflow/protection.py 只取 0.2×母线上最大 CT 一次额定。"},
+        "samples": fault_samples(SC, cfg, m, groups),
+        "negativeSweep": negative_sweep(cfg, m),
+    }
+
+
+def negative_sweep(cfg: dict, m) -> list[dict]:
+    """变流器负序特性的正交扫描（无厂家资料，决定 1(a)）：光伏逆变器、储能变流器各一组。
+
+    选项取 tr4 方案的 ``neg_seq.options``（suppressed → 抑制；y2 → 导纳：光伏 y2_pu 实数导纳，储能为虚拟电抗 1/xv），
+    负序电流上限为限流值的一半（同 tr4 SeqNet）。``required`` 是方案对采购的要求（tr4 纯离网方案：储能 PCS 负序导纳必需）；
+    不满足要求的组合照算，只用来说明该要求的作用。"""
+    name = {"suppressed": "suppressed", "y2": "admittance"}
+    pvi, pcs = cfg["pv_inverter"], cfg["pcs"]
+    out = []
+    for gid, text, kind, ns, adm in (
+            ("PV", "光伏逆变器", "pv", pvi.get("neg_seq") or {"value": "suppressed", "options": ["suppressed", "y2"]},
+             [float(pvi["y2_pu"]), 0.0]),
+            ("ESS", "储能变流器", "ess", pcs["neg_seq"], [0.0, -1.0 / float(pcs["xv_pu"])])):
+        ids = [s["id"] for s in m.sources if s["kind"] == kind]
+        if not ids:
+            continue
+        opts = ns.get("options") or [ns["value"]]
+        out.append({"id": gid, "name": text, "sources": ids,
+                    "options": {name[o]: (None if o == "suppressed" else {"admittance": adm, "share": 0.5}) for o in opts},
+                    "required": name[ns["required"]] if ns.get("required") else None, "default": name[ns["value"]]})
+    return out
 
 
 def M_interval(x):
@@ -664,7 +837,8 @@ def main(argv=None) -> int:
     transfer = transfer_check(cfg, m, modes, groups, scen)
     motors = motor_specs(m, cfg)
     clearing = clearing_times(src, a.scheme, m, a.t_break)
-    binding = build_binding(cfg, m, modes, a.scheme, prot, groups, transfer, motors, clearing)
+    fs = None if grid else fault_study_spec(cfg, m, groups)
+    binding = build_binding(cfg, m, modes, a.scheme, prot, groups, transfer, motors, clearing, fs)
     dispatch = build_dispatch(cfg, a.scheme, a.scenario, mods, groups, a.regime)
     kss = float(M.val(cfg["motor"]["kss"]))
     case = build_case(cfg, a.scheme, a.scenario, kss, a.regime)
@@ -674,7 +848,7 @@ def main(argv=None) -> int:
               src / "profiles" / "tr4_shapes_8760.csv"]
     if (src / "results" / a.scheme / "07_settings.csv").exists():
         inputs.append(src / "results" / a.scheme / "07_settings.csv")
-    for f in ("model.py", "energy.py", "modes.py"):
+    for f in ("model.py", "energy.py", "modes.py", "sc.py", "protection.py"):
         inputs.append(src / "mgflow" / f)
     prov = {
         "source": {"repo": SOURCE_REPO, "branch": SOURCE_BRANCH, "path": SOURCE_PATH, "commit": git_head(src)},

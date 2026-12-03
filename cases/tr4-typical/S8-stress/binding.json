@@ -351,7 +351,1356 @@
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    }
   ],
-  "protection": []
+  "protection": [],
+  "faultStudy": {
+   "solver": "perunit.fault_study",
+   "basis": "tr4 mgflow/sc.py 第二层（非线性）样本与 mgflow/protection.py windows_for_mode 的公式；参数区间端点取样，缺厂家资料的变流器负序特性按“抑制”“导纳”两种取样，结果是区间；另按光伏逆变器、储能变流器两组的负序选项做正交扫描（negativeSweep），给出各组合下的窗口。",
+   "grounding": [
+    {
+     "id": "GS10_1",
+     "bus": "L1",
+     "kind": "coil"
+    },
+    {
+     "id": "GS10_2",
+     "bus": "L2",
+     "kind": "coil"
+    }
+   ],
+   "groundingRule": "每个电气相连片（不经变压器）每种接地方式恰投一处：方式的 groundingPoints 优先，其次按本表顺序（tr4 mgflow/modes.py R4、R5）",
+   "relays": [
+    {
+     "id": "PV1",
+     "bay": "1#光伏集电线路 PV1",
+     "cls": "光伏集电线路",
+     "bus": "L1",
+     "end": "PV1",
+     "ctA": 600,
+     "branch": "line:C_PV1:from",
+     "functions": [
+      "V-1",
+      "V-2",
+      "C-5"
+     ]
+    },
+    {
+     "id": "PV2",
+     "bay": "2#光伏集电线路 PV2",
+     "cls": "光伏集电线路",
+     "bus": "L2",
+     "end": "PV2",
+     "ctA": 600,
+     "branch": "line:C_PV2:from",
+     "functions": [
+      "V-1",
+      "V-2",
+      "C-5"
+     ]
+    },
+    {
+     "id": "ESS1",
+     "bay": "1#储能集电线路 ESS1",
+     "cls": "储能集电线路",
+     "bus": "L1",
+     "end": "ESS1",
+     "ctA": 600,
+     "branch": "line:C_ESS1:from",
+     "functions": [
+      "V-1",
+      "V-2",
+      "C-5"
+     ]
+    },
+    {
+     "id": "ESS2",
+     "bay": "2#储能集电线路 ESS2",
+     "cls": "储能集电线路",
+     "bus": "L2",
+     "end": "ESS2",
+     "ctA": 600,
+     "branch": "line:C_ESS2:from",
+     "functions": [
+      "V-1",
+      "V-2",
+      "C-5"
+     ]
+    },
+    {
+     "id": "LF1",
+     "bay": "1#负荷馈线（L1→F1）",
+     "cls": "10 kV 馈线",
+     "bus": "L1",
+     "end": "F1",
+     "ctA": 600,
+     "branch": "line:LF1:from",
+     "functions": [
+      "V-1",
+      "V-2",
+      "F-5",
+      "F-6"
+     ]
+    },
+    {
+     "id": "FX1",
+     "bay": "1#负荷馈线（F1→X1）",
+     "cls": "10 kV 馈线",
+     "bus": "F1",
+     "end": "X1",
+     "ctA": 600,
+     "branch": "line:FX1:from",
+     "functions": [
+      "V-1",
+      "V-2",
+      "F-5",
+      "F-6"
+     ]
+    },
+    {
+     "id": "LF2",
+     "bay": "2#负荷馈线（L2→F2）",
+     "cls": "10 kV 馈线",
+     "bus": "L2",
+     "end": "F2",
+     "ctA": 600,
+     "branch": "line:LF2:from",
+     "functions": [
+      "V-1",
+      "V-2",
+      "F-5",
+      "F-6"
+     ]
+    },
+    {
+     "id": "FX2",
+     "bay": "2#负荷馈线（F2→X2）",
+     "cls": "10 kV 馈线",
+     "bus": "F2",
+     "end": "X2",
+     "ctA": 600,
+     "branch": "line:FX2:from",
+     "functions": [
+      "V-1",
+      "V-2",
+      "F-5",
+      "F-6"
+     ]
+    },
+    {
+     "id": "BC10",
+     "bay": "10 kV 母联 BC",
+     "cls": "母联分段",
+     "bus": "L1",
+     "end": "L2",
+     "ctA": 2000,
+     "branch": "switch:BC10",
+     "functions": [
+      "V-1",
+      "V-2"
+     ]
+    },
+    {
+     "id": "SVG1",
+     "bay": "1#SVG VC1",
+     "cls": "SVG",
+     "bus": "L1",
+     "end": null,
+     "ctA": 300,
+     "branch": null,
+     "functions": []
+    },
+    {
+     "id": "SVG2",
+     "bay": "2#SVG VC2",
+     "cls": "SVG",
+     "bus": "L2",
+     "end": null,
+     "ctA": 300,
+     "branch": null,
+     "functions": []
+    },
+    {
+     "id": "GS10_1",
+     "bay": "1#消弧线圈接地兼站用变 GS1",
+     "cls": "接地变兼站用变",
+     "bus": "L1",
+     "end": null,
+     "ctA": 50,
+     "branch": null,
+     "functions": [
+      "GS-4"
+     ],
+     "ground": "GS10_1"
+    },
+    {
+     "id": "GS10_2",
+     "bay": "2#消弧线圈接地兼站用变 GS2",
+     "cls": "接地变兼站用变",
+     "bus": "L2",
+     "end": null,
+     "ctA": 50,
+     "branch": null,
+     "functions": [
+      "GS-4"
+     ],
+     "ground": "GS10_2"
+    }
+   ],
+   "busDifferential": [
+    {
+     "bus": "L1",
+     "relays": [
+      "PV1",
+      "ESS1",
+      "LF1",
+      "BC10"
+     ]
+    },
+    {
+     "bus": "F1",
+     "relays": [
+      "LF1",
+      "FX1"
+     ]
+    },
+    {
+     "bus": "L2",
+     "relays": [
+      "PV2",
+      "ESS2",
+      "LF2",
+      "BC10"
+     ]
+    },
+    {
+     "bus": "F2",
+     "relays": [
+      "LF2",
+      "FX2"
+     ]
+    }
+   ],
+   "factors": {
+    "u2BlockPu": 0.06,
+    "kSen47": 1.5,
+    "kRel0": 1.5,
+    "kSen0": 1.5,
+    "u0BlockPu": 0.15,
+    "kSen59N": 1.5,
+    "kSen87": 2.0,
+    "diffPickupCtFrac": 0.2,
+    "kSen27": 1.2,
+    "uMinOperatePu": 0.85,
+    "kRel27": 1.15,
+    "kRelGs3": 1.1,
+    "kSenGs3": 2.0,
+    "basis": "tr4 schemes/base.json protection 与 mgflow/protection.py（F-6、GS-4 的 1.5，GS-3 的 1.1、2 为代码内常数）：可靠系数、返回系数、灵敏系数、级差为保护整定的常用取值（行业惯例）。DL/T 584-2017 的对应条款未逐条核对，定版前须由整定人员按规程和装置说明书确认。 电压型后备：低电压元件上限 = 最低运行电压 0.85（电动机启动判据）/1.15，下限 = 1.2×区末故障保护处最高残压；负序过压下限 0.06 U_n，上限 = 区末两相故障负序电压最小值/1.5。差动最小动作电流下限取 0.2×CT 一次额定与 1.5×电容电流的大者。均为常用取值，待整定人员确认。【注】引文“0.2×CT 一次额定与 1.5×电容电流的大者”是 tr4 纵联差动（F-7、L35-1、C-6）的取法，workflow 不复核纵联差动；母线差动 BUS-1 按 tr4 mgflow/protection.py 只取 0.2×母线上最大 CT 一次额定。"
+   },
+   "samples": [
+    {
+     "name": "base",
+     "c": 1.1,
+     "lineTemperature": "max",
+     "lines": {
+      "r0OverR1": 4.0,
+      "x0OverX1": 3.0,
+      "c0OverC1": 1.0
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.38396159999999996,
+      "LOAD_X2": 0.38396159999999996,
+      "LOAD_F1": 0.0,
+      "LOAD_F2": 0.0
+     },
+     "motors": true,
+     "converters": {
+      "PV1": {
+       "model": "gridFollowing",
+       "limit": 1.2,
+       "gain": 2.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": null
+      },
+      "PV2": {
+       "model": "gridFollowing",
+       "limit": 1.2,
+       "gain": 2.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": null
+      },
+      "ESS1": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.2,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.2,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 2000.0,
+      "L2": 2000.0
+     }
+    },
+    {
+     "name": "max",
+     "c": 1.1,
+     "lineTemperature": "max",
+     "lines": {
+      "r0OverR1": 2.0,
+      "x0OverX1": 2.0,
+      "c0OverC1": 1.0
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.639936,
+      "LOAD_X2": 0.639936,
+      "LOAD_F1": 0.0,
+      "LOAD_F2": 0.0
+     },
+     "motors": true,
+     "converters": {
+      "PV1": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "PV2": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS1": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 8000.0,
+      "L2": 8000.0
+     }
+    },
+    {
+     "name": "min",
+     "c": 1.0,
+     "lineTemperature": "min",
+     "lines": {
+      "r0OverR1": 9.0,
+      "x0OverX1": 9.0,
+      "c0OverC1": 0.6
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.159984,
+      "LOAD_X2": 0.159984,
+      "LOAD_F1": 0.200016,
+      "LOAD_F2": 0.200016
+     },
+     "motors": false,
+     "converters": {
+      "PV1": null,
+      "PV2": null,
+      "ESS1": null,
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.1,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 500.0,
+      "L2": 500.0
+     }
+    },
+    {
+     "name": "max|k_q=1.5",
+     "c": 1.1,
+     "lineTemperature": "max",
+     "lines": {
+      "r0OverR1": 2.0,
+      "x0OverX1": 2.0,
+      "c0OverC1": 1.0
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.639936,
+      "LOAD_X2": 0.639936,
+      "LOAD_F1": 0.0,
+      "LOAD_F2": 0.0
+     },
+     "motors": true,
+     "converters": {
+      "PV1": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 1.5,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "PV2": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 1.5,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS1": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 8000.0,
+      "L2": 8000.0
+     }
+    },
+    {
+     "name": "max|neg=suppressed",
+     "c": 1.1,
+     "lineTemperature": "max",
+     "lines": {
+      "r0OverR1": 2.0,
+      "x0OverX1": 2.0,
+      "c0OverC1": 1.0
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.639936,
+      "LOAD_X2": 0.639936,
+      "LOAD_F1": 0.0,
+      "LOAD_F2": 0.0
+     },
+     "motors": true,
+     "converters": {
+      "PV1": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": null
+      },
+      "PV2": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": null
+      },
+      "ESS1": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 8000.0,
+      "L2": 8000.0
+     }
+    },
+    {
+     "name": "max|ngr_r=101.0",
+     "c": 1.1,
+     "lineTemperature": "max",
+     "lines": {
+      "r0OverR1": 2.0,
+      "x0OverX1": 2.0,
+      "c0OverC1": 1.0
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.639936,
+      "LOAD_X2": 0.639936,
+      "LOAD_F1": 0.0,
+      "LOAD_F2": 0.0
+     },
+     "motors": true,
+     "converters": {
+      "PV1": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "PV2": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS1": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 8000.0,
+      "L2": 8000.0
+     }
+    },
+    {
+     "name": "max|x0x1=9.0",
+     "c": 1.1,
+     "lineTemperature": "max",
+     "lines": {
+      "r0OverR1": 2.0,
+      "x0OverX1": 9.0,
+      "c0OverC1": 1.0
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.639936,
+      "LOAD_X2": 0.639936,
+      "LOAD_F1": 0.0,
+      "LOAD_F2": 0.0
+     },
+     "motors": true,
+     "converters": {
+      "PV1": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "PV2": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS1": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 8000.0,
+      "L2": 8000.0
+     }
+    },
+    {
+     "name": "max|c_extra_nf=500.0",
+     "c": 1.1,
+     "lineTemperature": "max",
+     "lines": {
+      "r0OverR1": 2.0,
+      "x0OverX1": 2.0,
+      "c0OverC1": 1.0
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.639936,
+      "LOAD_X2": 0.639936,
+      "LOAD_F1": 0.0,
+      "LOAD_F2": 0.0
+     },
+     "motors": true,
+     "converters": {
+      "PV1": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "PV2": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS1": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 500.0,
+      "L2": 500.0
+     }
+    },
+    {
+     "name": "max|k_pcs=1.1",
+     "c": 1.1,
+     "lineTemperature": "max",
+     "lines": {
+      "r0OverR1": 2.0,
+      "x0OverX1": 2.0,
+      "c0OverC1": 1.0
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.639936,
+      "LOAD_X2": 0.639936,
+      "LOAD_F1": 0.0,
+      "LOAD_F2": 0.0
+     },
+     "motors": true,
+     "converters": {
+      "PV1": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "PV2": {
+       "model": "gridFollowing",
+       "limit": 1.5,
+       "gain": 3.0,
+       "threshold": 0.9,
+       "active": 1.0,
+       "negative": {
+        "admittance": [
+         2.0,
+         0.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS1": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.1,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      },
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.1,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 8000.0,
+      "L2": 8000.0
+     }
+    },
+    {
+     "name": "min|k_q=3.0",
+     "c": 1.0,
+     "lineTemperature": "min",
+     "lines": {
+      "r0OverR1": 9.0,
+      "x0OverX1": 9.0,
+      "c0OverC1": 0.6
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.159984,
+      "LOAD_X2": 0.159984,
+      "LOAD_F1": 0.200016,
+      "LOAD_F2": 0.200016
+     },
+     "motors": false,
+     "converters": {
+      "PV1": null,
+      "PV2": null,
+      "ESS1": null,
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.1,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 500.0,
+      "L2": 500.0
+     }
+    },
+    {
+     "name": "min|neg=y2",
+     "c": 1.0,
+     "lineTemperature": "min",
+     "lines": {
+      "r0OverR1": 9.0,
+      "x0OverX1": 9.0,
+      "c0OverC1": 0.6
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.159984,
+      "LOAD_X2": 0.159984,
+      "LOAD_F1": 0.200016,
+      "LOAD_F2": 0.200016
+     },
+     "motors": false,
+     "converters": {
+      "PV1": null,
+      "PV2": null,
+      "ESS1": null,
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.1,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 500.0,
+      "L2": 500.0
+     }
+    },
+    {
+     "name": "min|ngr_r=20.0",
+     "c": 1.0,
+     "lineTemperature": "min",
+     "lines": {
+      "r0OverR1": 9.0,
+      "x0OverX1": 9.0,
+      "c0OverC1": 0.6
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.159984,
+      "LOAD_X2": 0.159984,
+      "LOAD_F1": 0.200016,
+      "LOAD_F2": 0.200016
+     },
+     "motors": false,
+     "converters": {
+      "PV1": null,
+      "PV2": null,
+      "ESS1": null,
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.1,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 500.0,
+      "L2": 500.0
+     }
+    },
+    {
+     "name": "min|x0x1=2.0",
+     "c": 1.0,
+     "lineTemperature": "min",
+     "lines": {
+      "r0OverR1": 9.0,
+      "x0OverX1": 2.0,
+      "c0OverC1": 0.6
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.159984,
+      "LOAD_X2": 0.159984,
+      "LOAD_F1": 0.200016,
+      "LOAD_F2": 0.200016
+     },
+     "motors": false,
+     "converters": {
+      "PV1": null,
+      "PV2": null,
+      "ESS1": null,
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.1,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 500.0,
+      "L2": 500.0
+     }
+    },
+    {
+     "name": "min|c_extra_nf=8000.0",
+     "c": 1.0,
+     "lineTemperature": "min",
+     "lines": {
+      "r0OverR1": 9.0,
+      "x0OverX1": 9.0,
+      "c0OverC1": 0.6
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.159984,
+      "LOAD_X2": 0.159984,
+      "LOAD_F1": 0.200016,
+      "LOAD_F2": 0.200016
+     },
+     "motors": false,
+     "converters": {
+      "PV1": null,
+      "PV2": null,
+      "ESS1": null,
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.1,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 8000.0,
+      "L2": 8000.0
+     }
+    },
+    {
+     "name": "min|k_pcs=1.5",
+     "c": 1.0,
+     "lineTemperature": "min",
+     "lines": {
+      "r0OverR1": 9.0,
+      "x0OverX1": 9.0,
+      "c0OverC1": 0.6
+     },
+     "loadsMW": {
+      "LOAD_X1": 0.159984,
+      "LOAD_X2": 0.159984,
+      "LOAD_F1": 0.200016,
+      "LOAD_F2": 0.200016
+     },
+     "motors": false,
+     "converters": {
+      "PV1": null,
+      "PV2": null,
+      "ESS1": null,
+      "ESS2": {
+       "model": "gridForming",
+       "impedance": [
+        0.0,
+        0.1
+       ],
+       "limit": 1.5,
+       "negative": {
+        "admittance": [
+         0.0,
+         -10.0
+        ],
+        "share": 0.5
+       }
+      }
+     },
+     "grounding": {
+      "GS10_1": {
+       "detuning": -0.08,
+       "damping": 0.03
+      },
+      "GS10_2": {
+       "detuning": -0.08,
+       "damping": 0.03
+      }
+     },
+     "earthCapacitanceNf": {
+      "L1": 500.0,
+      "L2": 500.0
+     }
+    }
+   ],
+   "negativeSweep": [
+    {
+     "id": "PV",
+     "name": "光伏逆变器",
+     "sources": [
+      "PV1",
+      "PV2"
+     ],
+     "options": {
+      "suppressed": null,
+      "admittance": {
+       "admittance": [
+        2.0,
+        0.0
+       ],
+       "share": 0.5
+      }
+     },
+     "required": null,
+     "default": "suppressed"
+    },
+    {
+     "id": "ESS",
+     "name": "储能变流器",
+     "sources": [
+      "ESS1",
+      "ESS2"
+     ],
+     "options": {
+      "suppressed": null,
+      "admittance": {
+       "admittance": [
+        0.0,
+        -10.0
+       ],
+       "share": 0.5
+      }
+     },
+     "required": "admittance",
+     "default": "admittance"
+    }
+   ]
+  }
  },
  "islandGridFormingAsPV": false
 }

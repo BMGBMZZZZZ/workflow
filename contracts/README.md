@@ -118,3 +118,32 @@ fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`）
 `network-binding.v1` 的 schema 增加 `equipmentCoverage` 枚举；`network-report.v1` 的 schema 增加 `modeEnvelope`，只约束上面列出的必有字段。两项都只增不改，不给 `equipmentCoverage` 时默认计入包络，所以 v0.10 的绑定在 v0.11 下设备结论可能变严（这是本次要修的缺口）。
 
 `tools/motor_accel.py` 的输出（电动机再加速与临界惯量）同样是工具自己的 JSON，不在契约内，字段见该文件的说明。它调用的 `tools/motor_restart.snapshot()` 新增三个可选参数：`motor_pq`（指定电动机的等值功率，代替堵转阻抗）、`which`（只算运行或堵转）、`sweep`（同一网络依次算多组电动机功率，首末点与交叉校核引擎对拍）；不给时调用和输出与 v0.10 相同。
+
+## v0.12 新增
+
+| 契约 | 新增 |
+|---|---|
+| `network-binding.v1` | `shortCircuit.faultStudy`（可选）：不对称故障的保护复核，求解器 perunit.fault_study（各电源在自身内电势后，变流器按控制与限流，含负序、零序网络、线路与附加对地电容、小电阻和消弧线圈）。字段：`grounding[]`（候选接地点 `id`、`bus`、`kind` = `ngr` 或 `coil`）、`relays[]`（保护安装处 `bus`、区末 `end`、CT 一次 `ctA`、CT 所在 `branch` = `line:<id>:from/to`、`trafo:<id>:hv/lv` 或 `switch:<id>`、`functions` ⊂ V-1、V-2、F-5、C-5、L35-7、F-6、GS-3、GS-4，接地变另有 `ground`）、`busDifferential[]`（`bus` 与接在该母线上的间隔）、`factors`（13 个整定系数）、`samples[]`（参数样本：`c`、`lineTemperature`、`lines` 的零序比值、`loadsMW`、`motors`、全部变流器的 `converters`、各接地点参数 `grounding`、`earthCapacitanceNf`）、`negativeSweep[]`（可选，变流器负序策略的正交扫描：每组 `sources`、`options` ⊂ suppressed、admittance、`required`）、`solverOptions` |
+| `network-report.v1` | 短路断面 `sc[]` 新增 `faultStudy`：`status`（`ok`、`skipped`、`error`），`ok` 时有 `online`、`grounds`（投入的接地点）、`relays`（各保护的量取各样本、各故障点的极值，带样本名和故障母线）、`buses`、`earth`（单相接地时各接地点的电容电流、线圈电流、残流范围）、`bySample`（逐样本极值）、`samples`、`faults`、`unsolved`（变流器电流无不动点、不计入极值的故障点）、`errors`、`windows`；给出 `negativeSweep` 时另有 `windowsByNegative` 与 `negativeSweep`（各组合的样本数、无不动点点数、错误）。顶层新增 `protectionAsym[]`：各断面合并的窗口（下限取最大、上限取最小），`status` 为 `ok`、`infeasible` 或 `unknown`，`sections[]` 列出各断面，`byNegative` 为各负序组合的合并窗口（`text`、`meetsRequirement`） |
+
+窗口公式与 tr4 `mgflow/protection.py` 的 `windows_for_mode` 相同（`wf/faults.py` 的 `FORMULAS`）：
+
+| 功能 | 下限 L | 上限 U |
+|---|---|---|
+| V-1 低电压 | k_sen27 × 区末三相、两相、两相接地故障时保护处最高残压（线电压） | 最低运行电压 / k_rel27 |
+| V-2 负序过压 | u2Block（躲正常不平衡） | 区末两相故障保护处负序电压最小 / k_sen47 |
+| F-5、C-5、L35-7 零序过流 | k_rel0 × 区外单相接地流过本保护的 3I0 最大 | 末端单相接地 3I0 最小 / k_sen0 |
+| F-6、GS-4 零序过压 | 3 × u0Block | 末端（母线）单相接地 3U0 最小 / k_sen59N |
+| GS-3 中性点零序过流 | k_relGs3 × 本断面有解的下级零序过流下限的最大值 | 母线单相接地 3I0 最小 / k_senGs3 |
+| BUS-1 母线差动 | diffPickupCtFrac × 母线上最大 CT 一次额定 | 母线两相短路电流最小 / k_sen87 |
+
+口径：
+
+- 接地点：每个电气相连片（不经变压器）每种接地方式恰投一处，方式 `modeProfiles.<方式>.groundingPoints` 优先，其次按 `grounding[]` 的顺序。小电阻建模为 YNd 接地变加中性点电阻（零序阻抗 3R + jX0），消弧线圈按所在片的对地电容和脱谐度调谐。
+- 不做故障前潮流：各电源内电势取 c 倍空载电压。负荷按额定电压下的功率折成恒导纳进正、负序。
+- 变流器电流没有不动点的故障点（例如跟网单元端电压全由自身电流的压降构成、锁相跟着自己转）不计入极值，逐条列在 `unsolved`，findings 记 `FAULT_STUDY_UNSOLVED`（info），与 tr4 的做法相同。
+- 有样本或故障类型计算失败（`errors`）时：findings 记 `FAULT_STUDY_ERROR`（error）；窗口“有解”改记 `unknown`（补上失败的样本只会使窗口变窄），“无解”保持。GS-3 的下限取有解的下级，补样本后可能变小，按 `unknown` 处理。
+- 负序策略扫描：每个组合把全部样本中该组变流器的负序模型替换为该选项（替换后相同的样本只留一个），重算本断面。组合不满足某组的 `required` 时照算，`meetsRequirement = false`，只用来说明该要求的作用。扫描中有组合计算失败时 findings 记 `FAULT_STUDY_SWEEP_INCOMPLETE`（有满足要求的组合失败时为 warning，否则 info）。
+- findings 新增 `PROTECTION_WINDOW_INFEASIBLE`（warning，每个无解窗口一条，给出最紧断面的依据；有满足要求的负序组合能使其有解时注明该组合）。
+
+`network-binding.v1` 的 schema 增加 `shortCircuit.faultStudy`，`network-report.v1` 的 schema 增加 `sc[].faultStudy` 与 `protectionAsym`，都只增不改；不给 `faultStudy` 时报告与 v0.11 相同。

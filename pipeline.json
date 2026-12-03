@@ -10,8 +10,8 @@
     },
     "my-project": {
       "url": "https://github.com/BMGBMZZZZZ/my-project",
-      "ref": "30f8f0c2e8d3efbb8fd37487218db3d05b92a32c",
-      "role": "perunit：交流潮流与 IEC 60909-0:2016 三相短路，读取 pandapower 网络",
+      "ref": "92367d9bf9387d590981f3c8931d85a2b9f7127c",
+      "role": "perunit：交流潮流与 IEC 60909-0:2016 短路（三相、两相、两相接地、单相，读取 pandapower 网络）；S2 故障行为模型 fault_study：各电源在自身内电势后，变流器按控制与限流，含负序、零序网络、对地电容与消弧线圈",
       "requires": ["rust==1.97.0 (rust-toolchain.toml)", "python>=3.10", "maturin==1.16.0"]
     },
     "el-banlance-mg": {

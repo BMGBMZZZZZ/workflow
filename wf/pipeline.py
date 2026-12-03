@@ -380,6 +380,43 @@ def _findings(report: dict, mi_missing: list, stale: list, fb_log: dict) -> list
             add("warning", "PROTECTION_SENSITIVITY_INSUFFICIENT",
                 f"{pr['id']}（{pr['faultBus']}，动作值 {pr['pickupA']:g} A）在 {len(bad)} 个断面灵敏系数低于 {pr['kSenMin']}，"
                 f"最低 {pr['worstKSen']:.2f}（{', '.join(sorted({s['mode'] for s in bad}))} 方式；{w['method']}）", id=pr["id"])
+    # 【v8】不对称故障的保护复核：整定窗口无解、个别故障点无解（变流器电流无不动点）、计算失败
+    for w in report.get("protectionAsym") or []:
+        if w["status"] == "infeasible":
+            sec = min((s for s in w["sections"] if s["status"] == "infeasible"),
+                      key=lambda s: (s["hi"] or 0) - (s["lo"] or 0), default=None)
+            neg = w.get("byNegative") or {}
+            okc = [g["text"] for g in neg.values() if g["status"] == "ok" and g.get("meetsRequirement", True)]
+            hint = ("；负序策略为“" + "”或“".join(okc) + "”时有解，需向厂家确认") if okc else (
+                "；满足采购要求的各负序策略组合下均无解" if neg else "")
+            add("warning", "PROTECTION_WINDOW_INFEASIBLE",
+                f"{w['bay']} {w['formula']} {w['function']}：下限 {w['lo']:.4g} > 上限 {w['hi']:.4g} {w['unit']}"
+                + (f"（{sec['basisLo']}；{sec['basisHi']}）" if sec else "") + hint, id=f"{w['relay']}|{w['formula']}")
+    asym_rows = [r for r in report.get("sc") or [] if r.get("faultStudy")]
+    uns = [u for r in asym_rows for u in (r["faultStudy"].get("unsolved") or [])]
+    if uns:
+        cnt = collections.Counter((u["sample"], u["fault"]) for u in uns)
+        add("info", "FAULT_STUDY_UNSOLVED",
+            f"不对称故障计算有 {len(uns)} 个故障点变流器电流无不动点（同 tr4 口径不计入极值）：" +
+            "、".join(f"{s} {f} ×{n}" for (s, f), n in cnt.most_common(6)), samples=uns[:5])
+    sweep_err = collections.defaultdict(lambda: [0, True, ""])
+    for r in asym_rows:
+        for lab, v in (r["faultStudy"].get("negativeSweep") or {}).items():
+            if v.get("errors"):
+                e = sweep_err[v.get("text", lab)]
+                e[0] += len(v["errors"])
+                e[1] = v.get("meetsRequirement", True)
+                e[2] = e[2] or v["errors"][0]["error"]
+    if sweep_err:
+        add("warning" if any(v[1] for v in sweep_err.values()) else "info", "FAULT_STUDY_SWEEP_INCOMPLETE",
+            "负序策略扫描有组合部分计算失败，这些组合下“有解”的窗口改记未知：" +
+            "；".join(f"{t}{'' if ok else '（不满足采购要求）'} ×{n}" for t, (n, ok, _) in sweep_err.items()),
+            samples=[{"combination": t, "meetsRequirement": ok, "error": e} for t, (n, ok, e) in list(sweep_err.items())[:5]])
+    errs = [(r["signature"], r["faultStudy"]) for r in asym_rows
+            if r["faultStudy"].get("status") == "error" or r["faultStudy"].get("errors")]
+    if errs:
+        add("error", "FAULT_STUDY_ERROR", f"{len(errs)} 个断面的不对称故障计算失败或部分失败",
+            samples=[{"signature": s, "error": fs.get("error") or fs.get("errors", [])[:2]} for s, fs in errs[:5]])
     if mi_missing:
         cnt = collections.Counter(m["type"] for m in mi_missing)
         add("info", "SECTION_COVERAGE_GAP", f"fsm-mg modeIndex.missing 共 {len(mi_missing)} 项（{dict(cnt)}），这些断面未计算",
@@ -533,6 +570,7 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
                      "pfPoints": len(points), "missing": dict(collections.Counter(m["type"] for m in r2["modeIndex"]["missing"])),
                      "staleRecords": len(stale)},
         "pf": solved["pf"], "sc": solved["sc"], "equipment": solved["equipment"], "protection": solved["protection"],
+        **({"protectionAsym": solved["protectionAsym"]} if solved.get("protectionAsym") is not None else {}),
         "modeEnvelope": solved.get("modeEnvelope"),
         "equipmentMarginWarnPct": float(b.binding.get("shortCircuit", {}).get("marginWarnPct", 90.0)),
         "feedback": fb_log,

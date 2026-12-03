@@ -51,6 +51,7 @@ def bundle(case: dict, manifest: dict, result: dict, report: dict, bal: dict) ->
         "balance": {"kpis": bal["kpis"], "hourly": bal["hourly"], "resolutionMin": bal.get("resolutionMin")},
         "network": {"engine": report["engine"], "keys": report["network"]["keys"], "coverage": report["coverage"],
                     "pf": pf, "sc": sc, "equipment": report["equipment"], "protection": report["protection"],
+                    "protectionAsym": report.get("protectionAsym"),
                     "compliance": report.get("networkCompliance")},
         "findings": report["findings"],
     }
@@ -89,7 +90,7 @@ border-radius:8px;padding:6px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,
 <h2>校核发现</h2><div class="card"><div class="scroll"><table id="findings"></table></div></div>
 <h2>潮流代表点</h2><div class="card"><div class="scroll"><table id="pf"></table></div></div>
 <h2>短路断面（IEC 60909-0:2016）</h2><div class="card"><div class="scroll"><table id="sc"></table></div></div>
-<h2>保护灵敏度与设备短路耐受（开断、峰值、短时）</h2><div class="card"><div class="scroll"><table id="prot"></table></div><div class="scroll"><table id="equip" style="margin-top:12px"></table></div></div>
+<h2>保护灵敏度与设备短路耐受（开断、峰值、短时）</h2><div class="card"><div class="scroll"><table id="prot"></table></div><div class="scroll"><table id="prota" style="margin-top:12px"></table></div><div class="scroll"><table id="equip" style="margin-top:12px"></table></div></div>
 <h2>来源与版本</h2><div class="card"><div class="scroll"><table id="prov"></table></div></div>
 </main><div id="tip"></div>
 <script type="application/json" id="bundle">__BUNDLE__</script>
@@ -175,6 +176,14 @@ $('sc').innerHTML='<tr><th>方式</th><th>时长 h</th><th>在线源</th><th>PCC
 $('prot').innerHTML='<tr><th>保护</th><th>故障点</th><th>动作值 A</th><th>门槛</th><th>各断面灵敏系数</th><th>结论</th></tr>'+B.network.protection.map(p=>
  `<tr><td>${esc(p.id)}</td><td>${esc(p.faultBus)}</td><td>${fx(p.pickupA,0)}</td><td>${fx(p.kSenMin,2)}</td><td>${p.sections.map(s=>`${esc(s.mode)}（${fx(s.hours,3)} h）: ${s.kSen==null?'—':fx(s.kSen,2)}${s.method&&s.method.startsWith('converter')?'*':''}`).join('<br>')}</td>`+
  `<td>${p.status==='ok'?'✓ 满足':p.status==='insufficient'?'✕ 不足':'? 未知'}</td></tr>`).join('');
+const PA=B.network.protectionAsym;
+const negw=w=>!w.byNegative?'—':Object.values(w.byNegative).map(g=>`${esc(g.text)}${g.meetsRequirement?'':'<small>（不满足采购要求）</small>'}：[${g.lo==null?'—':fx(g.lo,3)}, ${g.hi==null?'—':fx(g.hi,3)}] ${g.status==='ok'?'✓':g.status==='infeasible'?'✕':'?'}`).join('<br>');
+$('prota').innerHTML=!PA?'':'<tr><th>保护（不对称故障复核）</th><th>功能</th><th>下限</th><th>上限</th><th>单位</th><th>依据（取最紧的断面）</th><th>按变流器负序策略（正交扫描）</th><th>结论</th></tr>'+PA.map(w=>{
+ const gap=x=>(x.hi==null?Infinity:x.hi)-(x.lo==null?0:x.lo);
+ const s=[...w.sections].sort((a,c)=>gap(a)-gap(c))[0]||{};
+ return `<tr><td>${esc(w.bay)}</td><td>${esc(w.formula)} ${esc(w.function)}</td><td>${w.lo==null?'—':fx(w.lo,3)}</td><td>${w.hi==null?'—':fx(w.hi,3)}</td><td>${esc(w.unit)}</td>`+
+ `<td>${esc(s.basisLo||'')}<br>${esc(s.basisHi||'')}</td><td>${negw(w)}</td><td>${w.status==='ok'?'✓ 有解':w.status==='infeasible'?'✕ 无解':'? 未知'}</td></tr>`}).join('')+
+ `<tr><td colspan="8" style="color:var(--ink2)">perunit.fault_study：各电源在自身内电势后，变流器按控制与限流（构网虚拟阻抗、跟网无功电流支撑），负序按“抑制”“导纳”取样，零序含线路对地电容、附加电缆电容、小电阻与消弧线圈；参数区间端点逐个取样，窗口下限取各样本与断面最大、上限取最小（公式同 tr4 mgflow/protection.py）。“按变流器负序策略”把全部样本的光伏、储能负序模型分别换成各选项组合后重算窗口，用来判断向厂家确认负序控制策略能否改变结论。</td></tr>`;
 const okm=s=>s==='ok'?'✓':s==='violated'?'✕':'?';
 const est=m=>(m||'').startsWith('estimate')?' ≈':'';
 $('equip').innerHTML='<tr><th>母线</th><th>额定开断 kA</th><th>最大 Ik″ kA</th><th>开断</th><th>峰值耐受 kA</th><th>最大 i<sub>p</sub> kA</th><th>峰值</th><th>T<sub>k</sub> s</th><th>允许 I<sub>th</sub> kA</th><th>最大 I<sub>th</sub> kA</th><th>短时耐受</th><th>依据</th></tr>'+B.network.equipment.map(e=>{

@@ -548,6 +548,444 @@
               }
             }
           }
+        },
+        "faultStudy": {
+          "type": "object",
+          "description": "【v0.12】不对称故障的保护复核（wf/faults.py，求解器 perunit.fault_study）：对每个短路断面、每个样本、每类故障（三相、两相、两相接地、单相接地）在全部带电母线上各设一次故障，求保护安装处的量，按 factors 给整定窗口 [L, U]。给出时网络报告的短路断面增加 faultStudy、顶层增加 protectionAsym",
+          "required": [
+            "grounding",
+            "relays",
+            "factors",
+            "samples"
+          ],
+          "properties": {
+            "solver": {
+              "const": "perunit.fault_study"
+            },
+            "basis": {
+              "type": "string"
+            },
+            "grounding": {
+              "type": "array",
+              "description": "候选接地点；每个电气相连片（不经变压器）每种接地方式恰投一处，方式的 groundingPoints 优先，其次按本表顺序",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "bus",
+                  "kind"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "bus": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "ngr",
+                      "coil"
+                    ],
+                    "description": "ngr：接地变 + 中性点电阻（小电阻接地）；coil：消弧线圈（按所在片对地电容调谐）"
+                  }
+                }
+              }
+            },
+            "groundingRule": {
+              "type": "string"
+            },
+            "relays": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "bus",
+                  "ctA",
+                  "functions"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "bay": {
+                    "type": "string"
+                  },
+                  "cls": {
+                    "type": "string"
+                  },
+                  "bus": {
+                    "type": "string",
+                    "description": "保护安装处母线（PT 所在）"
+                  },
+                  "end": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "被保护元件的末端母线（区末故障点）"
+                  },
+                  "ctA": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "CT 一次额定电流 A"
+                  },
+                  "branch": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^(line:[^:]+:(from|to)|trafo:[^:]+:(hv|lv)|switch:[^:]+)$",
+                    "description": "CT 所在支路与侧；null 为母线类保护（接地变）"
+                  },
+                  "functions": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "V-1",
+                        "V-2",
+                        "F-5",
+                        "C-5",
+                        "L35-7",
+                        "F-6",
+                        "GS-3",
+                        "GS-4",
+                        "BUS-1"
+                      ]
+                    }
+                  },
+                  "ground": {
+                    "type": "string",
+                    "description": "接地变保护：对应的接地点 id"
+                  }
+                }
+              }
+            },
+            "busDifferential": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "bus",
+                  "relays"
+                ],
+                "properties": {
+                  "bus": {
+                    "type": "string"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "接在该母线上的间隔（取最大 CT）"
+                  }
+                }
+              }
+            },
+            "factors": {
+              "type": "object",
+              "required": [
+                "u2BlockPu",
+                "kSen47",
+                "kRel0",
+                "kSen0",
+                "u0BlockPu",
+                "kSen59N",
+                "kSen87",
+                "diffPickupCtFrac",
+                "kSen27",
+                "uMinOperatePu",
+                "kRel27",
+                "kRelGs3",
+                "kSenGs3"
+              ],
+              "additionalProperties": {
+                "type": [
+                  "number",
+                  "string"
+                ]
+              }
+            },
+            "samples": {
+              "type": "array",
+              "minItems": 1,
+              "description": "参数样本（区间端点），每个样本给全部变流器的模型",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "c",
+                  "converters",
+                  "grounding"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "c": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "内电势系数（空载电压 c·U_n）"
+                  },
+                  "lineTemperature": {
+                    "enum": [
+                      "max",
+                      "min"
+                    ],
+                    "description": "min：线路电阻按 IEC 60909 最高温度（最小短路）"
+                  },
+                  "lines": {
+                    "type": "object",
+                    "properties": {
+                      "r0OverR1": {
+                        "type": "number"
+                      },
+                      "x0OverX1": {
+                        "type": "number"
+                      },
+                      "c0OverC1": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "loadsMW": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "motors": {
+                    "type": "boolean"
+                  },
+                  "converters": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "model"
+                          ],
+                          "properties": {
+                            "model": {
+                              "enum": [
+                                "gridForming",
+                                "gridFollowing",
+                                "currentSource"
+                              ]
+                            },
+                            "impedance": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2,
+                              "description": "构网：虚拟阻抗 [R, X]，自身额定为基准"
+                            },
+                            "limit": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "description": "限流倍数 k（额定电流的倍数）"
+                            },
+                            "gain": {
+                              "type": "number",
+                              "minimum": 0,
+                              "description": "跟网：无功电流支撑系数 K（I_q = K·(threshold − |V1|)）"
+                            },
+                            "threshold": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "description": "跟网：低电压穿越门槛 p.u."
+                            },
+                            "active": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "description": "跟网：故障期间保留的有功电流 p.u.（null 为不保留）"
+                            },
+                            "current": {
+                              "type": "number"
+                            },
+                            "angleDegree": {
+                              "type": "number"
+                            },
+                            "negative": {
+                              "oneOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "admittance",
+                                    "share"
+                                  ],
+                                  "properties": {
+                                    "admittance": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 2,
+                                      "description": "负序导纳 [G, B]，变流器额定容量为基准的标幺值；负序电流 I2 = −y·V2"
+                                    },
+                                    "share": {
+                                      "type": "number",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 1,
+                                      "description": "负序电流上限 = share × 限流值；正序让出 |I2| 的裕度"
+                                    }
+                                  }
+                                }
+                              ],
+                              "description": "负序特性：null 为抑制（不输出负序电流），对象为负序导纳"
+                            }
+                          }
+                        }
+                      ],
+                      "description": "该电源在本样本的故障模型；null 为本样本不在运"
+                    }
+                  },
+                  "grounding": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "rOhm": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "x0Ohm": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "detuning": {
+                          "type": "number",
+                          "description": "消弧线圈脱谐度 v（正为过补偿）"
+                        },
+                        "damping": {
+                          "type": "number",
+                          "minimum": 0,
+                          "description": "阻尼率 d"
+                        }
+                      }
+                    }
+                  },
+                  "earthCapacitanceNf": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "description": "母线附加的每相对地电容 nF（电缆、设备）"
+                  }
+                }
+              }
+            },
+            "negativeSweep": {
+              "type": "array",
+              "description": "变流器负序特性的正交扫描：各组选项的全部组合各算一遍（全部样本的该组变流器负序模型替换为该选项）",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "sources",
+                  "options"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "options": {
+                    "type": "object",
+                    "propertyNames": {
+                      "enum": [
+                        "suppressed",
+                        "admittance"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "admittance",
+                            "share"
+                          ],
+                          "properties": {
+                            "admittance": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2,
+                              "description": "负序导纳 [G, B]，变流器额定容量为基准的标幺值；负序电流 I2 = −y·V2"
+                            },
+                            "share": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 1,
+                              "description": "负序电流上限 = share × 限流值；正序让出 |I2| 的裕度"
+                            }
+                          }
+                        }
+                      ],
+                      "description": "负序特性：null 为抑制（不输出负序电流），对象为负序导纳"
+                    }
+                  },
+                  "required": {
+                    "enum": [
+                      "suppressed",
+                      "admittance",
+                      null
+                    ],
+                    "description": "方案对采购的要求；不满足要求的组合照算并标出"
+                  },
+                  "default": {
+                    "enum": [
+                      "suppressed",
+                      "admittance"
+                    ]
+                  }
+                }
+              }
+            },
+            "solverOptions": {
+              "type": "object",
+              "properties": {
+                "tolerance": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "maxIterations": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
         }
       }
     },
