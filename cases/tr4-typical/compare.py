@@ -304,9 +304,20 @@ def cmp_sc(run: Path, src: Path, scheme: str, mode: str = "G", mode_id: str = "G
                     "wfIpKA": r(v.get("ipKA"), 3), "tr4IpKA": float(t["ip_max_ka"])})
     conv = {w: (res[w].get("converterEstimate") or {}).get("sources") for w in ("max", "min")}
     cc = {w: res[w].get("crossCheck") for w in ("max", "min")}
-    eq = [{"bus": e["bus"], "wfMaxIkssKA": r(e["maxIkssKA"], 3), "ratingKA": e["ratingKA"], "status": e["status"],
-           "method": "estimate" if (e.get("method") or "").startswith("estimate") else e.get("method")}
-          for e in rep["equipment"]]
+    # 【v6】设备校核加峰值耐受（i_p）和短时耐受（I_th）；tr4 06_equipment_check.csv 只有 I″k 与 i_p（方法 b：1.15κ，
+    # κ 乘全部电流，含变流器），取全部方式、全部样本的最大值
+    te = read_csv(src / "results" / scheme / "06_equipment_check.csv").set_index("bus")
+    eq = []
+    for e in rep["equipment"]:
+        pk, th = e.get("peak") or {}, e.get("thermal") or {}
+        row = {"bus": e["bus"], "wfMaxIkssKA": r(e["maxIkssKA"], 3), "ratingKA": e["ratingKA"], "status": e["status"],
+               "method": "estimate" if (e.get("method") or "").startswith("estimate") else e.get("method"),
+               "wfMaxIpKA": r(pk.get("maxIpKA"), 3), "peakKA": pk.get("ratedKA"), "peakStatus": pk.get("status"),
+               "wfMaxIthKA": r(th.get("maxIthKA"), 3), "tkS": th.get("tkS"), "allowedIthKA": r(th.get("allowedKA"), 3),
+               "thermalStatus": th.get("status")}
+        if e["bus"] in te.index:
+            row |= {"tr4IkMaxKA": float(te.loc[e["bus"], "ik_max_ka"]), "tr4IpMaxKA": float(te.loc[e["bus"], "ip_max_ka"])}
+        eq.append(row)
     return {"mode": mode_id, "method": {"max": how_max, "min": how_min}, "buses": out, "converterEstimate": conv,
             "motors": [m[1] for m in rows[0].get("motors") or []],
             "motorEstimate": (res["max"].get("converterEstimate") or {}).get("motors"),
@@ -493,11 +504,23 @@ def md(res: dict) -> str:
     else:
         L += [f"workflow 方法：最大 {sc['method']['max']}；最小 {sc['method']['min']}。"
               f"断面内供电中的电动机：{'、'.join(sc.get('motors') or []) or '无'}（只进最大方式）。", ""]
-    L += ["| 母线 | wf max kA | tr4 max kA | 相对差 | wf min kA | tr4 min kA | 相对差 |",
-          "|---|---|---|---|---|---|---|"]
+    L += ["| 母线 | wf max kA | tr4 max kA | 相对差 | wf min kA | tr4 min kA | 相对差 | wf i_p kA | tr4 i_p kA |",
+          "|---|---|---|---|---|---|---|---|---|"]
     for x in sc["buses"]:
-        L.append(f"| {x['bus']} | {x['wfMaxKA']} | {x['tr4MaxKA']} | {x['maxRel']} | {x['wfMinKA']} | {x['tr4MinKA']} | {x['minRel']} |")
-    L += ["", f"perunit 与 pandapower 交叉校核：{sc['crossCheck']}", ""]
+        L.append(f"| {x['bus']} | {x['wfMaxKA']} | {x['tr4MaxKA']} | {x['maxRel']} | {x['wfMinKA']} | {x['tr4MinKA']} | {x['minRel']} "
+                 f"| {x.get('wfIpKA')} | {x.get('tr4IpKA')} |")
+    L += ["", "i_p：workflow 为 perunit 口径（方法 C，变流器部分不乘 κ；估算断面 √2·(Σk·I_r + Σκ_M·I″kM)），tr4 为方法 b"
+          "（1.15κ ≤ 2.0，κ 乘全部电流）。", ""]
+    L += [f"perunit 与 pandapower 交叉校核：{sc['crossCheck']}", ""]
+    if sc.get("equipment"):
+        L += ["#### 设备短路耐受（全部断面最大值）", "",
+              "| 母线 | I″k kA（tr4） | 开断 31.5 | i_p kA（tr4） | 峰值耐受 | T_k s | I_th kA | 允许 I_th | 短时耐受 | 方法 |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
+        for e in sc["equipment"]:
+            L.append(f"| {e['bus']} | {e['wfMaxIkssKA']}（{e.get('tr4IkMaxKA', '—')}） | {e['status']} "
+                     f"| {e.get('wfMaxIpKA')}（{e.get('tr4IpMaxKA', '—')}） | {e.get('peakStatus')} | {e.get('tkS')} "
+                     f"| {e.get('wfMaxIthKA')} | {e.get('allowedIthKA')} | {e.get('thermalStatus')} | {e.get('method')} |")
+        L.append("")
     L += [f"### 保护灵敏度（过流Ⅲ段，{mid}）", "",
           f"workflow 按保护所在支路流过的电流（branch）；tr4 结论取 {mid} 所在保护区、全部方式的最小值。"
           f"“母线折算”列按 tr4 {mid} 母线两相最小电流除以定值，校核点有其它馈入时会高估，仅作参考。", "",

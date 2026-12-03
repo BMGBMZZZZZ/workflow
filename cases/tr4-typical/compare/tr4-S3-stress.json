@@ -1,0 +1,1829 @@
+{
+ "caseId": "tr4-S3-stress",
+ "scheme": "S3",
+ "scenario": "stress",
+ "regime": "grid",
+ "modeId": "G01",
+ "capSteps": {
+  "VC1": 1,
+  "VC2": 1
+ },
+ "source": {
+  "repo": "BMGBMZZZZZ/cases",
+  "branch": "claude/serene-franklin-cyl51a",
+  "path": "projects/tr4-typical",
+  "commit": "db74192b72d0fa40a12c8371b75938935f40ec91"
+ },
+ "tr4RerunSeconds": 62.9,
+ "run": {
+  "fsm": {
+   "pass1": "completed",
+   "pass2": "completed",
+   "pass3": "completed"
+  },
+  "invariants": {
+   "pass1_vs_pass2": true,
+   "pass1_vs_pass3": true,
+   "balance_rebinning": true,
+   "dispatch_vs_ledger": true,
+   "contracts": true
+  }
+ },
+ "energy": {
+  "hours": 8760,
+  "segments": 8760,
+  "hoursSplit": 0,
+  "demand_mw": {
+   "maxAbsDiff": 0.0,
+   "atHour": 54,
+   "hoursOverTol": 0
+  },
+  "load_mw": {
+   "maxAbsDiff": 0.0,
+   "atHour": 54,
+   "hoursOverTol": 0
+  },
+  "shed_mw": {
+   "maxAbsDiff": 0.0,
+   "atHour": 0,
+   "hoursOverTol": 0
+  },
+  "pv_mw": {
+   "maxAbsDiff": 2e-06,
+   "atHour": 6662,
+   "hoursOverTol": 0
+  },
+  "ess_mw": {
+   "maxAbsDiff": 2e-06,
+   "atHour": 6662,
+   "hoursOverTol": 0
+  },
+  "grid_mw": {
+   "maxAbsDiff": 1.9e-06,
+   "atHour": 1369,
+   "hoursOverTol": 0
+  },
+  "soc": {
+   "maxAbsDiff": 5e-09,
+   "atHour": 7081,
+   "hoursOverTol": 0
+  },
+  "tolerance": {
+   "MW": 1e-05,
+   "soc": 1e-06
+  },
+  "firstDivergentHour": null,
+  "elbalanceFlags": {
+   "CURTAILED": 441
+  },
+  "tr4States": {
+   "G_IMPORT": 4143,
+   "G_ESS_DISCHARGE": 2209,
+   "G_PV_CHARGE": 1967,
+   "G_PV_CURTAIL": 441
+  },
+  "shedHours": {
+   "workflow": 0,
+   "tr4": 0,
+   "both": 0,
+   "onlyWorkflow": 0,
+   "onlyTr4": 0
+  },
+  "totals": {
+   "demandMWh": {
+    "workflow": 135057.1705,
+    "tr4": 135057.1705,
+    "diff": 0.0
+   },
+   "servedMWh": {
+    "workflow": 135057.1705,
+    "tr4": 135057.1705,
+    "diff": 0.0
+   },
+   "shedMWh": {
+    "workflow": 0.0,
+    "tr4": 0.0,
+    "diff": 0.0
+   },
+   "importMWh": {
+    "workflow": 51836.9338,
+    "tr4": 51836.9335,
+    "diff": 0.000259
+   },
+   "pvUsedMWh": {
+    "workflow": 84833.9985,
+    "tr4": 84833.9988,
+    "diff": -0.000272
+   },
+   "pvAvailMWh": {
+    "workflow": 90015.5824,
+    "tr4": 90015.5824,
+    "diff": 0.0
+   },
+   "socMin": {
+    "workflow": 0.3,
+    "tr4": 0.3,
+    "diff": 0.0
+   }
+  }
+ },
+ "qsts": {
+  "hours": 8760,
+  "controlStateMatchesStatic": 8753,
+  "controlOrInjectionDiffers": 7,
+  "firstControlDiffHours": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "vmin": {
+   "maxAbsDiffAll": 0.022033368,
+   "atHour": 6,
+   "maxAbsDiffSameControl": 3e-09,
+   "atHourSameControl": 71
+  },
+  "vmax": {
+   "maxAbsDiffAll": 3e-09,
+   "atHour": 71,
+   "maxAbsDiffSameControl": 3e-09,
+   "atHourSameControl": 71
+  },
+  "loadingMax": {
+   "maxAbsDiffAll": 6.770518736,
+   "atHour": 6,
+   "maxAbsDiffSameControl": 2.96e-06,
+   "atHourSameControl": 2077
+  },
+  "lossMW": {
+   "maxAbsDiffAll": 0.03540754,
+   "atHour": 6,
+   "maxAbsDiffSameControl": 1.5e-08,
+   "atHourSameControl": 5268
+  },
+  "slackMW": {
+   "maxAbsDiffAll": 0.03540754,
+   "atHour": 6,
+   "maxAbsDiffSameControl": 1.9e-06,
+   "atHourSameControl": 6553
+  },
+  "annual": {
+   "lossMWh": {
+    "workflow": 1572.52,
+    "tr4Rerun": 1572.7
+   },
+   "vmin": {
+    "workflow": [
+     0.97189,
+     "X1",
+     7
+    ],
+    "tr4Rerun": [
+     0.96032,
+     "X1",
+     6
+    ]
+   },
+   "vmax": {
+    "workflow": [
+     1.00438,
+     "L1",
+     50
+    ],
+    "tr4Rerun": [
+     1.00438,
+     null,
+     50
+    ]
+   },
+   "loadingMax": {
+    "workflow": [
+     "trafo:T1",
+     85.60979177567181
+    ],
+    "tr4Rerun": [
+     "T1",
+     85.61
+    ]
+   },
+   "violationHours": {
+    "workflow": 9.0,
+    "tr4PreControl": 1
+   },
+   "nonConverged": {
+    "workflow": 0,
+    "tr4": 0
+   }
+  },
+  "branchMaxCurrent": [
+   {
+    "branch": "TL1",
+    "workflowA": 176.5,
+    "workflowHour": 7,
+    "tr4RerunA": 176.5,
+    "tr4Hour": 7,
+    "diffA": 0.02
+   },
+   {
+    "branch": "TL2",
+    "workflowA": 176.5,
+    "workflowHour": 7,
+    "tr4RerunA": 176.5,
+    "tr4Hour": 7,
+    "diffA": 0.02
+   },
+   {
+    "branch": "C_PV1",
+    "workflowA": 449.8,
+    "workflowHour": 1500,
+    "tr4RerunA": 449.8,
+    "tr4Hour": 1500,
+    "diffA": -0.0
+   },
+   {
+    "branch": "C_PV2",
+    "workflowA": 449.8,
+    "workflowHour": 1500,
+    "tr4RerunA": 449.8,
+    "tr4Hour": 1500,
+    "diffA": -0.0
+   },
+   {
+    "branch": "C_ESS1",
+    "workflowA": 317.2,
+    "workflowHour": 227,
+    "tr4RerunA": 317.2,
+    "tr4Hour": 227,
+    "diffA": 0.04
+   },
+   {
+    "branch": "C_ESS2",
+    "workflowA": 317.2,
+    "workflowHour": 227,
+    "tr4RerunA": 317.2,
+    "tr4Hour": 227,
+    "diffA": 0.04
+   },
+   {
+    "branch": "LF1",
+    "workflowA": 588.4,
+    "workflowHour": 7,
+    "tr4RerunA": 588.4,
+    "tr4Hour": 7,
+    "diffA": 0.05
+   },
+   {
+    "branch": "FX1",
+    "workflowA": 289.1,
+    "workflowHour": 7,
+    "tr4RerunA": 289.1,
+    "tr4Hour": 7,
+    "diffA": 0.04
+   },
+   {
+    "branch": "LF2",
+    "workflowA": 588.4,
+    "workflowHour": 7,
+    "tr4RerunA": 588.4,
+    "tr4Hour": 7,
+    "diffA": 0.05
+   },
+   {
+    "branch": "FX2",
+    "workflowA": 289.1,
+    "workflowHour": 7,
+    "tr4RerunA": 289.1,
+    "tr4Hour": 7,
+    "diffA": 0.04
+   }
+  ]
+ },
+ "sc": {
+  "mode": "G01",
+  "method": {
+   "max": "IEC 60909-0",
+   "min": "IEC 60909-0"
+  },
+  "buses": [
+   {
+    "bus": "ESS1",
+    "wfMaxKA": 8.019,
+    "tr4MaxKA": 8.011,
+    "maxRel": 0.001,
+    "wfMinKA": 2.958,
+    "tr4MinKA": 3.408,
+    "minRel": -0.1321,
+    "wfIpKA": 17.15,
+    "tr4IpKA": 22.658
+   },
+   {
+    "bus": "ESS2",
+    "wfMaxKA": 8.019,
+    "tr4MaxKA": 8.011,
+    "maxRel": 0.001,
+    "wfMinKA": 2.958,
+    "tr4MinKA": 3.41,
+    "minRel": -0.1326,
+    "wfIpKA": 17.15,
+    "tr4IpKA": 22.658
+   },
+   {
+    "bus": "F1",
+    "wfMaxKA": 9.311,
+    "tr4MaxKA": 9.303,
+    "maxRel": 0.0009,
+    "wfMinKA": 4.275,
+    "tr4MinKA": 4.932,
+    "minRel": -0.1332,
+    "wfIpKA": 19.391,
+    "tr4IpKA": 25.07
+   },
+   {
+    "bus": "F2",
+    "wfMaxKA": 9.311,
+    "tr4MaxKA": 9.303,
+    "maxRel": 0.0009,
+    "wfMinKA": 4.275,
+    "tr4MinKA": 4.932,
+    "minRel": -0.1332,
+    "wfIpKA": 19.391,
+    "tr4IpKA": 25.07
+   },
+   {
+    "bus": "H1",
+    "wfMaxKA": 7.603,
+    "tr4MaxKA": 7.596,
+    "maxRel": 0.0009,
+    "wfMinKA": 2.855,
+    "tr4MinKA": 3.289,
+    "minRel": -0.132,
+    "wfIpKA": 15.813,
+    "tr4IpKA": 20.727
+   },
+   {
+    "bus": "H2",
+    "wfMaxKA": 7.603,
+    "tr4MaxKA": 7.596,
+    "maxRel": 0.0009,
+    "wfMinKA": 2.855,
+    "tr4MinKA": 3.289,
+    "minRel": -0.132,
+    "wfIpKA": 15.813,
+    "tr4IpKA": 20.726
+   },
+   {
+    "bus": "L1",
+    "wfMaxKA": 10.064,
+    "tr4MaxKA": 10.055,
+    "maxRel": 0.0009,
+    "wfMinKA": 4.515,
+    "tr4MinKA": 5.21,
+    "minRel": -0.1333,
+    "wfIpKA": 21.631,
+    "tr4IpKA": 28.171
+   },
+   {
+    "bus": "L2",
+    "wfMaxKA": 10.064,
+    "tr4MaxKA": 10.055,
+    "maxRel": 0.0009,
+    "wfMinKA": 4.515,
+    "tr4MinKA": 5.21,
+    "minRel": -0.1333,
+    "wfIpKA": 21.631,
+    "tr4IpKA": 28.171
+   },
+   {
+    "bus": "PV1",
+    "wfMaxKA": 7.613,
+    "tr4MaxKA": 7.604,
+    "maxRel": 0.0012,
+    "wfMinKA": 2.86,
+    "tr4MinKA": 3.295,
+    "minRel": -0.1321,
+    "wfIpKA": 15.882,
+    "tr4IpKA": 20.884
+   },
+   {
+    "bus": "PV2",
+    "wfMaxKA": 7.613,
+    "tr4MaxKA": 7.604,
+    "maxRel": 0.0012,
+    "wfMinKA": 2.86,
+    "tr4MinKA": 3.295,
+    "minRel": -0.1321,
+    "wfIpKA": 15.882,
+    "tr4IpKA": 20.883
+   },
+   {
+    "bus": "S1",
+    "wfMaxKA": 8.067,
+    "tr4MaxKA": 8.059,
+    "maxRel": 0.001,
+    "wfMinKA": 2.969,
+    "tr4MinKA": 3.421,
+    "minRel": -0.1321,
+    "wfIpKA": 17.304,
+    "tr4IpKA": 22.793
+   },
+   {
+    "bus": "S2",
+    "wfMaxKA": 8.067,
+    "tr4MaxKA": 8.059,
+    "maxRel": 0.001,
+    "wfMinKA": 2.969,
+    "tr4MinKA": 3.421,
+    "minRel": -0.1321,
+    "wfIpKA": 17.304,
+    "tr4IpKA": 22.793
+   },
+   {
+    "bus": "X1",
+    "wfMaxKA": 8.603,
+    "tr4MaxKA": 8.595,
+    "maxRel": 0.0009,
+    "wfMinKA": 4.037,
+    "tr4MinKA": 4.657,
+    "minRel": -0.1331,
+    "wfIpKA": 17.33,
+    "tr4IpKA": 22.227
+   },
+   {
+    "bus": "X2",
+    "wfMaxKA": 8.603,
+    "tr4MaxKA": 8.595,
+    "maxRel": 0.0009,
+    "wfMinKA": 4.037,
+    "tr4MinKA": 4.657,
+    "minRel": -0.1331,
+    "wfIpKA": 17.33,
+    "tr4IpKA": 22.227
+   }
+  ],
+  "converterEstimate": {
+   "max": [
+    {
+     "id": "PV1",
+     "k": 1.5,
+     "irKA": 0.41239304942116123,
+     "vnKv": 35.0
+    },
+    {
+     "id": "PV2",
+     "k": 1.5,
+     "irKA": 0.41239304942116123,
+     "vnKv": 35.0
+    },
+    {
+     "id": "ESS1",
+     "k": 1.5,
+     "irKA": 0.41239304942116123,
+     "vnKv": 35.0
+    },
+    {
+     "id": "ESS2",
+     "k": 1.5,
+     "irKA": 0.41239304942116123,
+     "vnKv": 35.0
+    }
+   ],
+   "min": [
+    {
+     "id": "ESS2",
+     "k": 1.1,
+     "irKA": 0.4123930494211613,
+     "vnKv": 35.0
+    }
+   ]
+  },
+  "motors": [
+   "M1",
+   "M2"
+  ],
+  "motorEstimate": [
+   {
+    "id": "M1",
+    "loadId": "LOAD_F1",
+    "ikssKA": 1.2158465675778007,
+    "vnKv": 10.5,
+    "kappa": 1.7460018562680837
+   },
+   {
+    "id": "M2",
+    "loadId": "LOAD_F2",
+    "ikssKA": 1.2158465675778007,
+    "vnKv": 10.5,
+    "kappa": 1.7460018562680837
+   }
+  ],
+  "crossCheck": {
+   "max": {
+    "engine": "pandapower",
+    "status": "ok",
+    "maxRelDiffIkss": 1.3652521657958085e-14
+   },
+   "min": {
+    "engine": "pandapower",
+    "status": "ok",
+    "maxRelDiffIkss": 1.1695886383626026e-13
+   }
+  },
+  "equipment": [
+   {
+    "bus": "S1",
+    "wfMaxIkssKA": 8.067,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 17.304,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 8.129,
+    "tkS": 2.2,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 8.059,
+    "tr4IpMaxKA": 22.793
+   },
+   {
+    "bus": "L1",
+    "wfMaxIkssKA": 10.064,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 21.631,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 10.161,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 13.9,
+    "tr4IpMaxKA": 39.033
+   },
+   {
+    "bus": "F1",
+    "wfMaxIkssKA": 9.311,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 19.391,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 9.38,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 12.717,
+    "tr4IpMaxKA": 34.163
+   },
+   {
+    "bus": "X1",
+    "wfMaxIkssKA": 8.603,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 17.33,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 8.653,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 11.626,
+    "tr4IpMaxKA": 29.834
+   },
+   {
+    "bus": "S2",
+    "wfMaxIkssKA": 8.067,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 17.304,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 8.129,
+    "tkS": 2.2,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 8.059,
+    "tr4IpMaxKA": 22.793
+   },
+   {
+    "bus": "L2",
+    "wfMaxIkssKA": 10.064,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 21.631,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 10.161,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 13.9,
+    "tr4IpMaxKA": 39.033
+   },
+   {
+    "bus": "F2",
+    "wfMaxIkssKA": 9.311,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 19.391,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 9.38,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 12.717,
+    "tr4IpMaxKA": 34.162
+   },
+   {
+    "bus": "X2",
+    "wfMaxIkssKA": 8.603,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 17.33,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 8.653,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 11.626,
+    "tr4IpMaxKA": 29.834
+   },
+   {
+    "bus": "H1",
+    "wfMaxIkssKA": 7.603,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 15.813,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 7.647,
+    "tkS": 2.2,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 7.709,
+    "tr4IpMaxKA": 21.136
+   },
+   {
+    "bus": "H2",
+    "wfMaxIkssKA": 7.603,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 15.813,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 7.647,
+    "tkS": 2.2,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 7.709,
+    "tr4IpMaxKA": 21.135
+   },
+   {
+    "bus": "PV1",
+    "wfMaxIkssKA": 7.613,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 15.882,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 7.66,
+    "tkS": 2.2,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 7.604,
+    "tr4IpMaxKA": 20.884
+   },
+   {
+    "bus": "PV2",
+    "wfMaxIkssKA": 7.613,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 15.882,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 7.66,
+    "tkS": 2.2,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 7.604,
+    "tr4IpMaxKA": 20.883
+   },
+   {
+    "bus": "ESS1",
+    "wfMaxIkssKA": 8.019,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 17.15,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 8.079,
+    "tkS": 2.2,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 8.011,
+    "tr4IpMaxKA": 22.658
+   },
+   {
+    "bus": "ESS2",
+    "wfMaxIkssKA": 8.019,
+    "ratingKA": 31.5,
+    "status": "ok",
+    "method": "IEC 60909-0",
+    "wfMaxIpKA": 17.15,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 8.079,
+    "tkS": 2.2,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 8.011,
+    "tr4IpMaxKA": 22.658
+   }
+  ]
+ },
+ "protection": [
+  {
+   "relay": "FX1",
+   "faultBus": "X1",
+   "branch": "line:FX1",
+   "pickupA": 550.0,
+   "wfRelayIk3KA": 4.0374,
+   "wfBusIk3KA": 4.0374,
+   "wfIk2KA": 3.4965,
+   "wfKSen": 6.357,
+   "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:FX1",
+   "tr4BusIk2KA": 4.033,
+   "tr4BusKSen": 7.333,
+   "tr4Status": "有解",
+   "tr4InfeasibleModes": null,
+   "tr4BasisHi": "末端两相最小 1300 A / 1.5"
+  },
+  {
+   "relay": "FX2",
+   "faultBus": "X2",
+   "branch": "line:FX2",
+   "pickupA": 550.0,
+   "wfRelayIk3KA": 4.0374,
+   "wfBusIk3KA": 4.0374,
+   "wfIk2KA": 3.4965,
+   "wfKSen": 6.357,
+   "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:FX2",
+   "tr4BusIk2KA": 4.033,
+   "tr4BusKSen": 7.333,
+   "tr4Status": "有解",
+   "tr4InfeasibleModes": null,
+   "tr4BasisHi": "末端两相最小 1300 A / 1.5"
+  },
+  {
+   "relay": "LF1",
+   "faultBus": "F1",
+   "branch": "line:LF1",
+   "pickupA": 1150.0,
+   "wfRelayIk3KA": 4.275,
+   "wfBusIk3KA": 4.275,
+   "wfIk2KA": 3.7023,
+   "wfKSen": 3.219,
+   "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:LF1",
+   "tr4BusIk2KA": 4.271,
+   "tr4BusKSen": 3.714,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01、I09",
+   "tr4BasisHi": "末端两相最小 1313 A / 1.5"
+  },
+  {
+   "relay": "LF2",
+   "faultBus": "F2",
+   "branch": "line:LF2",
+   "pickupA": 1150.0,
+   "wfRelayIk3KA": 4.275,
+   "wfBusIk3KA": 4.275,
+   "wfIk2KA": 3.7023,
+   "wfKSen": 3.219,
+   "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:LF2",
+   "tr4BusIk2KA": 4.271,
+   "tr4BusKSen": 3.714,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01、I09",
+   "tr4BasisHi": "末端两相最小 1313 A / 1.5"
+  },
+  {
+   "relay": "TL1",
+   "faultBus": "H1",
+   "branch": "line:TL1",
+   "pickupA": 685.0,
+   "wfRelayIk3KA": 2.8548,
+   "wfBusIk3KA": 2.8548,
+   "wfIk2KA": 2.4723,
+   "wfKSen": 3.609,
+   "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:TL1",
+   "tr4BusIk2KA": 2.848,
+   "tr4BusKSen": 4.158,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01",
+   "tr4BasisHi": "末端两相最小 395 A / 1.5"
+  },
+  {
+   "relay": "TL2",
+   "faultBus": "H2",
+   "branch": "line:TL2",
+   "pickupA": 685.0,
+   "wfRelayIk3KA": 2.8548,
+   "wfBusIk3KA": 2.8548,
+   "wfIk2KA": 2.4723,
+   "wfKSen": 3.609,
+   "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:TL2",
+   "tr4BusIk2KA": 2.848,
+   "tr4BusKSen": 4.158,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01、I09",
+   "tr4BasisHi": "末端两相最小 395 A / 1.5"
+  },
+  {
+   "relay": "PV1",
+   "faultBus": "PV1",
+   "branch": "line:C_PV1",
+   "pickupA": 569.0,
+   "wfRelayIk3KA": 2.8598,
+   "wfBusIk3KA": 2.8598,
+   "wfIk2KA": 2.4767,
+   "wfKSen": 4.353,
+   "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:C_PV1",
+   "tr4BusIk2KA": 2.853,
+   "tr4BusKSen": 5.014,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01、I09",
+   "tr4BasisHi": "末端两相最小 392 A / 1.5"
+  },
+  {
+   "relay": "PV2",
+   "faultBus": "PV2",
+   "branch": "line:C_PV2",
+   "pickupA": 569.0,
+   "wfRelayIk3KA": 2.8598,
+   "wfBusIk3KA": 2.8598,
+   "wfIk2KA": 2.4767,
+   "wfKSen": 4.353,
+   "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:C_PV2",
+   "tr4BusIk2KA": 2.853,
+   "tr4BusKSen": 5.014,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01、I09",
+   "tr4BasisHi": "末端两相最小 392 A / 1.5"
+  },
+  {
+   "relay": "ESS1",
+   "faultBus": "ESS1",
+   "branch": "line:C_ESS1",
+   "pickupA": 448.0,
+   "wfRelayIk3KA": 2.958,
+   "wfBusIk3KA": 2.958,
+   "wfIk2KA": 2.5617,
+   "wfKSen": 5.718,
+   "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:C_ESS1",
+   "tr4BusIk2KA": 2.951,
+   "tr4BusKSen": 6.587,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01、I09",
+   "tr4BasisHi": "末端两相最小 393 A / 1.5"
+  },
+  {
+   "relay": "ESS2",
+   "faultBus": "ESS2",
+   "branch": "line:C_ESS2",
+   "pickupA": 448.0,
+   "wfRelayIk3KA": 2.958,
+   "wfBusIk3KA": 2.958,
+   "wfIk2KA": 2.5617,
+   "wfKSen": 5.718,
+   "wfMethod": "IEC 60909-0 min, Ik2 = √3/2·Ik3, current in line:C_ESS2",
+   "tr4BusIk2KA": 2.953,
+   "tr4BusKSen": 6.592,
+   "tr4Status": "部分方式无解",
+   "tr4InfeasibleModes": "I01、I09",
+   "tr4BasisHi": "末端两相最小 9 A / 1.5"
+  }
+ ],
+ "modes": {
+  "switches": [
+   "PCC",
+   "BC35",
+   "TL1",
+   "TL2",
+   "BCH",
+   "T1",
+   "T2",
+   "BC10"
+  ],
+  "workflowCombinations": 256,
+  "workflowLegal": 30,
+  "tr4LegalWithGrounding": 68,
+  "tr4MainDistinct": 22,
+  "common": 18,
+  "onlyTr4": [
+   {
+    "switches": {
+     "PCC": 1,
+     "BC35": 1,
+     "TL1": 1,
+     "TL2": 0,
+     "BCH": 0,
+     "T1": 1,
+     "T2": 0,
+     "BC10": 1
+    },
+    "tr4Modes": [
+     "G23",
+     "G24",
+     "G25",
+     "G26"
+    ],
+    "workflowViolations": [
+     "DEAD_BUS"
+    ]
+   },
+   {
+    "switches": {
+     "PCC": 1,
+     "BC35": 1,
+     "TL1": 0,
+     "TL2": 1,
+     "BCH": 0,
+     "T1": 0,
+     "T2": 1,
+     "BC10": 1
+    },
+    "tr4Modes": [
+     "G31",
+     "G32",
+     "G33",
+     "G34"
+    ],
+    "workflowViolations": [
+     "DEAD_BUS"
+    ]
+   },
+   {
+    "switches": {
+     "PCC": 0,
+     "BC35": 1,
+     "TL1": 1,
+     "TL2": 0,
+     "BCH": 0,
+     "T1": 1,
+     "T2": 0,
+     "BC10": 1
+    },
+    "tr4Modes": [
+     "I23",
+     "I24",
+     "I25",
+     "I26"
+    ],
+    "workflowViolations": [
+     "DEAD_BUS"
+    ]
+   },
+   {
+    "switches": {
+     "PCC": 0,
+     "BC35": 1,
+     "TL1": 0,
+     "TL2": 1,
+     "BCH": 0,
+     "T1": 0,
+     "T2": 1,
+     "BC10": 1
+    },
+    "tr4Modes": [
+     "I31",
+     "I32",
+     "I33",
+     "I34"
+    ],
+    "workflowViolations": [
+     "DEAD_BUS"
+    ]
+   }
+  ],
+  "onlyWorkflow": [
+   {
+    "switches": {
+     "PCC": 1,
+     "BC35": 1,
+     "TL1": 1,
+     "TL2": 1,
+     "BCH": 0,
+     "T1": 1,
+     "T2": 0,
+     "BC10": 1
+    },
+    "kind": "grid"
+   },
+   {
+    "switches": {
+     "PCC": 1,
+     "BC35": 1,
+     "TL1": 1,
+     "TL2": 1,
+     "BCH": 0,
+     "T1": 0,
+     "T2": 1,
+     "BC10": 1
+    },
+    "kind": "grid"
+   },
+   {
+    "switches": {
+     "PCC": 1,
+     "BC35": 1,
+     "TL1": 1,
+     "TL2": 0,
+     "BCH": 1,
+     "T1": 1,
+     "T2": 0,
+     "BC10": 1
+    },
+    "kind": "grid"
+   },
+   {
+    "switches": {
+     "PCC": 1,
+     "BC35": 1,
+     "TL1": 1,
+     "TL2": 0,
+     "BCH": 0,
+     "T1": 1,
+     "T2": 1,
+     "BC10": 1
+    },
+    "kind": "grid"
+   },
+   {
+    "switches": {
+     "PCC": 1,
+     "BC35": 1,
+     "TL1": 0,
+     "TL2": 1,
+     "BCH": 1,
+     "T1": 0,
+     "T2": 1,
+     "BC10": 1
+    },
+    "kind": "grid"
+   },
+   {
+    "switches": {
+     "PCC": 1,
+     "BC35": 1,
+     "TL1": 0,
+     "TL2": 1,
+     "BCH": 0,
+     "T1": 1,
+     "T2": 1,
+     "BC10": 1
+    },
+    "kind": "grid"
+   },
+   {
+    "switches": {
+     "PCC": 0,
+     "BC35": 1,
+     "TL1": 1,
+     "TL2": 1,
+     "BCH": 0,
+     "T1": 1,
+     "T2": 0,
+     "BC10": 1
+    },
+    "kind": "island"
+   },
+   {
+    "switches": {
+     "PCC": 0,
+     "BC35": 1,
+     "TL1": 1,
+     "TL2": 1,
+     "BCH": 0,
+     "T1": 0,
+     "T2": 1,
+     "BC10": 1
+    },
+    "kind": "island"
+   },
+   {
+    "switches": {
+     "PCC": 0,
+     "BC35": 1,
+     "TL1": 1,
+     "TL2": 0,
+     "BCH": 1,
+     "T1": 1,
+     "T2": 0,
+     "BC10": 1
+    },
+    "kind": "island"
+   },
+   {
+    "switches": {
+     "PCC": 0,
+     "BC35": 1,
+     "TL1": 1,
+     "TL2": 0,
+     "BCH": 0,
+     "T1": 1,
+     "T2": 1,
+     "BC10": 1
+    },
+    "kind": "island"
+   },
+   {
+    "switches": {
+     "PCC": 0,
+     "BC35": 1,
+     "TL1": 0,
+     "TL2": 1,
+     "BCH": 1,
+     "T1": 0,
+     "T2": 1,
+     "BC10": 1
+    },
+    "kind": "island"
+   },
+   {
+    "switches": {
+     "PCC": 0,
+     "BC35": 1,
+     "TL1": 0,
+     "TL2": 1,
+     "BCH": 0,
+     "T1": 1,
+     "T2": 1,
+     "BC10": 1
+    },
+    "kind": "island"
+   }
+  ]
+ },
+ "n1": {
+  "mode": "G01",
+  "coverage": {
+   "networkStates": 1,
+   "intervals": 8760,
+   "intervalsSelected": 183,
+   "solves": 3111,
+   "notConverged": 0
+  },
+  "vsTr4": [
+   {
+    "outage": "PCC",
+    "tr4Successor": "I01",
+    "tr4Transfer": "无需操作",
+    "tr4Result": "可转供",
+    "wfContingency": "infeed:PCC",
+    "wfStatus": "ISLANDING",
+    "wfTransfer": null,
+    "wfSwitchesMatchTr4Successor": null,
+    "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 0.0,
+    "wfWorst": null,
+    "wfShedGroups": [],
+    "wfTrafoMaxPct": null,
+    "wfViolations": 0,
+    "tr4SuccessorQsts": {
+     "netShedMWh": 0.0,
+     "netShedHours": 0,
+     "loadingMaxPct": 87.33,
+     "loadingMaxBranch": "T1",
+     "nonConvergedHours": 0
+    }
+   },
+   {
+    "outage": "BC35",
+    "tr4Successor": "G03",
+    "tr4Transfer": "合 BCH",
+    "tr4Result": "可转供",
+    "wfContingency": "tie:BC35",
+    "wfStatus": "violations",
+    "wfTransfer": {
+     "close": [
+      "BCH"
+     ],
+     "open": [],
+     "by": "auto"
+    },
+    "wfSwitchesMatchTr4Successor": true,
+    "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 10.35,
+    "wfWorst": [
+     "source:PV1",
+     109.4
+    ],
+    "wfShedGroups": [],
+    "wfTrafoMaxPct": [
+     "trafo:T2",
+     85.8
+    ],
+    "wfViolations": 2,
+    "tr4SuccessorQsts": {
+     "netShedMWh": 0.0,
+     "netShedHours": 0,
+     "loadingMaxPct": 85.8,
+     "loadingMaxBranch": "T2",
+     "nonConvergedHours": 0
+    }
+   },
+   {
+    "outage": "TL1",
+    "tr4Successor": "G09",
+    "tr4Transfer": "合 BCH",
+    "tr4Result": "可转供",
+    "wfContingency": "line:TL1",
+    "wfStatus": "violations",
+    "wfTransfer": {
+     "close": [
+      "BCH"
+     ],
+     "open": [],
+     "by": "auto"
+    },
+    "wfSwitchesMatchTr4Successor": true,
+    "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 10.35,
+    "wfWorst": [
+     "source:PV1",
+     109.4
+    ],
+    "wfShedGroups": [],
+    "wfTrafoMaxPct": [
+     "trafo:T2",
+     85.8
+    ],
+    "wfViolations": 2,
+    "tr4SuccessorQsts": {
+     "netShedMWh": 0.0,
+     "netShedHours": 0,
+     "loadingMaxPct": 85.81,
+     "loadingMaxBranch": "T2",
+     "nonConvergedHours": 0
+    }
+   },
+   {
+    "outage": "TL2",
+    "tr4Successor": "G07",
+    "tr4Transfer": "合 BCH",
+    "tr4Result": "可转供",
+    "wfContingency": "line:TL2",
+    "wfStatus": "violations",
+    "wfTransfer": {
+     "close": [
+      "BCH"
+     ],
+     "open": [],
+     "by": "auto"
+    },
+    "wfSwitchesMatchTr4Successor": true,
+    "wfLostLoadMaxMW": 0.0,
+    "wfInterruptedLoadMaxMW": 10.35,
+    "wfWorst": [
+     "source:PV1",
+     109.4
+    ],
+    "wfShedGroups": [],
+    "wfTrafoMaxPct": [
+     "trafo:T2",
+     85.8
+    ],
+    "wfViolations": 2,
+    "tr4SuccessorQsts": {
+     "netShedMWh": 0.0,
+     "netShedHours": 0,
+     "loadingMaxPct": 85.81,
+     "loadingMaxBranch": "T2",
+     "nonConvergedHours": 0
+    }
+   },
+   {
+    "outage": "T1",
+    "tr4Successor": "G31",
+    "tr4Transfer": "合 BC10",
+    "tr4Result": "可转供",
+    "wfContingency": "trafo:T1",
+    "wfStatus": "violations",
+    "wfTransfer": {
+     "close": [
+      "BC10"
+     ],
+     "open": [
+      "TL1"
+     ],
+     "by": "auto"
+    },
+    "wfSwitchesMatchTr4Successor": true,
+    "wfLostLoadMaxMW": 9.199,
+    "wfInterruptedLoadMaxMW": 5.75,
+    "wfWorst": [
+     "source:PV1",
+     109.4
+    ],
+    "wfShedGroups": [
+     "LOAD_X1",
+     "LOAD_X2"
+    ],
+    "wfTrafoMaxPct": [
+     "trafo:T2",
+     93.7
+    ],
+    "wfViolations": 2,
+    "tr4SuccessorQsts": {
+     "netShedMWh": 32247.5,
+     "netShedHours": 7360,
+     "loadingMaxPct": 99.95,
+     "loadingMaxBranch": "T2",
+     "nonConvergedHours": 0
+    }
+   },
+   {
+    "outage": "T2",
+    "tr4Successor": "G23",
+    "tr4Transfer": "合 BC10",
+    "tr4Result": "可转供",
+    "wfContingency": "trafo:T2",
+    "wfStatus": "violations",
+    "wfTransfer": {
+     "close": [
+      "BC10"
+     ],
+     "open": [
+      "TL2"
+     ],
+     "by": "auto"
+    },
+    "wfSwitchesMatchTr4Successor": true,
+    "wfLostLoadMaxMW": 9.199,
+    "wfInterruptedLoadMaxMW": 5.75,
+    "wfWorst": [
+     "source:PV1",
+     109.4
+    ],
+    "wfShedGroups": [
+     "LOAD_X1",
+     "LOAD_X2"
+    ],
+    "wfTrafoMaxPct": [
+     "trafo:T1",
+     93.7
+    ],
+    "wfViolations": 2,
+    "tr4SuccessorQsts": {
+     "netShedMWh": 32247.5,
+     "netShedHours": 7360,
+     "loadingMaxPct": 99.95,
+     "loadingMaxBranch": "T1",
+     "nonConvergedHours": 0
+    }
+   }
+  ],
+  "workflowOnly": [
+   {
+    "contingency": "line:C_ESS1",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 13.455,
+    "violations": 2,
+    "worst": [
+     "source:PV1",
+     109.4
+    ]
+   },
+   {
+    "contingency": "line:C_ESS2",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 13.455,
+    "violations": 2,
+    "worst": [
+     "source:PV1",
+     109.4
+    ]
+   },
+   {
+    "contingency": "line:C_PV1",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 1,
+    "worst": [
+     "source:PV2",
+     109.4
+    ]
+   },
+   {
+    "contingency": "line:C_PV2",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 1,
+    "worst": [
+     "source:PV1",
+     109.4
+    ]
+   },
+   {
+    "contingency": "line:FX1",
+    "status": "violations",
+    "lostLoadMaxMW": 4.6,
+    "curtailedMaxMW": 0.0,
+    "violations": 2,
+    "worst": [
+     "source:PV1",
+     109.4
+    ]
+   },
+   {
+    "contingency": "line:FX2",
+    "status": "violations",
+    "lostLoadMaxMW": 4.6,
+    "curtailedMaxMW": 0.0,
+    "violations": 2,
+    "worst": [
+     "source:PV1",
+     109.4
+    ]
+   },
+   {
+    "contingency": "line:LF1",
+    "status": "violations",
+    "lostLoadMaxMW": 10.35,
+    "curtailedMaxMW": 0.0,
+    "violations": 2,
+    "worst": [
+     "source:PV1",
+     109.4
+    ]
+   },
+   {
+    "contingency": "line:LF2",
+    "status": "violations",
+    "lostLoadMaxMW": 10.35,
+    "curtailedMaxMW": 0.0,
+    "violations": 2,
+    "worst": [
+     "source:PV1",
+     109.4
+    ]
+   },
+   {
+    "contingency": "source:ESS1",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 13.455,
+    "violations": 2,
+    "worst": [
+     "source:PV1",
+     109.4
+    ]
+   },
+   {
+    "contingency": "source:ESS2",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 13.455,
+    "violations": 2,
+    "worst": [
+     "source:PV1",
+     109.4
+    ]
+   },
+   {
+    "contingency": "source:PV1",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 1,
+    "worst": [
+     "source:PV2",
+     109.4
+    ]
+   },
+   {
+    "contingency": "source:PV2",
+    "status": "violations",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 1,
+    "worst": [
+     "source:PV1",
+     109.4
+    ]
+   },
+   {
+    "contingency": "tie:BC10",
+    "status": "notApplicable",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 0,
+    "worst": null
+   },
+   {
+    "contingency": "tie:BCH",
+    "status": "notApplicable",
+    "lostLoadMaxMW": 0.0,
+    "curtailedMaxMW": 0.0,
+    "violations": 0,
+    "worst": null
+   }
+  ],
+  "loadCurrent": [
+   {
+    "branch": "line:C_ESS1",
+    "normalA": 317.2,
+    "n1A": 412.5,
+    "n1By": "line:C_ESS2",
+    "settingBasisA": 618.8,
+    "tr4IlMaxA": 317.2,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 352.2
+   },
+   {
+    "branch": "line:C_ESS2",
+    "normalA": 317.2,
+    "n1A": 412.5,
+    "n1By": "line:C_ESS1",
+    "settingBasisA": 618.8,
+    "tr4IlMaxA": 317.2,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 352.2
+   },
+   {
+    "branch": "line:C_PV1",
+    "normalA": 449.8,
+    "n1A": 449.8,
+    "n1By": "line:TL1",
+    "settingBasisA": 674.7,
+    "tr4IlMaxA": 449.8,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 449.8
+   },
+   {
+    "branch": "line:C_PV2",
+    "normalA": 449.8,
+    "n1A": 450.0,
+    "n1By": "tie:BC35",
+    "settingBasisA": 675.0,
+    "tr4IlMaxA": 449.8,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 450.0
+   },
+   {
+    "branch": "line:FX1",
+    "normalA": 289.1,
+    "n1A": 289.8,
+    "n1By": "line:TL1",
+    "settingBasisA": 434.7,
+    "tr4IlMaxA": 289.1,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 289.8
+   },
+   {
+    "branch": "line:FX2",
+    "normalA": 289.1,
+    "n1A": 289.8,
+    "n1By": "line:TL1",
+    "settingBasisA": 434.7,
+    "tr4IlMaxA": 289.1,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 289.8
+   },
+   {
+    "branch": "line:LF1",
+    "normalA": 588.4,
+    "n1A": 589.8,
+    "n1By": "line:TL1",
+    "settingBasisA": 884.7,
+    "tr4IlMaxA": 588.4,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 589.8
+   },
+   {
+    "branch": "line:LF2",
+    "normalA": 588.4,
+    "n1A": 589.8,
+    "n1By": "line:TL1",
+    "settingBasisA": 884.7,
+    "tr4IlMaxA": 588.4,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 589.8
+   },
+   {
+    "branch": "line:TL1",
+    "normalA": 176.5,
+    "n1A": 353.9,
+    "n1By": "line:TL2",
+    "settingBasisA": 530.8,
+    "tr4IlMaxA": 176.5,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 353.9
+   },
+   {
+    "branch": "line:TL2",
+    "normalA": 176.5,
+    "n1A": 353.9,
+    "n1By": "line:TL1",
+    "settingBasisA": 530.8,
+    "tr4IlMaxA": 176.5,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 353.9
+   },
+   {
+    "branch": "switch:BC10",
+    "normalA": null,
+    "n1A": 321.9,
+    "n1By": "trafo:T1",
+    "settingBasisA": 482.8
+   },
+   {
+    "branch": "switch:BC35",
+    "normalA": 175.5,
+    "n1A": 453.2,
+    "n1By": "line:C_PV2",
+    "settingBasisA": 679.9,
+    "tr4IlMaxA": 175.5,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 352.8
+   },
+   {
+    "branch": "switch:BCH",
+    "normalA": null,
+    "n1A": 176.9,
+    "n1By": "line:TL2",
+    "settingBasisA": 265.4
+   },
+   {
+    "branch": "switch:PCC",
+    "normalA": 351.0,
+    "n1A": 457.3,
+    "n1By": "line:C_PV1",
+    "settingBasisA": 685.9
+   },
+   {
+    "branch": "trafo:T1:hv",
+    "normalA": 176.5,
+    "n1A": 193.1,
+    "n1By": "trafo:T2",
+    "settingBasisA": 289.7,
+    "tr4IlMaxA": 176.5,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 206.1
+   },
+   {
+    "branch": "trafo:T1:lv",
+    "normalA": 588.4,
+    "n1A": 643.7,
+    "n1By": "trafo:T2",
+    "settingBasisA": 965.6
+   },
+   {
+    "branch": "trafo:T2:hv",
+    "normalA": 176.5,
+    "n1A": 193.1,
+    "n1By": "trafo:T1",
+    "settingBasisA": 289.7,
+    "tr4IlMaxA": 176.5,
+    "tr4IlMaxScenario": "stress",
+    "tr4IlMaxInclN1A": 206.1
+   },
+   {
+    "branch": "trafo:T2:lv",
+    "normalA": 588.4,
+    "n1A": 643.7,
+    "n1By": "trafo:T1",
+    "settingBasisA": 965.6
+   }
+  ],
+  "violations": 30
+ },
+ "committed": {
+  "energy": {
+   "demandMWh": {
+    "committed": 135057.2,
+    "workflow": 135057.2
+   },
+   "servedPct": {
+    "committed": 100.0,
+    "workflow": 100.0
+   },
+   "shedMWh": {
+    "committed": 0.0,
+    "workflow": 0.0
+   },
+   "shedHours": {
+    "committed": 0,
+    "workflow": 0
+   },
+   "importMWh": {
+    "committed": 51836.9,
+    "workflow": 51836.9
+   },
+   "pvUsedPct": {
+    "committed": 94.24,
+    "workflow": 94.24
+   },
+   "socMin": {
+    "committed": 0.3,
+    "workflow": 0.3
+   },
+   "curtailedHours": {
+    "committed": 441,
+    "workflow": 441
+   },
+   "importCapHours": {
+    "committed": 0,
+    "workflow": 0
+   },
+   "servedPct[LOAD_X1]": {
+    "committed": null,
+    "workflow": 100.0
+   },
+   "servedPct[LOAD_X2]": {
+    "committed": null,
+    "workflow": 100.0
+   },
+   "servedPct[LOAD_F1]": {
+    "committed": null,
+    "workflow": 100.0
+   },
+   "servedPct[LOAD_F2]": {
+    "committed": null,
+    "workflow": 100.0
+   },
+   "sheds": {
+    "committed": null,
+    "workflow": 0
+   },
+   "restores": {
+    "committed": null,
+    "workflow": 0
+   }
+  },
+  "qsts": {
+   "lossMWh": {
+    "committed": 1572.7,
+    "tr4Rerun": 1572.7,
+    "workflow": 1572.5
+   },
+   "vminPu": {
+    "committed": 0.96032,
+    "tr4Rerun": 0.96032,
+    "workflow": 0.97189
+   },
+   "vmaxPu": {
+    "committed": 1.00438,
+    "tr4Rerun": 1.00438,
+    "workflow": 1.00438
+   },
+   "loadingMaxPct": {
+    "committed": 85.61,
+    "tr4Rerun": 85.61,
+    "workflow": 85.61
+   },
+   "loadingMaxBranch": {
+    "committed": "T1",
+    "tr4Rerun": "T1",
+    "workflow": "T1"
+   },
+   "netShedMWh": {
+    "committed": 0.0,
+    "tr4Rerun": 0.0,
+    "workflow": null
+   },
+   "netPvCutMWh": {
+    "committed": 0.0,
+    "tr4Rerun": 0.0,
+    "workflow": null
+   },
+   "capOps": {
+    "committed": 2,
+    "tr4Rerun": 2,
+    "workflow": null
+   }
+  },
+  "tr4RerunEqualsCommitted": true
+ }
+}

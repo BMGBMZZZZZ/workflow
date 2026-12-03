@@ -287,8 +287,62 @@ def protection_rows(src: Path, sid: str, m, mode: str = "G01") -> list[dict]:
     return out
 
 
+# 【v6】热稳定校核的故障持续时间 T_k（决定 2(a)）
+PHASE_BACKUP_CLS = ("并网进线", "35 kV 联络线路", "主变压器", "主变低压侧", "光伏集电线路", "储能集电线路", "10 kV 馈线", "母联分段")
+T_BREAK_S = 0.1
+
+
+def _phase_backup(fn: str) -> bool:
+    """相间故障的后备元件：过流各段、复压过流的电流元件、充电/过流；纯离网方案 tr4 不配相间过流，后备为电压型
+    （低电压、负序过压，函数名带“电压型后备”）。零序过流（接地故障）和过负荷（信号）不算。"""
+    return ("过流" in fn and "零序" not in fn and "过负荷" not in fn) or "电压型后备" in fn
+
+
+def clearing_times(src: Path, sid: str, m, t_break: float = T_BREAK_S) -> dict:
+    """各母线热稳定校核的故障持续时间 T_k = 后备保护动作时间 + ``t_break``。
+
+    后备保护动作时间按母线电压等级取 tr4 ``results/<sid>/07_settings.csv`` 里相间故障后备元件（``_phase_backup``：
+    并网方案为过流Ⅲ段等相间过流，纯离网方案为低电压、负序过压等电压型后备）的最长动作时间，各运行方式（保护区）一并取最大；只计进线、联络线、主变、集电线、馈线和母联的保护（``PHASE_BACKUP_CLS``），
+    电容器、SVG、接地变的过流只保护本设备，不清除母线故障，不计。主变高压侧过流同时计入其低压侧电压等级，
+    作低压母线故障的后备。``t_break`` 是保护装置固有动作时间与断路器全分闸时间之和，假设值。
+
+    依据：DL/T 5222 对电器取“后备保护动作时间加相应断路器的开断时间”（版本与条款号未核对）。按电压等级取最长时间
+    对热效应 Q = I_th²·T_k 偏保守；但 T_k ≤ T_kr 时 IEC 60865-1 的判据 I_th ≤ I_thr 中 m 随 T_k 增大而减小，
+    T_k 取长了 I_th 略偏小（κ≈1.8 时 0.7 s 与 2.2 s 相差约 2%）。"""
+    from mgflow import sc as SC  # noqa: E402  （tr4_modules 已把 tr4 目录放进 sys.path）
+
+    f = src / "results" / sid / "07_settings.csv"
+    if not f.exists():
+        return {}
+    rp = {r["id"]: r for r in SC.relay_points(m)}
+    best: dict[float, tuple[float, str]] = {}
+    with open(f, encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            x = rp.get(r["relay"])
+            if x is None or x["cls"] not in PHASE_BACKUP_CLS or not _phase_backup(r["function"]) or not r["t_s"].strip():
+                continue
+            t = float(r["t_s"])
+            levels = {float(x["kv"])}
+            if x["cls"] == "主变压器" and x.get("end") in m.buses:
+                levels.add(float(m.buses[x["end"]]))
+            for kv in levels:
+                if kv not in best or t > best[kv][0]:
+                    best[kv] = (t, f"{r['bay']} {r['function']} {t:g} s")
+    out = {}
+    for b, kv in m.buses.items():
+        if float(kv) not in best:
+            continue
+        t, how = best[float(kv)]
+        out[b] = {"tkS": round(t + t_break, 6), "backupS": t, "breakS": t_break,
+                  "basis": f"T_k = 后备保护 {t:g} s + 固有动作与全分闸 {t_break:g} s（假设，待设备资料）。后备保护取 {kv:g} kV 级相间"
+                           f"故障后备元件最长时间：{how}（tr4 results/{sid}/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备"
+                           f"保护动作时间加断路器开断时间（版本、条款号未核对）"}
+    return out
+
+
 def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups: list[dict],
-                  transfer: dict | None = None, motors: list[dict] | None = None) -> dict:
+                  transfer: dict | None = None, motors: list[dict] | None = None,
+                  clearing: dict | None = None) -> dict:
     grid = bool(cfg.get("grid_connected", True))
     island_buses = list(m.buses)
     base = "G01" if grid else "I01"
@@ -365,10 +419,15 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups:
         "shortCircuit": {
             "cases": ["max", "min"],
             "lvTolPercent": 10,
-            "tkS": eq["thermal_s"],
+            # 【v6】结果表 ithKA 的 T_k 取各母线故障持续时间的最大值；v5 及以前误取了额定短时耐受时间 T_kr（thermal_s）。
+            # 设备热稳定校核按各母线自己的 clearingS 另算（wf/solve.py thermal_at_clearing）
+            "tkS": max((c["tkS"] for c in (clearing or {}).values()), default=eq["thermal_s"]),
             # tr4 sc.theta_anchor("min")：pv_on=False，ess_units 只取黑启动机组（mgflow/sc.py）
             "converterMinK": {**{s["id"]: 0.0 for s in pv}, **{s["id"]: kmin_ess if s["id"] in bs else 0.0 for s in ess}},
-            "equipment": [{"bus": b, "ratingKA": eq["breaker_ka"],
+            # 【v6】峰值耐受（关合）和短时耐受（决定 2(a)）。开关柜 31.5 kA/3 s 即额定短时耐受电流 31.5 kA、持续 3 s
+            "equipment": [{"bus": b, "ratingKA": eq["breaker_ka"], "peakKA": eq["peak_ka"],
+                           **({"thermalKA": eq["breaker_ka"], "thermalS": eq["thermal_s"], "clearingS": clearing[b]["tkS"],
+                               "clearingBasis": clearing[b]["basis"]} if b in (clearing or {}) else {}),
                            "basis": f"tr4 schemes/base.json equipment：{eq['basis']}"} for b in island_buses],
             "protection": prot,
         },
@@ -567,6 +626,8 @@ def main(argv=None) -> int:
     ap.add_argument("--cap-steps", default="")
     ap.add_argument("--regime", default=None, choices=["grid", "island"])
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--t-break", type=float, default=T_BREAK_S,
+                    help="热稳定校核 T_k 中保护固有动作时间与断路器全分闸时间之和，s（假设，默认 %(default)s）")
     a = ap.parse_args(argv)
     src = a.source.resolve()
     M, EN, MD = tr4_modules(src)
@@ -602,7 +663,8 @@ def main(argv=None) -> int:
     scen = {sc: profiles(M, EN, cfg, sc, groups) for sc in EN.SCENARIOS}
     transfer = transfer_check(cfg, m, modes, groups, scen)
     motors = motor_specs(m, cfg)
-    binding = build_binding(cfg, m, modes, a.scheme, prot, groups, transfer, motors)
+    clearing = clearing_times(src, a.scheme, m, a.t_break)
+    binding = build_binding(cfg, m, modes, a.scheme, prot, groups, transfer, motors, clearing)
     dispatch = build_dispatch(cfg, a.scheme, a.scenario, mods, groups, a.regime)
     kss = float(M.val(cfg["motor"]["kss"]))
     case = build_case(cfg, a.scheme, a.scenario, kss, a.regime)
@@ -623,6 +685,8 @@ def main(argv=None) -> int:
         "generator": "cases/tr4-typical/build_case.py",
         "transferCheck": transfer,
         "motors": motors,
+        "clearingTimes": clearing,
+        "tBreakS": a.t_break,
     }
     (out / "provenance.json").write_text(json.dumps(prov, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"out": str(out), "buses": len(net.bus), "switches": list(net.switch.name),

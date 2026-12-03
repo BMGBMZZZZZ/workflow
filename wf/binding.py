@@ -8,6 +8,7 @@ fsm-mg 的断面签名（engine/core/mode_index.cjs）要求“模型键由工�
 from __future__ import annotations
 
 import copy
+import math
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -165,6 +166,16 @@ def validate(b: Bound) -> None:
                 raise BindingError(f"并网点 {p['id']} 的进线开关也须列入 elements.switches")
         elif p["id"] not in b.switches:
             raise BindingError(f"并网点 {p['id']} 也须列入 elements.switches（fsm-mg 按开关记录 PCC 位置）")
+    for eq in b.binding.get("shortCircuit", {}).get("equipment", []):
+        b.bus_index(eq["bus"])
+        for k in ("ratingKA", "peakKA", "thermalKA", "thermalS", "clearingS"):
+            v = eq.get(k)
+            if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0):
+                raise BindingError(f"设备 {eq['bus']} 的 {k} 须为正数，而不是 {v!r}")
+        given = [k for k in ("thermalKA", "thermalS", "clearingS") if eq.get(k) is not None]
+        if given and len(given) != 3:
+            raise BindingError(f"设备 {eq['bus']} 的短时耐受校核须同时给出 thermalKA（额定短时耐受电流）、thermalS（额定持续时间 T_kr）"
+                               f"和 clearingS（故障持续时间 T_k），现只给了 {given}")
     for pr in b.binding.get("shortCircuit", {}).get("protection", []):
         fb = b.bus_index(pr["faultBus"])
         if pr.get("branch"):

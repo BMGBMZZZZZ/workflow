@@ -8,7 +8,8 @@
     κ    = 1.02 + 0.98·e^(−3R/X)，i_p = κ·√2·I″k                 （辐射网，按故障点 R/X）
     m    = [e^(4·f·T_k·ln(κ−1)) − 1] / (2·f·T_k·ln(κ−1))，n = 1（远离发电机），I_th = I″k·√(m + n)
 
-c_max = 1.10、c_min = 1.00（U_n 在 1 kV 以上至 35 kV，IEC 60909-0:2016 表 1）。f = 50 Hz，T_k = 1 s。
+c_max = 1.10、c_min = 1.00（U_n 在 1 kV 以上至 35 kV，IEC 60909-0:2016 表 1）。f = 50 Hz，T_k = 1 s
+（设备热稳定校核另按 0.5 s、2.2 s 验算，见 test_ith_at_clearing_time_matches_hand）。
 """
 
 import math
@@ -20,7 +21,7 @@ from conftest import require, state
 require("pandapower.shortcircuit")
 
 
-def hand(b, case):
+def hand(b, case, tk=1.0):
     net = b.net
     eg = net.ext_grid.loc[b.index("ext_grid", "GRID")]
     ln = net.line.loc[b.index("line", "L-LOAD")]
@@ -37,7 +38,7 @@ def hand(b, case):
     r, x = rq + rl, xq + xl
     ik = c * un / (math.sqrt(3) * math.hypot(r, x))
     kappa = 1.02 + 0.98 * math.exp(-3 * r / x)
-    f, tk = 50.0, 1.0
+    f = 50.0
     lk = math.log(kappa - 1)
     m = (math.exp(4 * f * tk * lk) - 1) / (2 * f * tk * lk)
     return {"ikss": ik, "ip": kappa * math.sqrt(2) * ik, "ith": ik * math.sqrt(m + 1.0), "kappa": kappa}
@@ -99,3 +100,27 @@ def test_perunit_matches_pandapower_with_genset_in_island(demo_binding):
         for bus in b.binding["islandBuses"]:
             i = b.bus_index(bus)
             assert a.res_bus_sc.at[i, "ikss_ka"] == pytest.approx(c.res_bus_sc.at[i, "ikss_ka"], rel=1e-9)
+
+
+@pytest.mark.parametrize("engine", ["perunit", "pandapower"])
+def test_ith_at_clearing_time_matches_hand(demo_binding, engine):
+    """【v0.10】设备热稳定校核按各设备的故障持续时间 T_k（clearingS）重算 I_th：分组重算的结果与手算一致。
+
+    手算（最大方式，LOAD-10）：T_k = 0.5 s 时 m 比 1 s 大，I_th 更大；T_k = 2.2 s 时更小。"""
+    if engine == "perunit":
+        require("perunit")
+    from wf import solve
+
+    b = demo_binding
+    opts = {"tkS": 1.0, "lvTolPercent": 10, "equipment": [
+        {"bus": "LOAD-10", "ratingKA": 31.5, "thermalKA": 31.5, "thermalS": 3.0, "clearingS": 0.5},
+        {"bus": "MAIN-10", "ratingKA": 31.5, "thermalKA": 31.5, "thermalS": 3.0, "clearingS": 2.2},
+        {"bus": "ESS-04", "ratingKA": 31.5}]}                      # 没给 thermalKA：不参与
+    got = {g["tkS"]: g for g in solve.thermal_at_clearing(b, state(online=()), ["LOAD-10", "MAIN-10", "ESS-04"], engine, opts)}
+    assert set(got) == {0.5, 2.2} and all(g["status"] == "ok" for g in got.values())
+    assert set(got[0.5]["buses"]) == {"LOAD-10"} and set(got[2.2]["buses"]) == {"MAIN-10"}
+    h05, h22, h1 = hand(b, "max", 0.5), hand(b, "max", 2.2), hand(b, "max", 1.0)
+    assert got[0.5]["buses"]["LOAD-10"] == pytest.approx(h05["ith"], rel=1e-9)
+    assert h05["ith"] > h1["ith"] > h22["ith"] > h1["ikss"]
+    # 不带电的母线不算
+    assert solve.thermal_at_clearing(b, state(online=()), ["MAIN-10"], engine, opts)[0]["buses"].keys() == {"MAIN-10"}

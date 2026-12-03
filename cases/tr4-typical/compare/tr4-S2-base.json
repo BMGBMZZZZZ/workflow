@@ -351,7 +351,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.792
    },
    {
@@ -362,7 +362,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.792
    },
    {
@@ -373,7 +373,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.792
    },
    {
@@ -384,7 +384,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.792
    },
    {
@@ -395,7 +395,7 @@
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
-    "wfIpKA": null,
+    "wfIpKA": 25.73,
     "tr4IpKA": 47.469
    },
    {
@@ -406,7 +406,7 @@
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
-    "wfIpKA": null,
+    "wfIpKA": 25.73,
     "tr4IpKA": 47.469
    },
    {
@@ -417,7 +417,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.773
    },
    {
@@ -428,7 +428,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.773
    },
    {
@@ -439,7 +439,7 @@
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
-    "wfIpKA": null,
+    "wfIpKA": 25.73,
     "tr4IpKA": 48.111
    },
    {
@@ -450,7 +450,7 @@
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
-    "wfIpKA": null,
+    "wfIpKA": 25.73,
     "tr4IpKA": 48.111
    },
    {
@@ -461,7 +461,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.754
    },
    {
@@ -472,7 +472,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.754
    },
    {
@@ -483,7 +483,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.754
    },
    {
@@ -494,7 +494,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.754
    },
    {
@@ -505,7 +505,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.797
    },
    {
@@ -516,7 +516,7 @@
     "wfMinKA": 0.907,
     "tr4MinKA": 0.907,
     "minRel": 0.0003,
-    "wfIpKA": null,
+    "wfIpKA": 7.719,
     "tr4IpKA": 14.797
    },
    {
@@ -527,7 +527,7 @@
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
-    "wfIpKA": null,
+    "wfIpKA": 25.73,
     "tr4IpKA": 46.603
    },
    {
@@ -538,7 +538,7 @@
     "wfMinKA": 3.024,
     "tr4MinKA": 3.024,
     "minRel": 0.0001,
-    "wfIpKA": null,
+    "wfIpKA": 25.73,
     "tr4IpKA": 46.603
    }
   ],
@@ -617,13 +617,15 @@
     "id": "M1",
     "loadId": "LOAD_F1",
     "ikssKA": 0.48633862703112035,
-    "vnKv": 10.5
+    "vnKv": 10.5,
+    "kappa": 1.7460018562680837
    },
    {
     "id": "M2",
     "loadId": "LOAD_F2",
     "ikssKA": 0.48633862703112035,
-    "vnKv": 10.5
+    "vnKv": 10.5,
+    "kappa": 1.7460018562680837
    }
   ],
   "crossCheck": {
@@ -644,126 +646,288 @@
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.231,
+    "tr4IpMaxKA": 14.797
    },
    {
     "bus": "L1",
     "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 25.73,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 17.654,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 17.464,
+    "tr4IpMaxKA": 49.395
    },
    {
     "bus": "F1",
     "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 25.73,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 17.654,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 17.278,
+    "tr4IpMaxKA": 48.772
    },
    {
     "bus": "X1",
     "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 25.73,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 17.654,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 17.081,
+    "tr4IpMaxKA": 47.858
    },
    {
     "bus": "S2",
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.231,
+    "tr4IpMaxKA": 14.797
    },
    {
     "bus": "L2",
     "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 25.73,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 17.654,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 17.464,
+    "tr4IpMaxKA": 49.395
    },
    {
     "bus": "F2",
     "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 25.73,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 17.654,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 17.278,
+    "tr4IpMaxKA": 48.772
    },
    {
     "bus": "X2",
     "wfMaxIkssKA": 17.468,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 25.73,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 17.654,
+    "tkS": 1.6,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 17.081,
+    "tr4IpMaxKA": 47.858
    },
    {
     "bus": "H1",
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.225,
+    "tr4IpMaxKA": 14.778
    },
    {
     "bus": "H2",
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.225,
+    "tr4IpMaxKA": 14.778
    },
    {
     "bus": "PV1",
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.216,
+    "tr4IpMaxKA": 14.754
    },
    {
     "bus": "PV2",
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.216,
+    "tr4IpMaxKA": 14.754
    },
    {
     "bus": "PV3",
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.216,
+    "tr4IpMaxKA": 14.754
    },
    {
     "bus": "PV4",
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.216,
+    "tr4IpMaxKA": 14.754
    },
    {
     "bus": "ESS1",
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.23,
+    "tr4IpMaxKA": 14.792
    },
    {
     "bus": "ESS2",
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.23,
+    "tr4IpMaxKA": 14.792
    },
    {
     "bus": "ESS3",
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.23,
+    "tr4IpMaxKA": 14.792
    },
    {
     "bus": "ESS4",
     "wfMaxIkssKA": 5.241,
     "ratingKA": 31.5,
     "status": "ok",
-    "method": "estimate"
+    "method": "estimate",
+    "wfMaxIpKA": 7.719,
+    "peakKA": 80.0,
+    "peakStatus": "ok",
+    "wfMaxIthKA": 5.287,
+    "tkS": 1.9,
+    "allowedIthKA": 31.5,
+    "thermalStatus": "ok",
+    "tr4IkMaxKA": 5.23,
+    "tr4IpMaxKA": 14.792
    }
   ]
  },

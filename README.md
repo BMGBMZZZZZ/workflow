@@ -8,7 +8,15 @@
 
 > v0.5 更新：用 tr4 典型方案（[cases/tr4-typical](cases/tr4-typical/README.md)，S1/S3/S5/S7 并网方案）做跑通测试，测试报告见 [REPORT](cases/tr4-typical/REPORT.md)。据此修了四处：保护灵敏度改按保护所在支路流过的电流（绑定新增可选字段 `shortCircuit.protection[].branch`；不给时仍按母线总电流，校核点有其它馈入时会高估）；孤网下判合环；调度宿主的购电越限、孤网缺电标志转成告警；全年逐段潮流与 N-1 的越限进入 findings 和运行摘要。
 
-> **v0.9 更新（本次）**：
+> **v0.10 更新（本次）**：
+> - **设备短路耐受补峰值和短时耐受**：绑定 `shortCircuit.equipment[]` 新增可选的 `peakKA`（额定峰值耐受电流）、`thermalKA` 与 `thermalS`（额定短时耐受电流及其持续时间）、`clearingS`（短路持续时间 T_k，取后备保护动作时间加断路器全分闸时间）和 `clearingBasis`（T_k 的依据）；`thermalKA`、`thermalS`、`clearingS` 须一起给出。网络报告的设备项增加 `peak`、`thermal` 两项结论；findings 增加 `EQUIPMENT_PEAK_EXCEEDED`、`EQUIPMENT_PEAK_MARGIN_LOW`、`EQUIPMENT_THERMAL_EXCEEDED`、`EQUIPMENT_THERMAL_MARGIN_LOW`；处置闭环增加 `sc.peak`、`sc.thermal` 两类越限，`sc.margin` 同时覆盖开断、峰值、短时三项。
+>   - i_p：IEC 60909 断面取求解器结果 √2·(κ·I_V + I_CS)（perunit 口径，电流源部分不乘 κ）；只有变流器和电动机的孤网断面取 √2·(Σk·I_r + Σκ_M·I″kM)，与 I″k 估算一样是上界。
+>   - I_th = I″k·√(m + n)：IEC 断面按各母线的 T_k 分组重算最大方式（`ithAtClearing`）；估算断面的 m 按 IEC 60909-0:2016 的公式随 κ、T_k 计算（κ → 2 取极限 m = 2）；n 取 1。允许值按 IEC 60865-1:2011：T_k ≤ T_kr 时为 I_thr，否则为 I_thr·√(T_kr/T_k)；另给出 I_th²·T_k 和 I_thr²·T_kr 作对照。
+> - **电动机自启动静态快照**（`tools/motor_restart.py`）：备自投转供后，失电段电动机按堵转阻抗重新接入，与自启动成功后的稳态各算一次潮流，给出电动机端电压、最低母线电压、主变负载率和转供开关电流。并网时外网串入系统阻抗 Z_Q；Z_Q 后的等值电势默认在事故前方式里求出并保持（`--source-emf pre-event`），也可直接取设定值（`setpoint`，偏严，作敏感性）。孤网比较电源视在功率与构网电源的限流能力 Σk·S_r。只给启动瞬间的静态结果，不能代替动态仿真。
+> - tr4 算例：T_k 按 tr4 定值表各电压等级相间后备保护的最长动作时间加 0.1 s（`--t-break`）；设备额定值按 31.5 kA / 3 s 短时耐受、80 kA 峰值耐受（峰值是假设）；新增 S3-stress；批量快照 `restart.py` 按 tr4 方式表找转供后方式，逐元件对照 tr4 定值，两种等值电势取不利者。测试报告更新为 [REPORT v6](cases/tr4-typical/REPORT.md)。
+> - **已知缺口**：设备耐受只校核调度轨迹上出现过的拓扑，不是全部合法方式。tr4 S1、S3 的 10 kV L1 段因此比 tr4 全部方式的最大 I″k 小 22%、28%，方向不安全；本例余量足够，结论不变。
+>
+> **v0.9 更新**：
 > - **短路计入异步电动机反馈**：绑定 `elements.motors[]` 给出网络里的 `motor` 元件后，电动机进 IEC 60909-0 最大方式短路，随所属负荷组投退（负荷组切除时退出，与 fsm-mg 短路签名一致）；最小方式不计。电动机的功率已含在负荷组里，元件须 `loading_percent = 0`，绑定校验会拦下。
 > - **只有变流器和电动机的孤网断面**：perunit 与 pandapower 都不把电动机当作馈入源，IEC 60909 仍判为不适用；限流估算在最大方式加上电动机的 c·U_n/(√3·Z_M)（同相相加，上界），并参与设备开断校核（原先这类断面的开断结论为 unknown）。IEC 计算失败的断面不取估算。
 > - tr4 算例：转换器按剩余主变容量静态判断是否配备自投联切（S1、S3 配，S2、S4 不配，母联常闭的 S5～S8 不判），每段一台等值电动机挂在 10 kV 负荷母线；测试报告更新为 [REPORT v5](cases/tr4-typical/REPORT.md)。
@@ -157,7 +165,7 @@ python tools/bench_qsts.py
 | `56-network.n1.json` | network.n1 | 仅当算例启用：各（方式 × 事故）的结论、事故后越限、整定用负荷电流基础值（`n1-report.v1`） |
 | `30-scenario.bound.json`、`31-network.bind-log.json` | network.bind | 注入网络描述后的场景；注入记录、告警、带电母线自洽检查 |
 | `40-fsm.pass2.*.json` | fsm.pass2 | 带 `modeIndex` 的回放结果 |
-| `50-network.report.json` | network.solve | 代表点潮流、各断面短路（max/min）、设备开断校核、保护灵敏度、对拍、工程发现（`network-report.v1`） |
+| `50-network.report.json` | network.solve | 代表点潮流、各断面短路（max/min）、设备短路耐受校核（开断、峰值、短时）、保护灵敏度、对拍、工程发现（`network-report.v1`） |
 | `60-scenario.feedback.json` | network.feedback | 带 `powerFlowResult` 回传帧的场景 |
 | `70-fsm.pass3.*.json` | fsm.pass3 | 闭环回放结果（含 `networkCompliance`） |
 | `80-balance.report.json`、`80-balance.hourly.csv` | balance | 逐时电量、KPI、与 fsm-mg 总量的核对（`balance-report.v1`） |
@@ -194,6 +202,9 @@ python tools/bench_qsts.py
 - **只算三相对称工况**：潮流是平衡三相；短路只算三相（两相按 Ik2 ≈ √3/2·Ik3 近似）。单相接地、不对称故障、零序网络和接地方式的影响都没有算。
 - **变流器短路**：IEC 60909-0:2016 只把全功率变流器当作电流源（k·I_r）；构网型（grid-forming）PCS 的故障电流取决于控制和限流策略，标准方法覆盖不到。孤网保护结论必须用厂家数据复核。
 - **回传给 fsm-mg 的仍是代表点潮流**：每个断面只回传 `representativePoints` 选出的几个时刻。算例启用 `qsts` 后另算全年逐段潮流，但结果目前只出报告，不回写调度。
+- **设备短路耐受只覆盖调度轨迹上的拓扑**：各断面取调度全年实际出现过的开关状态，检修方式和全年没用到的其他合法方式不校核，最大值可能偏小（tr4 S1、S3 的 L1 段比全部方式的最大值小 22%、28%，最大值出现在 tr4 的 G03、G05：10 kV 两段经 BC10 合在一起，由两台主变同时供给）。用于设备选型时须另按全部合法方式和 N-1 后继方式校核。
+- **短时耐受的口径**：n 取 1（交流分量不衰减），电动机反馈的衰减不计，偏保守；变流器在 T_k 内是否一直输出限流电流（还是提前闭锁、脱网）未计。T_k 只计一次故障，重合闸和连续故障的热累积不计。IEC 断面的 I_th 取求解器结果，perunit 与 pandapower 在 κ > 1.99（R/X < 0.0034）时令 m = 0，偏小。峰值耐受与关合能力按同一 i_p 校核，没有区分额定短路关合电流。
+- **电动机自启动只有静态快照**：堵转阻抗给出的是启动电流上界，不给加速时间、热累积，也不给低电压保护、接触器释放的时间配合；孤网参考源按理想电压源，只比较限流能力。结果离门槛越近，越要做动态仿真。
 - **N-1 只算事故后稳态**：转供只算动作后的开关位置和潮流，不含备自投的动作时间、闭锁逻辑（母线故障时应闭锁）、电压和频率暂态、N-1-1。默认只算筛选出的时刻，换网络后应用 `"sample": "all"` 核对一次。
 - **整定用负荷电流只是基础值**：正常与 N-1 取大后乘统一的自启动系数（算例取 2.0，是假设）。电流来自逐时均值，不含小时内峰值。
 - **处置闭环不生成措施**：措施表由人给出，程序按固定顺序试用和取舍，不比较经济性，不保证组合最少。`out/<算例>-remedy/remedy-report.json` 是处置结果，`final-case/` 是采纳措施后的算例。
@@ -230,5 +241,6 @@ docs/workflow.md         目标工作流（七步）、实测数据与实施计�
 cases/synth-dualbus/     全年算例：双主变分段母线合成网络、调度输入、绑定
 cases/tr4-typical/       tr4 典型方案转成的全年算例、转换器、对拍脚本与测试报告
 tools/bench_qsts.py      全年时序潮流耗时测试
+tools/motor_restart.py   电动机自启动静态快照（备自投转供后，运行与堵转两次潮流）
 .github/workflows/       CI：检出四仓库 → 构建 perunit → 测试 → 演示算例 → 上传产物
 ```

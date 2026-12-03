@@ -1,9 +1,12 @@
 # tr4-typical：典型主接线方案转成 workflow 算例
 
-> 【v5】v5（2026-12-03）。本次更新：
-> - 备自投联切按方案静态判断：剩余一台主变带全部 10 kV 负荷的全年同时最大视在功率（场景取大者）超过额定才联切三级负荷。S1、S3 配，S2、S4 不配，BC10 常闭的 S5～S8 不判；结论写入 `provenance.json` 的 `transferCheck`；
-> - 短路计入电动机反馈：每段一台等值异步电动机挂在 L1、L2（tr4 `mgflow/sc.py` 同参数），随所属 F 点负荷组投退，只进最大方式；参数与手算写入 `provenance.json` 的 `motors`。
-> 改动处标【v5】。
+> 【v6】v6（2026-12-03）。本次更新：
+> - 设备短路耐受补峰值和短时耐受：额定值取 tr4 `schemes/base.json`（开断 31.5 kA；短时耐受 31.5 kA / 3 s；峰值耐受 80 kA）。热稳定校核的故障持续时间 T_k 按 tr4 `07_settings.csv` 各电压等级相间故障后备元件的最长动作时间加 0.1 s（`--t-break`，假设），逐母线写入绑定的 `clearingS`，依据写入 `provenance.json` 的 `clearingTimes`。结果表的 `tkS` 改取各母线 T_k 的最大值（v5 误取了额定持续时间 3 s）；
+> - 新增 S3-stress（带 `--cap-steps VC1=1,VC2=1`，与 S1 相同）；
+> - 新增 `restart.py`：备自投转供后电动机自启动的静态快照（S1～S4 的 base、stress），逐元件对照 tr4 定值；并网算例的外网等值电势取事故前求得值、取设定值两种，取不利者。
+> 改动处标【v6】。
+>
+> v5（2026-12-03）：备自投联切按方案静态判断（剩余一台主变带全部 10 kV 负荷超过额定才联切三级负荷；S1、S3 配，S2、S4 不配，BC10 常闭的 S5～S8 不判，结论写入 `provenance.json` 的 `transferCheck`）；短路计入电动机反馈（每段一台等值异步电动机挂在 L1、L2，随所属 F 点负荷组投退，只进最大方式，参数与手算写入 `provenance.json` 的 `motors`）。
 >
 > v4（2026-12-03）：纯离网方案 S2、S4、S6、S8 可以转换（没有并网点，只有 I01），新增 8 个算例；孤网给一二级负荷（F1、F2）留 4 h 储能备用，复电可从主步内开始（调度宿主 el-banlance-mg v0.3）。
 >
@@ -21,9 +24,12 @@
 | `compare.py` | 对拍：先核对入库结果（`results/<方案>/`）、tr4 重跑、workflow 三方的年度指标；入库只有年度汇总，逐时轨迹由 tr4 自己的代码重跑全年时序潮流（`mgflow.qsts.run_mode`；并网算例 G01，孤网与纯离网算例 I01）得到，再与 workflow 逐时、逐母线、逐保护比较 |
 | `S1-base/`、`S3-base/`、`S5-base/`、`S7-base/` | 四个并网方案的首年基准场景，全年并网（对应 tr4 `01_energy` 的 `grid/base`） |
 | `S7-stress/`、`S1-stress/` | 压力场景（负荷 ×1.15、老化光伏、两周阴雨），用 `profiles.modifiers` 叠加。S1-stress 购电达上限后要动用备用 SOC 并切负荷 |
+| 【v6】`S3-stress/` | S3 压力场景（修正同上，电容器档位同 S1），用于 N-1 转供和电动机自启动快照 |
 | `S7-island-base/`、`S7-island-stress/` | S7 全年孤网（从孤网起算，对应 `island/base`、`island/stress`；网络方式 I01） |
 | 【v4】`S2-*/`、`S4-*/`、`S6-*/`、`S8-*/`（各 base、stress） | 纯离网方案（对应 tr4 `01_energy` 的 `island/base`、`island/stress`；网络方式 I01）。S2：35 kV，100 MW 光伏 + 100 MW/400 MWh；S4、S6：35 kV，50 MW + 50 MW/200 MWh（高、低负荷连续性）；S8：10 kV，20 MW + 20 MW/80 MWh |
-| `compare/<算例>.md`、`.json` | 各算例的对拍小结与全部指标；tr4 重跑的逐时表 `.tr4-hourly.csv`（每个算例约 2 MB）只作本地缓存，不入库 |
+| `compare/<算例>.md`、`.json` | 各算例的对拍小结与全部指标；tr4 重跑的逐时表 `.tr4-hourly.csv`（每个算例约 2 MB）只作本地缓存，不入库。【v6】增加 i_p 和设备短路耐受表（与 tr4 `06_equipment_check.csv` 对照） |
+| 【v6】`restart.py` | 电动机自启动快照的批量驱动：按 tr4 `02_modes.csv` 找 T1 失去、合 BC10 后的方式（S1 G09、S3 G31、S2 I09、S4 I31），调用 `tools/motor_restart.py` 算 M1、M1+M2 两种组合，逐元件对照 tr4 `07_settings.csv` 的定值（复压的低电压元件按 tr4 推荐值和惯例 0.7 U_n 各判一次） |
+| 【v6】`restart/` | `summary.json`、`summary.md`（两种电势取不利者的包络表、逐算例表、逐元件表）和 `snapshots/` 下 24 个快照（`<算例>-<组合>.json` 为事故前电势或纯离网，`-setpoint.json` 为设定值电势） |
 
 ## 转换口径
 
@@ -45,7 +51,9 @@
 | 【v4】纯离网方案：tr4 没有黑启动预留 | `init.projectType = "off_grid"`；不给 `pccSwitchId`，`config.switches = []`；`soc.bs = soc_min + 0.005 = 0.105` | fsm-mg 要求 off_grid 项目设黑启动预留 SOC_bs（soc_min < SOC_bs < soc.shed，否则报"黑启动预留阈值无效"），取值为假设。在孤网中 SOC 降到 SOC_bs 时 fsm-mg 按受控停机转 D；本例 F 在 soc.shed（0.11）已切除，SOC 不会降到 0.105 |
 | 变流器短路：θ_max 限流倍数取区间上限；θ_min 光伏不在线、储能只有黑启动机组在线（`mgflow/sc.py` 的 `pv_on`、`ess_units`） | `sgen.k = 1.5`；`converterMinK`：黑启动储能 1.1（PCS 限流倍数区间下限），其余储能和光伏 0 | 按电流源（`generator_type = current_source`）。只有变流器的孤网断面用限流估算，最小方式各母线 0.605 kA（S7），与 tr4 相同。v1 时全部取 1.1，孤网最小值被高估 4 倍 |
 | θ_min 线路电阻 ×1.2 | `line.endtemp_degree = 70` | R(θe) = [1 + 0.004(θe − 20)]·R20 |
-| 10 kV 电容器逐时投切、档位逐时继承 | `shunt.step` 静态给定（`--cap-steps`） | S1 全年第 7 h 起两组均投 1 档，取 1；S3、S5 全年 0 档；S7 无电容器 |
+| 10 kV 电容器逐时投切、档位逐时继承 | `shunt.step` 静态给定（`--cap-steps`） | S1 全年第 7 h 起两组均投 1 档，取 1；【v6】S3-stress 同 S1；S3-base、S5 全年 0 档；S7 无电容器 |
+| 【v6】设备额定值：tr4 `schemes/base.json` 的 `breaker_ka`、`thermal_s`、`peak_ka` | `shortCircuit.equipment[]`：`ratingKA` = `thermalKA` = 31.5，`thermalS` = 3，`peakKA` = 80 | 短时耐受电流取开断电流（断路器惯例）。80 kA 是常见铭牌值，按 IEC 62271-1 的 2.5 倍为 78.75 kA，不影响结论 |
+| 【v6】tr4 没有对应项（用户决定 2(a)：T_k 取后备保护加断路器全分闸） | `clearingS` = 该电压等级相间故障后备元件的最长动作时间（tr4 `07_settings.csv`，各方式取最大；纯离网方案为电压型后备）+ `--t-break`（默认 0.1 s，假设）；主变高压侧过流同时计入低压侧电压等级 | S1、S3、S5：35 kV 2.2 s、10 kV 1.6 s；S7：10 kV 1.6 s；S2、S4、S6：35 kV 1.9 s、10 kV 1.6 s；S8：10 kV 1.3 s。电容器、SVG、接地变的过流不计（不清除母线故障）。DL/T 5222 对电器取后备保护时间加断路器开断时间（版本、条款号未核对） |
 | SVG | 不建模 | tr4 潮流也不计 SVG |
 | 电动机：每段一台等值异步电动机挂在 10 kV 负荷母线，计入 F 点负荷内，只用于短路和自启动（`mgflow/sc.py` θ_max、θ_base 计入，θ_min 不计） | 【v5】`motor` 元件 M1、M2（L1、L2），`pn_mech_mw` = `load.motor_mw_per_section`（并网方案 2.5、纯离网方案 1.0），`lrc_pu` 6、`rx` 0.1、cosφ 0.82、η 91%，`vn_kv` 10.5，`loading_percent` 0；绑定 `elements.motors` 的 `loadId` 为该段 F 点（LOAD_F1、LOAD_F2） | 只进最大方式短路，F 点切除时退出。手算 I″kM = 1.1 × 10.5 / (√3 × Z_M)：2.5 MW 1.216 kA，1.0 MW 0.486 kA。U_rM 取母线标称 10.5 kV（同 tr4）；铭牌若为 10 kV，反馈约大 10%。S7、S8 的电动机额定（2.5、1.0 MW）大于所在段 F 点峰值负荷（2.0、0.8 MW），tr4 数据本身如此，照取（短路偏大，对开断偏保守），`provenance.json` 的 `motors[].exceedsFPeak` 标出 |
 | 保护：`results/<方案>/07_settings.csv` 中 G01 所在保护区的过流Ⅲ段定值 | `shortCircuit.protection` | 校核点取本线末端母线，`branch` 给出本线，workflow 按本线流过的电流校核；`kSenMin = 1.5`。tr4 判该保护区无解（无推荐值，如 S5 的 TL2）时取躲负荷电流下限 `lo` |
@@ -87,8 +95,26 @@ python cases/tr4-typical/build_case.py --source <tr4-typical 目录> --scheme S8
 python -m wf run --case cases/tr4-typical/S1-base --out out/S1-base
 ```
 
+【v6】S3-stress 与 T_k（`--t-break` 改保护固有动作时间与断路器全分闸时间之和，默认 0.1 s）：
+
+```bash
+python cases/tr4-typical/build_case.py --source <tr4-typical 目录> --scheme S3 --scenario stress --cap-steps VC1=1,VC2=1 --out cases/tr4-typical/S3-stress
+```
+
 对拍（tr4 重跑约 1～2 min，逐时表缓存在 `compare/`，不入库）：
 
 ```bash
 python cases/tr4-typical/compare.py --source <tr4-typical 目录> --case cases/tr4-typical/S1-base --run out/S1-base --out cases/tr4-typical/compare
+```
+
+【v6】电动机自启动快照（批量，S1～S4 的 base、stress）：
+
+```bash
+python cases/tr4-typical/restart.py --source <tr4-typical 目录> --out cases/tr4-typical/restart
+```
+
+单个快照（默认外网等值电势取事故前求得值，`--source-emf setpoint` 取设定值）：
+
+```bash
+python tools/motor_restart.py --case cases/tr4-typical/S3-stress --open TL1,T1 --close BC10 --restart M1 --cap-out VC1
 ```

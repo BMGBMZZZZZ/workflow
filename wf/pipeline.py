@@ -344,6 +344,18 @@ def _findings(report: dict, mi_missing: list, stale: list, fb_log: dict) -> list
         elif e["status"] == "ok" and e["maxIkssKA"] >= warn_pct / 100 * e["ratingKA"]:
             add("warning", "EQUIPMENT_MARGIN_LOW", f"{e['bus']} Ik″max {e['maxIkssKA']:.3f} kA 已达额定开断 {e['ratingKA']} kA 的 "
                 f"{100 * e['maxIkssKA'] / e['ratingKA']:.1f}%（提示门槛 {warn_pct:g}%）；上级短路容量增大或扩容并机后可能越限")
+        # 峰值耐受（关合）与短时耐受：binding 给出 peakKA / thermalKA 时才有
+        for key, code, what, val, lim in (("peak", "PEAK", "i_p", "maxIpKA", "ratedKA"),
+                                          ("thermal", "THERMAL", "I_th", "maxIthKA", "allowedKA")):
+            x = e.get(key)
+            if not x or x.get(val) is None:
+                continue
+            tk = f"（T_k {x['tkS']:g} s，额定 {x['ratedKA']:g} kA/{x['ratedS']:g} s）" if key == "thermal" else ""
+            if x["status"] == "violated":
+                add("error", f"EQUIPMENT_{code}_EXCEEDED", f"{e['bus']} {what} {x[val]:.3f} kA 超过允许值 {x[lim]:.3f} kA{tk}")
+            elif x[val] >= warn_pct / 100 * x[lim]:
+                add("warning", f"EQUIPMENT_{code}_MARGIN_LOW", f"{e['bus']} {what} {x[val]:.3f} kA 已达允许值 {x[lim]:.3f} kA 的 "
+                    f"{100 * x[val] / x[lim]:.1f}%{tk}（提示门槛 {warn_pct:g}%）")
     for pr in report["protection"]:
         bad = [s for s in pr["sections"] if s["status"] == "insufficient"]
         if bad:

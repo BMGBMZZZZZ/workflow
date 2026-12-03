@@ -89,3 +89,17 @@ fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`）
 | `network-report.v1` | 短路断面新增 `motors`（断面内供电中的电动机，取自 fsm-mg 短路签名）。`converterEstimate` 在最大方式加上供电中的电动机：I″kM = c·U_n/(√3·Z_M)，与变流器 k·I_r 同相相加，不计电动机到故障点的网络阻抗（上界），新增 `motors[]`（`id`、`loadId`、`ikssKA`、`vnKv`），`method` 注明；最小方式不计电动机。`equipment[]` 新增 `method`：IEC 60909 不适用的断面（`iec60909_not_applicable`）取限流估算参与开断校核（v0.8 不取，只有这类断面的母线为 `unknown`）；IEC 计算失败（`error`）的断面仍不取，估算漏掉外网馈入会偏小 |
 
 两项都只增不改。perunit（`30f8f0c`）和 pandapower 3.5.6 只把外网和同步机当作短路馈入源，网内只有变流器和电动机时都判为无馈入（perunit `NoSource`，pandapower 除零），所以这类断面仍标 `iec60909_not_applicable`，按上面的估算处理。IEC 60909 本身可把电动机阻抗计入戴维南阻抗；要在求解器里按标准算，须改 perunit。
+
+## v0.10 新增
+
+| 契约 | 新增或收紧 |
+|---|---|
+| `network-binding.v1` | `shortCircuit.equipment[]` 新增可选字段：`peakKA`（额定峰值耐受电流，断路器同时作额定短路关合电流，kA）、`thermalKA`（额定短时耐受电流 I_thr，kA）、`thermalS`（额定短路持续时间 T_kr，s）、`clearingS`（热稳定校核的故障持续时间 T_k = 后备保护动作时间 + 断路器全分闸时间，s）、`clearingBasis`（T_k 的取值依据，文字）。schema 用 `dependentRequired` 要求 `thermalKA`、`thermalS`、`clearingS` 一起给出。收紧：条目原来只要求有 `bus`、`ratingKA`，现在 schema 要求各数值字段为正数，绑定校验另查 `bus` 是网络里的母线。不给新字段时同 v0.9，只做开断校核 |
+| `network-report.v1` | `equipment[]` 新增 `peak`（`ratedKA`、`maxIpKA`、`atSignature`、`method`、`marginKA`、`status`）和 `thermal`（`ratedKA`、`ratedS`、`tkS`、`maxIthKA`、`allowedKA`、`jouleKA2s`、`ratedJouleKA2s`、`atSignature`、`method`、`marginKA`、`status`），绑定给出对应额定值时才有。`thermal.allowedKA` 按 IEC 60865-1:2011：T_k ≤ T_kr 时为 I_thr，否则为 I_thr·√(T_kr/T_k)；`status` 按 `maxIthKA ≤ allowedKA` 判。`jouleKA2s`（I_th²·T_k）与 `ratedJouleKA2s`（I_thr²·T_kr）只作对照：T_k > T_kr 时两种判据等价，T_k ≤ T_kr 时按热效应比较（DL/T 5222 的做法）更宽松。最大方式短路断面新增 `ithAtClearing`（按 T_k 分组重算：`tkS`、`status`、`buses{母线: I_th kA}`，失败时带 `error`）。`converterEstimate` 的各母线结果新增 `ipKA` = √2·(Σk·I_r + Σκ_M·I″kM)，并新增 `motorKappa`（最大的 κ_M，用于 m）和 `motors[].kappa` |
+| `remedy-report.v1` | 越限对象新增 `kind = sc.peak`、`sc.thermal`（硬约束）；`sc.margin` 同时覆盖开断、峰值、短时三项，峰值和短时的 `key` 带项名（`sc.margin|<母线>|peak`、`sc.margin|<母线>|thermal`），开断的仍是 `sc.margin|<母线>` |
+
+`network-report.v1` 的 findings 新增 `EQUIPMENT_PEAK_EXCEEDED`、`EQUIPMENT_THERMAL_EXCEEDED`（error）和 `EQUIPMENT_PEAK_MARGIN_LOW`、`EQUIPMENT_THERMAL_MARGIN_LOW`（warning，门槛与开断相同：绑定的 `shortCircuit.marginWarnPct`，默认 90%，报告里记为 `equipmentMarginWarnPct`）。
+
+只有 `network-binding.v1` 的 schema 改了；`network-report.v1` 的 `equipment` 条目和 `remedy-report.v1` 的 `residual` 条目原本不约束内部字段，新增字段不用改 schema。i_p 的口径：IEC 断面取求解器结果（perunit：√2·(κ·I_V + I_CS)，电流源部分不乘 κ）；I_th 的 n 取 1。IEC 断面的 I_th 由求解器按 T_k 重算，perunit 与 pandapower 3.5.6 在 κ > 1.99 时令 m = 0（偏小）；估算断面由 workflow 按 IEC 60909-0:2016 的 m 公式计算，κ → 2 取极限 m = 2。
+
+`tools/motor_restart.py` 的输出（电动机自启动静态快照）是工具自己的 JSON，不在契约内，字段见该文件的说明。

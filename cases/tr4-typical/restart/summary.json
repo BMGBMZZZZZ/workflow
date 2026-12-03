@@ -1,0 +1,3436 @@
+{
+ "scenario": {
+  "lost": "T1",
+  "tie": "BC10",
+  "capOut": [
+   "VC1"
+  ],
+  "combos": {
+   "M1": [
+    "M1"
+   ],
+   "M1+M2": [
+    "M1",
+    "M2"
+   ]
+  },
+  "sourceEmf": [
+   "pre-event",
+   "setpoint"
+  ]
+ },
+ "uLvBlockPu": 0.7,
+ "tool": "tools/motor_restart.py",
+ "envelope": [
+  {
+   "case": "S1-base",
+   "combo": "M1",
+   "postMode": "G09",
+   "emfs": [
+    "pre-event",
+    "setpoint"
+   ],
+   "motorPuMin": 0.7886769254837022,
+   "motorPuMax": 0.8845817171138044,
+   "lockedMinPu": 0.7843159110040698,
+   "t2RunningPctMax": 88.58605466083065,
+   "measuredAMax": {
+    "BC10 充电/过流": 1193.4144113558464,
+    "BC10 复压闭锁过流（电流元件）": 1193.4144113558464,
+    "T2L 低压侧过流": 1679.9406259696216,
+    "T2L 低压侧复压过流（电流元件）": 1679.9406259696216,
+    "T2H 高压侧复压过流（电流元件）": 503.98218779088666,
+    "T2H 高压侧过流（不带复压）": 503.98218779088666,
+    "T2H 过负荷（信号）": 503.98218779088666
+   },
+   "picksUp": {
+    "T2H 过负荷（信号）": [
+     "pre-event",
+     "setpoint"
+    ]
+   }
+  },
+  {
+   "case": "S1-base",
+   "combo": "M1+M2",
+   "postMode": "G09",
+   "emfs": [
+    "pre-event",
+    "setpoint"
+   ],
+   "motorPuMin": 0.6972214998407233,
+   "motorPuMax": 0.777952093912896,
+   "lockedMinPu": 0.6934236639952283,
+   "t2RunningPctMax": 88.58605466083065,
+   "measuredAMax": {
+    "BC10 充电/过流": 1127.7576766577747,
+    "BC10 复压闭锁过流（电流元件）": 1127.7576766577747,
+    "T2L 低压侧过流": 2148.4475755571143,
+    "T2L 低压侧复压过流（电流元件）": 2148.4475755571143,
+    "T2H 高压侧复压过流（电流元件）": 644.5342726671352,
+    "T2H 高压侧过流（不带复压）": 644.5342726671352,
+    "T2H 过负荷（信号）": 644.5342726671352
+   },
+   "picksUp": {
+    "T2H 过负荷（信号）": [
+     "pre-event",
+     "setpoint"
+    ],
+    "T2L 低压侧复压过流（电流元件）": [
+     "setpoint"
+    ],
+    "T2H 高压侧复压过流（电流元件）": [
+     "setpoint"
+    ]
+   }
+  },
+  {
+   "case": "S1-stress",
+   "combo": "M1",
+   "postMode": "G09",
+   "emfs": [
+    "pre-event",
+    "setpoint"
+   ],
+   "motorPuMin": 0.7650662639071665,
+   "motorPuMax": 0.8926964719993546,
+   "lockedMinPu": 0.7596381646040585,
+   "t2RunningPctMax": 105.1522432982576,
+   "measuredAMax": {
+    "BC10 充电/过流": 1271.1858930872656,
+    "BC10 复压闭锁过流（电流元件）": 1271.1858930872656,
+    "T2L 低压侧过流": 1918.4407414335794,
+    "T2L 低压侧复压过流（电流元件）": 1918.4407414335794,
+    "T2H 高压侧复压过流（电流元件）": 575.5322224300737,
+    "T2H 高压侧过流（不带复压）": 575.5322224300737,
+    "T2H 过负荷（信号）": 575.5322224300737
+   },
+   "picksUp": {
+    "T2H 过负荷（信号）": [
+     "pre-event",
+     "setpoint"
+    ]
+   }
+  },
+  {
+   "case": "S1-stress",
+   "combo": "M1+M2",
+   "postMode": "G09",
+   "emfs": [
+    "pre-event",
+    "setpoint"
+   ],
+   "motorPuMin": 0.6749791151263517,
+   "motorPuMax": 0.7827939142065808,
+   "lockedMinPu": 0.6700817294723327,
+   "t2RunningPctMax": 105.1522432982576,
+   "measuredAMax": {
+    "BC10 充电/过流": 1219.0948448656864,
+    "BC10 复压闭锁过流（电流元件）": 1219.0948448656864,
+    "T2L 低压侧过流": 2334.502383545161,
+    "T2L 低压侧复压过流（电流元件）": 2334.502383545161,
+    "T2H 高压侧复压过流（电流元件）": 700.3507150635488,
+    "T2H 高压侧过流（不带复压）": 700.3507150635488,
+    "T2H 过负荷（信号）": 700.3507150635488
+   },
+   "picksUp": {
+    "T2H 过负荷（信号）": [
+     "pre-event",
+     "setpoint"
+    ],
+    "T2L 低压侧复压过流（电流元件）": [
+     "setpoint"
+    ],
+    "T2H 高压侧复压过流（电流元件）": [
+     "setpoint"
+    ]
+   }
+  },
+  {
+   "case": "S2-base",
+   "combo": "M1",
+   "postMode": "I09",
+   "emfs": [
+    null
+   ],
+   "motorPuMin": 0.9480029920032544,
+   "motorPuMax": 0.9480029920032544,
+   "lockedMinPu": 0.9406317481533697,
+   "t2RunningPctMax": 64.16282843505195,
+   "measuredAMax": {
+    "T2H 过负荷（信号）": 324.3789204315238
+   },
+   "picksUp": {}
+  },
+  {
+   "case": "S2-base",
+   "combo": "M1+M2",
+   "postMode": "I09",
+   "emfs": [
+    null
+   ],
+   "motorPuMin": 0.9259955319873949,
+   "motorPuMax": 0.9259955319873949,
+   "lockedMinPu": 0.9194159047418745,
+   "t2RunningPctMax": 64.16282843505195,
+   "measuredAMax": {
+    "T2H 过负荷（信号）": 401.84173216950154
+   },
+   "picksUp": {}
+  },
+  {
+   "case": "S2-stress",
+   "combo": "M1",
+   "postMode": "I09",
+   "emfs": [
+    null
+   ],
+   "motorPuMin": 0.9433087740841126,
+   "motorPuMax": 0.9433087740841126,
+   "lockedMinPu": 0.9347767391127934,
+   "t2RunningPctMax": 74.22699448288266,
+   "measuredAMax": {
+    "T2H 过负荷（信号）": 364.37150773826863
+   },
+   "picksUp": {}
+  },
+  {
+   "case": "S2-stress",
+   "combo": "M1+M2",
+   "postMode": "I09",
+   "emfs": [
+    null
+   ],
+   "motorPuMin": 0.9213601910683934,
+   "motorPuMax": 0.9213601910683934,
+   "lockedMinPu": 0.9135979689543758,
+   "t2RunningPctMax": 74.22699448288266,
+   "measuredAMax": {
+    "T2H 过负荷（信号）": 438.64111283643234
+   },
+   "picksUp": {}
+  },
+  {
+   "case": "S3-base",
+   "combo": "M1",
+   "postMode": "G31",
+   "emfs": [
+    "pre-event",
+    "setpoint"
+   ],
+   "motorPuMin": 0.7695514563393553,
+   "motorPuMax": 0.8193800671653652,
+   "lockedMinPu": 0.7658167644351839,
+   "t2RunningPctMax": 90.00402181872259,
+   "measuredAMax": {
+    "BC10 充电/过流": 932.7926530133285,
+    "BC10 复压闭锁过流（电流元件）": 932.7926530133285,
+    "T2L 低压侧过流": 1165.9375518868096,
+    "T2L 低压侧复压过流（电流元件）": 1165.9375518868096,
+    "T2H 高压侧复压过流（电流元件）": 349.78126556604263,
+    "T2H 高压侧过流（不带复压）": 349.78126556604263,
+    "T2H 过负荷（信号）": 349.78126556604263
+   },
+   "picksUp": {
+    "BC10 充电/过流": [
+     "pre-event",
+     "setpoint"
+    ],
+    "T2H 过负荷（信号）": [
+     "pre-event",
+     "setpoint"
+    ]
+   }
+  },
+  {
+   "case": "S3-base",
+   "combo": "M1+M2",
+   "postMode": "G31",
+   "emfs": [
+    "pre-event",
+    "setpoint"
+   ],
+   "motorPuMin": 0.6648921685023764,
+   "motorPuMax": 0.7049205627827166,
+   "lockedMinPu": 0.6636606324191282,
+   "t2RunningPctMax": 90.00402181872259,
+   "measuredAMax": {
+    "BC10 充电/过流": 815.7687520836208,
+    "BC10 复压闭锁过流（电流元件）": 815.7687520836208,
+    "T2L 低压侧过流": 1631.5374638248163,
+    "T2L 低压侧复压过流（电流元件）": 1631.5374638248163,
+    "T2H 高压侧复压过流（电流元件）": 489.46123914744516,
+    "T2H 高压侧过流（不带复压）": 489.46123914744516,
+    "T2H 过负荷（信号）": 489.46123914744516
+   },
+   "picksUp": {
+    "BC10 充电/过流": [
+     "pre-event",
+     "setpoint"
+    ],
+    "T2L 低压侧过流": [
+     "pre-event",
+     "setpoint"
+    ],
+    "T2H 高压侧过流（不带复压）": [
+     "pre-event",
+     "setpoint"
+    ],
+    "T2H 过负荷（信号）": [
+     "pre-event",
+     "setpoint"
+    ],
+    "BC10 复压闭锁过流（电流元件）": [
+     "setpoint"
+    ],
+    "T2L 低压侧复压过流（电流元件）": [
+     "setpoint"
+    ],
+    "T2H 高压侧复压过流（电流元件）": [
+     "setpoint"
+    ]
+   }
+  },
+  {
+   "case": "S3-stress",
+   "combo": "M1",
+   "postMode": "G31",
+   "emfs": [
+    "pre-event",
+    "setpoint"
+   ],
+   "motorPuMin": 0.7854266080981024,
+   "motorPuMax": 0.8186783998149695,
+   "lockedMinPu": 0.782709415041189,
+   "t2RunningPctMax": 96.08336553398897,
+   "measuredAMax": {
+    "BC10 充电/过流": 946.6540514238472,
+    "BC10 复压闭锁过流（电流元件）": 946.6540514238472,
+    "T2L 低压侧过流": 1123.5592249213337,
+    "T2L 低压侧复压过流（电流元件）": 1123.5592249213337,
+    "T2H 高压侧复压过流（电流元件）": 337.06776747640083,
+    "T2H 高压侧过流（不带复压）": 337.06776747640083,
+    "T2H 过负荷（信号）": 337.06776747640083
+   },
+   "picksUp": {
+    "BC10 充电/过流": [
+     "pre-event",
+     "setpoint"
+    ],
+    "T2H 过负荷（信号）": [
+     "pre-event",
+     "setpoint"
+    ]
+   }
+  },
+  {
+   "case": "S3-stress",
+   "combo": "M1+M2",
+   "postMode": "G31",
+   "emfs": [
+    "pre-event",
+    "setpoint"
+   ],
+   "motorPuMin": 0.6776166213405516,
+   "motorPuMax": 0.70404703290663,
+   "lockedMinPu": 0.6760027059348984,
+   "t2RunningPctMax": 96.08336553398897,
+   "measuredAMax": {
+    "BC10 充电/过流": 835.4440622980285,
+    "BC10 复压闭锁过流（电流元件）": 835.4440622980285,
+    "T2L 低压侧过流": 1564.098318003994,
+    "T2L 低压侧复压过流（电流元件）": 1564.098318003994,
+    "T2H 高压侧复压过流（电流元件）": 469.2294954011984,
+    "T2H 高压侧过流（不带复压）": 469.2294954011984,
+    "T2H 过负荷（信号）": 469.2294954011984
+   },
+   "picksUp": {
+    "BC10 充电/过流": [
+     "pre-event",
+     "setpoint"
+    ],
+    "T2L 低压侧过流": [
+     "pre-event",
+     "setpoint"
+    ],
+    "T2H 高压侧过流（不带复压）": [
+     "pre-event",
+     "setpoint"
+    ],
+    "T2H 过负荷（信号）": [
+     "pre-event",
+     "setpoint"
+    ],
+    "BC10 复压闭锁过流（电流元件）": [
+     "setpoint"
+    ],
+    "T2L 低压侧复压过流（电流元件）": [
+     "setpoint"
+    ],
+    "T2H 高压侧复压过流（电流元件）": [
+     "setpoint"
+    ]
+   }
+  },
+  {
+   "case": "S4-base",
+   "combo": "M1",
+   "postMode": "I31",
+   "emfs": [
+    null
+   ],
+   "motorPuMin": 0.9287025041867263,
+   "motorPuMax": 0.9287025041867263,
+   "lockedMinPu": 0.9249589582965848,
+   "t2RunningPctMax": 63.79221306603493,
+   "measuredAMax": {
+    "T2H 过负荷（信号）": 201.94966178621328
+   },
+   "picksUp": {}
+  },
+  {
+   "case": "S4-base",
+   "combo": "M1+M2",
+   "postMode": "I31",
+   "emfs": [
+    null
+   ],
+   "motorPuMin": 0.8886012734064839,
+   "motorPuMax": 0.8886012734064839,
+   "lockedMinPu": 0.8856117274456258,
+   "t2RunningPctMax": 63.79221306603493,
+   "measuredAMax": {
+    "T2H 过负荷（信号）": 287.9177996964643
+   },
+   "picksUp": {
+    "T2H 过负荷（信号）": [
+     "island"
+    ]
+   }
+  },
+  {
+   "case": "S4-stress",
+   "combo": "M1",
+   "postMode": "I31",
+   "emfs": [
+    null
+   ],
+   "motorPuMin": 0.9251241444100967,
+   "motorPuMax": 0.9251241444100967,
+   "lockedMinPu": 0.920798257254426,
+   "t2RunningPctMax": 73.73563774719373,
+   "measuredAMax": {
+    "T2H 过负荷（信号）": 218.68254292850065
+   },
+   "picksUp": {}
+  },
+  {
+   "case": "S4-stress",
+   "combo": "M1+M2",
+   "postMode": "I31",
+   "emfs": [
+    null
+   ],
+   "motorPuMin": 0.8857885859724466,
+   "motorPuMax": 0.8857885859724466,
+   "lockedMinPu": 0.8822682743352154,
+   "t2RunningPctMax": 73.73563774719373,
+   "measuredAMax": {
+    "T2H 过负荷（信号）": 300.15215879711866
+   },
+   "picksUp": {
+    "T2H 过负荷（信号）": [
+     "island"
+    ]
+   }
+  }
+ ],
+ "rows": [
+  {
+   "case": "S1-base",
+   "scheme": "S1",
+   "combo": "M1",
+   "sourceEmf": "pre-event",
+   "emfPu": 1.096462412223888,
+   "baseMode": "G01",
+   "postMode": "G09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 1.0359031716291278,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.8809637337921372,
+   "lockedMinBus": "F2",
+   "motorPu": {
+    "M1": 0.8845817171138044
+   },
+   "verdict": {
+    "0.85": "ok",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 78.23883104443411,
+   "t2LockedPct": 118.10665976068036,
+   "crossCheckMaxDvmPu": 2.8110846983508964e-13,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "measuredA": 1193.4144113558464,
+     "picksUp": null
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "block": {
+      "setPu": 4.65e-06,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 1193.4144113558464,
+     "picksUp": null
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 2610.0,
+     "measuredA": 1623.5455191884819,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1740.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1623.5455191884819,
+     "measuredPu": 0.8845817171138044,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 521.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 487.06365575654536,
+     "measuredPu": 0.8845817171138044,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 782.0,
+     "measuredA": 487.06365575654536,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 487.06365575654536,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S1-base",
+   "scheme": "S1",
+   "combo": "M1",
+   "sourceEmf": "setpoint",
+   "emfPu": 1.0,
+   "baseMode": "G01",
+   "postMode": "G09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 0.9204578791834843,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.7843159110040698,
+   "lockedMinBus": "F2",
+   "motorPu": {
+    "M1": 0.7886769254837022
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 88.58605466083065,
+   "t2LockedPct": 122.20918575089487,
+   "crossCheckMaxDvmPu": 1.0658141036401503e-13,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "measuredA": 1133.4485825051627,
+     "picksUp": null
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "block": {
+      "setPu": 4.65e-06,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 1133.4485825051627,
+     "picksUp": null
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 2610.0,
+     "measuredA": 1679.9406259696216,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1740.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1679.9406259696216,
+     "measuredPu": 0.7886769254837022,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 521.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 503.98218779088666,
+     "measuredPu": 0.7886769254837022,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 782.0,
+     "measuredA": 503.98218779088666,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 503.98218779088666,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S1-base",
+   "scheme": "S1",
+   "combo": "M1+M2",
+   "sourceEmf": "pre-event",
+   "emfPu": 1.096462412223888,
+   "baseMode": "G01",
+   "postMode": "G09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 1.0359031716291278,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.7745552823814708,
+   "lockedMinBus": "F1",
+   "motorPu": {
+    "M1": 0.777952093912896,
+    "M2": 0.777952093912896
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 78.23883104443411,
+   "t2LockedPct": 156.29125504705024,
+   "crossCheckMaxDvmPu": 1.2667644710973036e-13,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "measuredA": 1127.7576766577747,
+     "picksUp": null
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "block": {
+      "setPu": 4.65e-06,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 1127.7576766577747,
+     "picksUp": null
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 2610.0,
+     "measuredA": 2148.4475755571143,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1740.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 2148.4475755571143,
+     "measuredPu": 0.777952093912896,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 521.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 644.5342726671352,
+     "measuredPu": 0.777952093912896,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 782.0,
+     "measuredA": 644.5342726671352,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 644.5342726671352,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S1-base",
+   "scheme": "S1",
+   "combo": "M1+M2",
+   "sourceEmf": "setpoint",
+   "emfPu": 1.0,
+   "baseMode": "G01",
+   "postMode": "G09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 0.9204578791834843,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.6934236639952283,
+   "lockedMinBus": "F1",
+   "motorPu": {
+    "M1": 0.6972214998407233,
+    "M2": 0.6972214998407233
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 88.58605466083065,
+   "t2LockedPct": 152.5066421850177,
+   "crossCheckMaxDvmPu": 5.385691892456634e-13,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "measuredA": 1093.5799700486054,
+     "picksUp": null
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "block": {
+      "setPu": 4.65e-06,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 1093.5799700486054,
+     "picksUp": null
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 2610.0,
+     "measuredA": 2096.4226409220455,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1740.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 2096.4226409220455,
+     "measuredPu": 0.6972214998407233,
+     "picksUpTr4": true,
+     "picksUpAtBlock": true,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 521.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 628.9267922766136,
+     "measuredPu": 0.6972214998407233,
+     "picksUpTr4": true,
+     "picksUpAtBlock": true,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 782.0,
+     "measuredA": 628.9267922766136,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 628.9267922766136,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "T2L 低压侧复压过流（电流元件）",
+    "T2H 高压侧复压过流（电流元件）",
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S1-stress",
+   "scheme": "S1",
+   "combo": "M1",
+   "sourceEmf": "pre-event",
+   "emfPu": 1.1230218481961058,
+   "baseMode": "G01",
+   "postMode": "G09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 1.0484275684914097,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.8884024865163366,
+   "lockedMinBus": "F2",
+   "motorPu": {
+    "M1": 0.8926964719993546
+   },
+   "verdict": {
+    "0.85": "ok",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 89.16775760203176,
+   "t2LockedPct": 130.94210213943433,
+   "crossCheckMaxDvmPu": 3.944622406493181e-13,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "measuredA": 1271.1858930872656,
+     "picksUp": null
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "block": {
+      "setPu": 4.65e-06,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 1271.1858930872656,
+     "picksUp": null
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 2610.0,
+     "measuredA": 1799.9870932966162,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1740.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1799.9870932966162,
+     "measuredPu": 0.8926964719993546,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 521.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 539.9961279889849,
+     "measuredPu": 0.8926964719993546,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 782.0,
+     "measuredA": 539.9961279889849,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 539.9961279889849,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S1-stress",
+   "scheme": "S1",
+   "combo": "M1",
+   "sourceEmf": "setpoint",
+   "emfPu": 1.0,
+   "baseMode": "G01",
+   "postMode": "G09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 0.8958512241361184,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.7596381646040585,
+   "lockedMinBus": "F2",
+   "motorPu": {
+    "M1": 0.7650662639071665
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 105.1522432982576,
+   "t2LockedPct": 139.5591470898688,
+   "crossCheckMaxDvmPu": 4.529709940470639e-14,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "measuredA": 1213.2745791071961,
+     "picksUp": null
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "block": {
+      "setPu": 4.65e-06,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 1213.2745791071961,
+     "picksUp": null
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 2610.0,
+     "measuredA": 1918.4407414335794,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1740.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1918.4407414335794,
+     "measuredPu": 0.7650662639071665,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 521.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 575.5322224300737,
+     "measuredPu": 0.7650662639071665,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 782.0,
+     "measuredA": 575.5322224300737,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 575.5322224300737,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S1-stress",
+   "scheme": "S1",
+   "combo": "M1+M2",
+   "sourceEmf": "pre-event",
+   "emfPu": 1.1230218481961058,
+   "baseMode": "G01",
+   "postMode": "G09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 1.0484275684914097,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.778584867317106,
+   "lockedMinBus": "F1",
+   "motorPu": {
+    "M1": 0.7827939142065808,
+    "M2": 0.7827939142065808
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 89.16775760203176,
+   "t2LockedPct": 169.82602302501644,
+   "crossCheckMaxDvmPu": 1.538769112130467e-13,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "measuredA": 1219.0948448656864,
+     "picksUp": null
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "block": {
+      "setPu": 4.65e-06,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 1219.0948448656864,
+     "picksUp": null
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 2610.0,
+     "measuredA": 2334.502383545161,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1740.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 2334.502383545161,
+     "measuredPu": 0.7827939142065808,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 521.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 700.3507150635488,
+     "measuredPu": 0.7827939142065808,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 782.0,
+     "measuredA": 700.3507150635488,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 700.3507150635488,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S1-stress",
+   "scheme": "S1",
+   "combo": "M1+M2",
+   "sourceEmf": "setpoint",
+   "emfPu": 1.0,
+   "baseMode": "G01",
+   "postMode": "G09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 0.8958512241361184,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.6700817294723327,
+   "lockedMinBus": "F1",
+   "motorPu": {
+    "M1": 0.6749791151263517,
+    "M2": 0.6749791151263517
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 105.1522432982576,
+   "t2LockedPct": 168.4591077785715,
+   "crossCheckMaxDvmPu": 1.0180745135812685e-13,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "measuredA": 1198.7860412164205,
+     "picksUp": null
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": null,
+     "block": {
+      "setPu": 4.65e-06,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 1198.7860412164205,
+     "picksUp": null
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 2610.0,
+     "measuredA": 2315.712171985771,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1740.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 2315.712171985771,
+     "measuredPu": 0.6749791151263517,
+     "picksUpTr4": true,
+     "picksUpAtBlock": true,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 521.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 694.7136515957317,
+     "measuredPu": 0.6749791151263517,
+     "picksUpTr4": true,
+     "picksUpAtBlock": true,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 782.0,
+     "measuredA": 694.7136515957317,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 694.7136515957317,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "T2L 低压侧复压过流（电流元件）",
+    "T2H 高压侧复压过流（电流元件）",
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S2-base",
+   "scheme": "S2",
+   "combo": "M1",
+   "sourceEmf": null,
+   "emfPu": null,
+   "baseMode": "I01",
+   "postMode": "I09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [],
+   "converged": true,
+   "runningMinPu": 0.9642035826488586,
+   "runningMinBus": "X1",
+   "lockedMinPu": 0.9406317481533697,
+   "lockedMinBus": "X2",
+   "motorPu": {
+    "M1": 0.9480029920032544
+   },
+   "verdict": {
+    "0.85": "ok",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 64.16282843505195,
+   "t2LockedPct": 78.65770795284378,
+   "crossCheckMaxDvmPu": 4.107825191113079e-15,
+   "island": {
+    "sourceMVA": 19.030056982000744,
+    "gridFormingLimitMVA": 150.0,
+    "gridFormingSources": [
+     "ESS1",
+     "ESS2",
+     "ESS3",
+     "ESS4"
+    ],
+    "converterLimitExceeded": false
+   },
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "低电压（电压型后备）",
+     "tS": 0.9,
+     "status": "有解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": 2.74e-05,
+     "measuredPu": 0.9480029920032544,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "低电压（电压型后备）",
+     "tS": 1.5,
+     "status": "无解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": null,
+     "measuredPu": 0.9947457222686519,
+     "picksUp": null
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "1",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 324.3789204315238,
+     "picksUp": false
+    }
+   ],
+   "picksUp": []
+  },
+  {
+   "case": "S2-base",
+   "scheme": "S2",
+   "combo": "M1+M2",
+   "sourceEmf": null,
+   "emfPu": null,
+   "baseMode": "I01",
+   "postMode": "I09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [],
+   "converged": true,
+   "runningMinPu": 0.9642035826488586,
+   "runningMinBus": "X1",
+   "lockedMinPu": 0.9194159047418745,
+   "lockedMinBus": "X2",
+   "motorPu": {
+    "M1": 0.9259955319873949,
+    "M2": 0.9259955319873949
+   },
+   "verdict": {
+    "0.85": "ok",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 64.16282843505195,
+   "t2LockedPct": 97.44144154066862,
+   "crossCheckMaxDvmPu": 4.107825191113079e-15,
+   "island": {
+    "sourceMVA": 23.59559824932276,
+    "gridFormingLimitMVA": 150.0,
+    "gridFormingSources": [
+     "ESS1",
+     "ESS2",
+     "ESS3",
+     "ESS4"
+    ],
+    "converterLimitExceeded": false
+   },
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "低电压（电压型后备）",
+     "tS": 0.9,
+     "status": "有解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": 2.74e-05,
+     "measuredPu": 0.9259955319873949,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "低电压（电压型后备）",
+     "tS": 1.5,
+     "status": "无解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": null,
+     "measuredPu": 0.9933542227227387,
+     "picksUp": null
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "1",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 401.84173216950154,
+     "picksUp": false
+    }
+   ],
+   "picksUp": []
+  },
+  {
+   "case": "S2-stress",
+   "scheme": "S2",
+   "combo": "M1",
+   "sourceEmf": null,
+   "emfPu": null,
+   "baseMode": "I01",
+   "postMode": "I09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [],
+   "converged": true,
+   "runningMinPu": 0.9583221489873559,
+   "runningMinBus": "X1",
+   "lockedMinPu": 0.9347767391127934,
+   "lockedMinBus": "X2",
+   "motorPu": {
+    "M1": 0.9433087740841126
+   },
+   "verdict": {
+    "0.85": "ok",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 74.22699448288266,
+   "t2LockedPct": 88.35539499264212,
+   "crossCheckMaxDvmPu": 2.55351295663786e-15,
+   "island": {
+    "sourceMVA": 21.475198120179872,
+    "gridFormingLimitMVA": 150.0,
+    "gridFormingSources": [
+     "ESS1",
+     "ESS2",
+     "ESS3",
+     "ESS4"
+    ],
+    "converterLimitExceeded": false
+   },
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "低电压（电压型后备）",
+     "tS": 0.9,
+     "status": "有解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": 2.74e-05,
+     "measuredPu": 0.9433087740841126,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "低电压（电压型后备）",
+     "tS": 1.5,
+     "status": "无解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": null,
+     "measuredPu": 0.9941333478157637,
+     "picksUp": null
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "1",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 364.37150773826863,
+     "picksUp": false
+    }
+   ],
+   "picksUp": []
+  },
+  {
+   "case": "S2-stress",
+   "scheme": "S2",
+   "combo": "M1+M2",
+   "sourceEmf": null,
+   "emfPu": null,
+   "baseMode": "I01",
+   "postMode": "I09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [],
+   "converged": true,
+   "runningMinPu": 0.9583221489873559,
+   "runningMinBus": "X1",
+   "lockedMinPu": 0.9135979689543758,
+   "lockedMinBus": "X1",
+   "motorPu": {
+    "M1": 0.9213601910683934,
+    "M2": 0.9213601910683934
+   },
+   "verdict": {
+    "0.85": "ok",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 74.22699448288266,
+   "t2LockedPct": 106.36481712097552,
+   "crossCheckMaxDvmPu": 2.6645352591003757e-15,
+   "island": {
+    "sourceMVA": 25.851065857172035,
+    "gridFormingLimitMVA": 150.0,
+    "gridFormingSources": [
+     "ESS1",
+     "ESS2",
+     "ESS3",
+     "ESS4"
+    ],
+    "converterLimitExceeded": false
+   },
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "低电压（电压型后备）",
+     "tS": 0.9,
+     "status": "有解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": 2.74e-05,
+     "measuredPu": 0.9213601910683934,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "低电压（电压型后备）",
+     "tS": 1.5,
+     "status": "无解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": null,
+     "measuredPu": 0.9927471571874916,
+     "picksUp": null
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "1",
+     "kind": "overload",
+     "setA": 456.0,
+     "measuredA": 438.64111283643234,
+     "picksUp": false
+    }
+   ],
+   "picksUp": []
+  },
+  {
+   "case": "S3-base",
+   "scheme": "S3",
+   "combo": "M1",
+   "sourceEmf": "pre-event",
+   "emfPu": 1.0583701298774444,
+   "baseMode": "G01",
+   "postMode": "G31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 0.9989585838590448,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.8158758852233535,
+   "lockedMinBus": "F2",
+   "motorPu": {
+    "M1": 0.8193800671653652
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 84.24805534183496,
+   "t2LockedPct": 169.63489857891597,
+   "crossCheckMaxDvmPu": 7.283063041541027e-14,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 687.0,
+     "measuredA": 932.7926530133285,
+     "picksUp": true
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 458.0,
+     "block": {
+      "setPu": 2.14e-05,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 932.7926530133285,
+     "measuredPu": 0.8193800671653652,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1310.0,
+     "measuredA": 1165.9375518868096,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 869.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1165.9375518868096,
+     "measuredPu": 0.8193800671653652,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 261.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 349.78126556604263,
+     "measuredPu": 0.8193800671653652,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 391.0,
+     "measuredA": 349.78126556604263,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 349.78126556604263,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "BC10 充电/过流",
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S3-base",
+   "scheme": "S3",
+   "combo": "M1",
+   "sourceEmf": "setpoint",
+   "emfPu": 1.0,
+   "baseMode": "G01",
+   "postMode": "G31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 0.9351506944795419,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.7658167644351839,
+   "lockedMinBus": "F2",
+   "motorPu": {
+    "M1": 0.7695514563393553
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 90.00402181872259,
+   "t2LockedPct": 165.70865015955076,
+   "crossCheckMaxDvmPu": 1.7719159473017498e-13,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 687.0,
+     "measuredA": 881.2704413656427,
+     "picksUp": true
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 458.0,
+     "block": {
+      "setPu": 2.14e-05,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 881.2704413656427,
+     "measuredPu": 0.7695514563393553,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1310.0,
+     "measuredA": 1138.9515925793578,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 869.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1138.9515925793578,
+     "measuredPu": 0.7695514563393553,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 261.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 341.6854777738077,
+     "measuredPu": 0.7695514563393553,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 391.0,
+     "measuredA": 341.6854777738077,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 341.6854777738077,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "BC10 充电/过流",
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S3-base",
+   "scheme": "S3",
+   "combo": "M1+M2",
+   "sourceEmf": "pre-event",
+   "emfPu": 1.0583701298774444,
+   "baseMode": "G01",
+   "postMode": "G31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 0.9989585838590448,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.7037599992518051,
+   "lockedMinBus": "F1",
+   "motorPu": {
+    "M1": 0.7049205627827166,
+    "M2": 0.7049205627827166
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 84.24805534183496,
+   "t2LockedPct": 237.3760856709188,
+   "crossCheckMaxDvmPu": 3.2085445411667024e-14,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 687.0,
+     "measuredA": 815.7687520836208,
+     "picksUp": true
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 458.0,
+     "block": {
+      "setPu": 2.14e-05,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 815.7687520836208,
+     "measuredPu": 0.7049205627827166,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1310.0,
+     "measuredA": 1631.5374638248163,
+     "picksUp": true
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 869.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1631.5374638248163,
+     "measuredPu": 0.7049205627827166,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 261.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 489.46123914744516,
+     "measuredPu": 0.7049205627827166,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 391.0,
+     "measuredA": 489.46123914744516,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 489.46123914744516,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "BC10 充电/过流",
+    "T2L 低压侧过流",
+    "T2H 高压侧过流（不带复压）",
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S3-base",
+   "scheme": "S3",
+   "combo": "M1+M2",
+   "sourceEmf": "setpoint",
+   "emfPu": 1.0,
+   "baseMode": "G01",
+   "postMode": "G31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 0.9351506944795419,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.6636606324191282,
+   "lockedMinBus": "F1",
+   "motorPu": {
+    "M1": 0.6648921685023764,
+    "M2": 0.6648921685023764
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 90.00402181872259,
+   "t2LockedPct": 225.86988417710455,
+   "crossCheckMaxDvmPu": 1.7719159473017498e-13,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 687.0,
+     "measuredA": 776.2264192349984,
+     "picksUp": true
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 458.0,
+     "block": {
+      "setPu": 2.14e-05,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 776.2264192349984,
+     "measuredPu": 0.6648921685023764,
+     "picksUpTr4": false,
+     "picksUpAtBlock": true,
+     "picksUp": true
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1310.0,
+     "measuredA": 1552.452838470011,
+     "picksUp": true
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 869.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1552.452838470011,
+     "measuredPu": 0.6648921685023764,
+     "picksUpTr4": true,
+     "picksUpAtBlock": true,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 261.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 465.735851541003,
+     "measuredPu": 0.6648921685023764,
+     "picksUpTr4": true,
+     "picksUpAtBlock": true,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 391.0,
+     "measuredA": 465.735851541003,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 465.735851541003,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "BC10 充电/过流",
+    "BC10 复压闭锁过流（电流元件）",
+    "T2L 低压侧过流",
+    "T2L 低压侧复压过流（电流元件）",
+    "T2H 高压侧复压过流（电流元件）",
+    "T2H 高压侧过流（不带复压）",
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S3-stress",
+   "scheme": "S3",
+   "combo": "M1",
+   "sourceEmf": "pre-event",
+   "emfPu": 1.0371783019491965,
+   "baseMode": "G01",
+   "postMode": "G31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 1.0032537358741307,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.8161986840145762,
+   "lockedMinBus": "F2",
+   "motorPu": {
+    "M1": 0.8186783998149695
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 91.81820082002345,
+   "t2LockedPct": 163.4691796816228,
+   "crossCheckMaxDvmPu": 1.894040480010517e-13,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 687.0,
+     "measuredA": 946.6540514238472,
+     "picksUp": true
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 458.0,
+     "block": {
+      "setPu": 2.14e-05,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 946.6540514238472,
+     "measuredPu": 0.8186783998149695,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1310.0,
+     "measuredA": 1123.5592249213337,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 869.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1123.5592249213337,
+     "measuredPu": 0.8186783998149695,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 261.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 337.06776747640083,
+     "measuredPu": 0.8186783998149695,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 391.0,
+     "measuredA": 337.06776747640083,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 337.06776747640083,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "BC10 充电/过流",
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S3-stress",
+   "scheme": "S3",
+   "combo": "M1",
+   "sourceEmf": "setpoint",
+   "emfPu": 1.0,
+   "baseMode": "G01",
+   "postMode": "G31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 0.9602875806336995,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.782709415041189,
+   "lockedMinBus": "F2",
+   "motorPu": {
+    "M1": 0.7854266080981024
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 96.08336553398897,
+   "t2LockedPct": 162.49990620281264,
+   "crossCheckMaxDvmPu": 6.195044477408373e-14,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 687.0,
+     "measuredA": 913.618525908096,
+     "picksUp": true
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 458.0,
+     "block": {
+      "setPu": 2.14e-05,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 913.618525908096,
+     "measuredPu": 0.7854266080981024,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1310.0,
+     "measuredA": 1116.8971974938422,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 869.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1116.8971974938422,
+     "measuredPu": 0.7854266080981024,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 261.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 335.0691592481529,
+     "measuredPu": 0.7854266080981024,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 391.0,
+     "measuredA": 335.0691592481529,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 335.0691592481529,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "BC10 充电/过流",
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S3-stress",
+   "scheme": "S3",
+   "combo": "M1+M2",
+   "sourceEmf": "pre-event",
+   "emfPu": 1.0371783019491965,
+   "baseMode": "G01",
+   "postMode": "G31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 1.0032537358741307,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.7024946890479652,
+   "lockedMinBus": "F1",
+   "motorPu": {
+    "M1": 0.70404703290663,
+    "M2": 0.70404703290663
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 91.81820082002345,
+   "t2LockedPct": 227.5642114045391,
+   "crossCheckMaxDvmPu": 5.162537064506978e-14,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 687.0,
+     "measuredA": 835.4440622980285,
+     "picksUp": true
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 458.0,
+     "block": {
+      "setPu": 2.14e-05,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 835.4440622980285,
+     "measuredPu": 0.70404703290663,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1310.0,
+     "measuredA": 1564.098318003994,
+     "picksUp": true
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 869.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1564.098318003994,
+     "measuredPu": 0.70404703290663,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 261.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 469.2294954011984,
+     "measuredPu": 0.70404703290663,
+     "picksUpTr4": false,
+     "picksUpAtBlock": false,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 391.0,
+     "measuredA": 469.2294954011984,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 469.2294954011984,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "BC10 充电/过流",
+    "T2L 低压侧过流",
+    "T2H 高压侧过流（不带复压）",
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S3-stress",
+   "scheme": "S3",
+   "combo": "M1+M2",
+   "sourceEmf": "setpoint",
+   "emfPu": 1.0,
+   "baseMode": "G01",
+   "postMode": "G31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [
+    "LOAD_X1",
+    "LOAD_X2"
+   ],
+   "converged": true,
+   "runningMinPu": 0.9602875806336995,
+   "runningMinBus": "F1",
+   "lockedMinPu": 0.6760027059348984,
+   "lockedMinBus": "F1",
+   "motorPu": {
+    "M1": 0.6776166213405516,
+    "M2": 0.6776166213405516
+   },
+   "verdict": {
+    "0.85": "below",
+    "0.8": "below"
+   },
+   "t2RunningPct": 96.08336553398897,
+   "t2LockedPct": 221.21457940181273,
+   "crossCheckMaxDvmPu": 6.195044477408373e-14,
+   "island": null,
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "充电/过流",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 687.0,
+     "measuredA": 811.1330627926374,
+     "picksUp": true
+    },
+    {
+     "relay": "BC10",
+     "function": "复压闭锁过流（电流元件）",
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 458.0,
+     "block": {
+      "setPu": 2.14e-05,
+      "hiPu": 0.7,
+      "status": "有解",
+      "lowSide": false,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 811.1330627926374,
+     "measuredPu": 0.6776166213405516,
+     "picksUpTr4": false,
+     "picksUpAtBlock": true,
+     "picksUp": true
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧过流",
+     "tS": 1.2,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 1310.0,
+     "measuredA": 1520.4559162655526,
+     "picksUp": true
+    },
+    {
+     "relay": "T2L",
+     "function": "低压侧复压过流（电流元件）",
+     "tS": 1.2,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 869.0,
+     "block": {
+      "setPu": 0.7,
+      "basis": "tr4 未单列低电压元件，取 u_lv_block_pu"
+     },
+     "measuredA": 1520.4559162655526,
+     "measuredPu": 0.6776166213405516,
+     "picksUpTr4": true,
+     "picksUpAtBlock": true,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧复压过流（电流元件）",
+     "tS": 1.5,
+     "status": "有解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 261.0,
+     "block": {
+      "setPu": null,
+      "hiPu": 0.7,
+      "status": "无解",
+      "lowSide": true,
+      "basis": "tr4 低电压元件推荐值；上限 0.7 U_n"
+     },
+     "measuredA": 456.1367748796658,
+     "measuredPu": 0.6776166213405516,
+     "picksUpTr4": true,
+     "picksUpAtBlock": true,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "高压侧过流（不带复压）",
+     "tS": 1.5,
+     "status": "部分方式无解",
+     "zone": "3",
+     "kind": "oc",
+     "setA": 391.0,
+     "measuredA": 456.1367748796658,
+     "picksUp": true
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "3",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 456.1367748796658,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "BC10 充电/过流",
+    "BC10 复压闭锁过流（电流元件）",
+    "T2L 低压侧过流",
+    "T2L 低压侧复压过流（电流元件）",
+    "T2H 高压侧复压过流（电流元件）",
+    "T2H 高压侧过流（不带复压）",
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S4-base",
+   "scheme": "S4",
+   "combo": "M1",
+   "sourceEmf": null,
+   "emfPu": null,
+   "baseMode": "I01",
+   "postMode": "I31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [],
+   "converged": true,
+   "runningMinPu": 0.9700454688165243,
+   "runningMinBus": "X1",
+   "lockedMinPu": 0.9249589582965848,
+   "lockedMinBus": "X2",
+   "motorPu": {
+    "M1": 0.9287025041867263
+   },
+   "verdict": {
+    "0.85": "ok",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 63.79221306603493,
+   "t2LockedPct": 97.94038093982034,
+   "crossCheckMaxDvmPu": 1.0880185641326534e-14,
+   "island": {
+    "sourceMVA": 11.795077306949867,
+    "gridFormingLimitMVA": 75.0,
+    "gridFormingSources": [
+     "ESS1",
+     "ESS2"
+    ],
+    "converterLimitExceeded": false
+   },
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "低电压（电压型后备）",
+     "tS": 0.9,
+     "status": "有解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": 1.45e-05,
+     "measuredPu": 0.9287025041867263,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "低电压（电压型后备）",
+     "tS": 1.5,
+     "status": "无解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": null,
+     "measuredPu": 0.9966696614144879,
+     "picksUp": null
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "1",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 201.94966178621328,
+     "picksUp": false
+    }
+   ],
+   "picksUp": []
+  },
+  {
+   "case": "S4-base",
+   "scheme": "S4",
+   "combo": "M1+M2",
+   "sourceEmf": null,
+   "emfPu": null,
+   "baseMode": "I01",
+   "postMode": "I31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [],
+   "converged": true,
+   "runningMinPu": 0.9700454688165243,
+   "runningMinBus": "X1",
+   "lockedMinPu": 0.8856117274456258,
+   "lockedMinBus": "X1",
+   "motorPu": {
+    "M1": 0.8886012734064839,
+    "M2": 0.8886012734064839
+   },
+   "verdict": {
+    "0.85": "ok",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 63.79221306603493,
+   "t2LockedPct": 139.63271209376023,
+   "crossCheckMaxDvmPu": 1.0880185641326534e-14,
+   "island": {
+    "sourceMVA": 16.947552687678574,
+    "gridFormingLimitMVA": 75.0,
+    "gridFormingSources": [
+     "ESS1",
+     "ESS2"
+    ],
+    "converterLimitExceeded": false
+   },
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "低电压（电压型后备）",
+     "tS": 0.9,
+     "status": "有解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": 1.45e-05,
+     "measuredPu": 0.8886012734064839,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "低电压（电压型后备）",
+     "tS": 1.5,
+     "status": "无解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": null,
+     "measuredPu": 0.9953693861628093,
+     "picksUp": null
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "1",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 287.9177996964643,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "T2H 过负荷（信号）"
+   ]
+  },
+  {
+   "case": "S4-stress",
+   "scheme": "S4",
+   "combo": "M1",
+   "sourceEmf": null,
+   "emfPu": null,
+   "baseMode": "I01",
+   "postMode": "I31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [],
+   "converged": true,
+   "runningMinPu": 0.9651380111362454,
+   "runningMinBus": "X1",
+   "lockedMinPu": 0.920798257254426,
+   "lockedMinBus": "X2",
+   "motorPu": {
+    "M1": 0.9251241444100967
+   },
+   "verdict": {
+    "0.85": "ok",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 73.73563774719373,
+   "t2LockedPct": 106.05539702254706,
+   "crossCheckMaxDvmPu": 5.773159728050814e-15,
+   "island": {
+    "sourceMVA": 12.825408204657023,
+    "gridFormingLimitMVA": 75.0,
+    "gridFormingSources": [
+     "ESS1",
+     "ESS2"
+    ],
+    "converterLimitExceeded": false
+   },
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "低电压（电压型后备）",
+     "tS": 0.9,
+     "status": "有解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": 1.45e-05,
+     "measuredPu": 0.9251241444100967,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "低电压（电压型后备）",
+     "tS": 1.5,
+     "status": "无解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": null,
+     "measuredPu": 0.9963933790860305,
+     "picksUp": null
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "1",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 218.68254292850065,
+     "picksUp": false
+    }
+   ],
+   "picksUp": []
+  },
+  {
+   "case": "S4-stress",
+   "scheme": "S4",
+   "combo": "M1+M2",
+   "sourceEmf": null,
+   "emfPu": null,
+   "baseMode": "I01",
+   "postMode": "I31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "hour": 7,
+   "shed": [],
+   "converged": true,
+   "runningMinPu": 0.9651380111362454,
+   "runningMinBus": "X1",
+   "lockedMinPu": 0.8822682743352154,
+   "lockedMinBus": "X2",
+   "motorPu": {
+    "M1": 0.8857885859724466,
+    "M2": 0.8857885859724466
+   },
+   "verdict": {
+    "0.85": "ok",
+    "0.8": "ok"
+   },
+   "t2RunningPct": 73.73563774719373,
+   "t2LockedPct": 145.56606093066554,
+   "crossCheckMaxDvmPu": 5.773159728050814e-15,
+   "island": {
+    "sourceMVA": 17.700147025991992,
+    "gridFormingLimitMVA": 75.0,
+    "gridFormingSources": [
+     "ESS1",
+     "ESS2"
+    ],
+    "converterLimitExceeded": false
+   },
+   "elements": [
+    {
+     "relay": "BC10",
+     "function": "低电压（电压型后备）",
+     "tS": 0.9,
+     "status": "有解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": 1.45e-05,
+     "measuredPu": 0.8857885859724466,
+     "picksUp": false
+    },
+    {
+     "relay": "T2H",
+     "function": "低电压（电压型后备）",
+     "tS": 1.5,
+     "status": "无解",
+     "zone": "1",
+     "kind": "uv",
+     "setPu": null,
+     "measuredPu": 0.9951207238032651,
+     "picksUp": null
+    },
+    {
+     "relay": "T2H",
+     "function": "过负荷（信号）",
+     "tS": 9.0,
+     "status": "有解",
+     "zone": "1",
+     "kind": "overload",
+     "setA": 228.0,
+     "measuredA": 300.15215879711866,
+     "picksUp": true
+    }
+   ],
+   "picksUp": [
+    "T2H 过负荷（信号）"
+   ]
+  }
+ ]
+}

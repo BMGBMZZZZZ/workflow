@@ -284,7 +284,7 @@
    "min"
   ],
   "lvTolPercent": 10,
-  "tkS": 3.0,
+  "tkS": 1.9,
   "converterMinK": {
    "PV1": 0.0,
    "PV2": 0.0,
@@ -295,71 +295,141 @@
    {
     "bus": "S1",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.9,
+    "clearingBasis": "T_k = 后备保护 1.8 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 35 kV 级相间故障后备元件最长时间：1#电源出线 TL-O1 低电压（电压型后备） 1.8 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "L1",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.6,
+    "clearingBasis": "T_k = 后备保护 1.5 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 10.5 kV 级相间故障后备元件最长时间：1#主变进线 TR-I1（高压侧） 低电压（电压型后备） 1.5 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "F1",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.6,
+    "clearingBasis": "T_k = 后备保护 1.5 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 10.5 kV 级相间故障后备元件最长时间：1#主变进线 TR-I1（高压侧） 低电压（电压型后备） 1.5 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "X1",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.6,
+    "clearingBasis": "T_k = 后备保护 1.5 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 10.5 kV 级相间故障后备元件最长时间：1#主变进线 TR-I1（高压侧） 低电压（电压型后备） 1.5 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "S2",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.9,
+    "clearingBasis": "T_k = 后备保护 1.8 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 35 kV 级相间故障后备元件最长时间：1#电源出线 TL-O1 低电压（电压型后备） 1.8 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "L2",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.6,
+    "clearingBasis": "T_k = 后备保护 1.5 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 10.5 kV 级相间故障后备元件最长时间：1#主变进线 TR-I1（高压侧） 低电压（电压型后备） 1.5 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "F2",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.6,
+    "clearingBasis": "T_k = 后备保护 1.5 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 10.5 kV 级相间故障后备元件最长时间：1#主变进线 TR-I1（高压侧） 低电压（电压型后备） 1.5 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "X2",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.6,
+    "clearingBasis": "T_k = 后备保护 1.5 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 10.5 kV 级相间故障后备元件最长时间：1#主变进线 TR-I1（高压侧） 低电压（电压型后备） 1.5 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "H1",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.9,
+    "clearingBasis": "T_k = 后备保护 1.8 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 35 kV 级相间故障后备元件最长时间：1#电源出线 TL-O1 低电压（电压型后备） 1.8 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "H2",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.9,
+    "clearingBasis": "T_k = 后备保护 1.8 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 35 kV 级相间故障后备元件最长时间：1#电源出线 TL-O1 低电压（电压型后备） 1.8 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "PV1",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.9,
+    "clearingBasis": "T_k = 后备保护 1.8 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 35 kV 级相间故障后备元件最长时间：1#电源出线 TL-O1 低电压（电压型后备） 1.8 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "PV2",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.9,
+    "clearingBasis": "T_k = 后备保护 1.8 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 35 kV 级相间故障后备元件最长时间：1#电源出线 TL-O1 低电压（电压型后备） 1.8 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "ESS1",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.9,
+    "clearingBasis": "T_k = 后备保护 1.8 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 35 kV 级相间故障后备元件最长时间：1#电源出线 TL-O1 低电压（电压型后备） 1.8 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    },
    {
     "bus": "ESS2",
     "ratingKA": 31.5,
+    "peakKA": 80.0,
+    "thermalKA": 31.5,
+    "thermalS": 3.0,
+    "clearingS": 1.9,
+    "clearingBasis": "T_k = 后备保护 1.8 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 35 kV 级相间故障后备元件最长时间：1#电源出线 TL-O1 低电压（电压型后备） 1.8 s（tr4 results/S4/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）",
     "basis": "tr4 schemes/base.json equipment：图册：开关柜 31.5 kA/3 s；CT 取图册多变比的上档。峰值耐受按 2.5 倍取 80 kA 为假设。"
    }
   ],

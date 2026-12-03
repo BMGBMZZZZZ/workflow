@@ -13,8 +13,10 @@ voltage / loading       hard      全年逐段潮流（正常方式）
 n1.voltage / n1.loading hard      N-1 事故后稳态
 n1.collapse             hard      N-1 后孤网失去全部构网源，或事故后状态无法建立
 notConverged            hard      潮流不收敛
-sc.rating               hard      最大短路电流超过设备额定值
-sc.margin               margin    最大短路电流超过额定值的 marginWarnPct（默认 90%）
+sc.rating               hard      最大短路电流 I″k 超过设备额定开断电流
+sc.peak                 hard      最大峰值电流 i_p 超过额定峰值耐受（关合）电流（binding 给出 peakKA 时）
+sc.thermal              hard      热等效短路电流 I_th 超过短时耐受允许值（binding 给出 thermalKA 时）
+sc.margin               margin    上面三项超过各自允许值的 marginWarnPct（默认 90%）
 protection.sensitivity  hard      保护灵敏系数低于门槛
 pipeline                hard      流水线不变量不成立，或算例在该措施下跑不通
 =====================  ========  =====================================================
@@ -104,6 +106,18 @@ def collect(out_dir: Path) -> list[dict]:
         elif pct > warn:
             v.append({"kind": "sc.margin", "severity": "margin", "key": f"sc.margin|{e['bus']}", "value": e["maxIkssKA"],
                       "limit": e["ratingKA"] * warn / 100.0, "excess": (pct - warn) / 100.0})
+    for e in rep.get("equipment", []):
+        for key, val, lim in (("peak", "maxIpKA", "ratedKA"), ("thermal", "maxIthKA", "allowedKA")):
+            x = e.get(key)
+            if not x or x.get(val) is None:
+                continue
+            pct = 100.0 * x[val] / x[lim]
+            if pct > 100.0:
+                v.append({"kind": f"sc.{key}", "severity": "hard", "key": f"sc.{key}|{e['bus']}", "value": x[val],
+                          "limit": x[lim], "excess": pct / 100.0 - 1.0})
+            elif pct > warn:
+                v.append({"kind": "sc.margin", "severity": "margin", "key": f"sc.margin|{e['bus']}|{key}", "value": x[val],
+                          "limit": x[lim] * warn / 100.0, "excess": (pct - warn) / 100.0})
     for p in rep.get("protection", []):
         if p.get("status") == "insufficient":
             v.append({"kind": "protection.sensitivity", "severity": "hard", "key": f"protection.sensitivity|{p['id']}",

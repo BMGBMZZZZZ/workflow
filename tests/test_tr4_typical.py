@@ -433,7 +433,8 @@ def test_off_grid_cases_have_no_pcc():
 def test_converted_cases_keep_provenance():
     """转换算例须能追到 tr4 的提交和输入文件哈希。"""
     off = [f"{s}-{sc}" for s in ("S2", "S4", "S6", "S8") for sc in ("base", "stress")]
-    for d in ["S1-base", "S1-stress", "S3-base", "S5-base", "S7-base", "S7-stress", "S7-island-base", "S7-island-stress"] + off:
+    for d in ["S1-base", "S1-stress", "S3-base", "S3-stress", "S5-base", "S7-base", "S7-stress", "S7-island-base",
+              "S7-island-stress"] + off:
         p = json.loads((CASES / d / "provenance.json").read_text(encoding="utf-8"))
         assert p["source"]["repo"] == "BMGBMZZZZZ/cases" and len(p["source"]["commit"] or "") == 40
         assert "schemes/base.json" in p["inputs"]
@@ -457,7 +458,7 @@ def test_transfer_intertrip_decided_by_remaining_trafo():
 
     exp = {"S1": "intertrip", "S3": "intertrip", "S2": "no_intertrip", "S4": "no_intertrip",
            "S5": "not_applicable", "S6": "not_applicable", "S7": "not_applicable", "S8": "not_applicable"}
-    dirs = {"S1": ["S1-base", "S1-stress"], "S2": ["S2-base", "S2-stress"], "S3": ["S3-base"],
+    dirs = {"S1": ["S1-base", "S1-stress"], "S2": ["S2-base", "S2-stress"], "S3": ["S3-base", "S3-stress"],
             "S4": ["S4-base", "S4-stress"], "S5": ["S5-base"], "S6": ["S6-base", "S6-stress"],
             "S7": ["S7-base", "S7-stress", "S7-island-base", "S7-island-stress"], "S8": ["S8-base", "S8-stress"]}
     for sid, ds in dirs.items():
@@ -597,3 +598,29 @@ def test_motors_grid_connected_iec_and_validation(tmp_path):
         p.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
         with pytest.raises(binding.BindingError, match=msg):
             binding.load(p)
+
+
+def test_equipment_withstand_ratings_and_clearing_times():
+    """【v6】决定 2(a)：设备校核加峰值耐受和短时耐受。额定值取 tr4 base.json equipment（开关柜 31.5 kA/3 s，
+    峰值耐受 80 kA 为 tr4 的 2.5 倍假设）；T_k = 后备保护最长动作时间 + 0.1 s（假设）。
+
+    后备保护（tr4 07_settings.csv，按电压等级取相间故障后备元件最长时间）：并网方案 35 kV 为并网进线过流Ⅲ段（外网侧
+    供给）2.1 s、10 kV 为主变高压侧复压过流 1.5 s；纯离网方案没有相间过流，取电压型后备：35 kV 联络线 1.8 s、10 kV
+    主变 1.5 s；S8 只有 10 kV，集电线 1.2 s。结果表 ithKA 的 tkS 取最大 T_k（v5 误取 T_kr = 3 s）。"""
+    exp = {"S1-base": {35.0: 2.2, 10.5: 1.6}, "S3-stress": {35.0: 2.2, 10.5: 1.6}, "S2-base": {35.0: 1.9, 10.5: 1.6},
+           "S7-island-base": {10.5: 1.6}, "S8-base": {10.5: 1.3}}
+    from wf import binding
+
+    for d, tk in exp.items():
+        bd = binding.load(CASES / d / "binding.json")       # 同时过一遍绑定校验（额定值为正、三项同时给出）
+        b = bd.binding
+        kv = {str(r["name"]): float(r["vn_kv"]) for _, r in bd.net.bus.iterrows()}
+        eq = b["shortCircuit"]["equipment"]
+        assert {e["bus"] for e in eq} == set(b["islandBuses"]), d
+        for e in eq:
+            assert (e["ratingKA"], e["peakKA"], e["thermalKA"], e["thermalS"]) == (31.5, 80.0, 31.5, 3.0), d
+            assert e["clearingS"] == pytest.approx(tk[float(kv[e["bus"]])]), (d, e["bus"])
+            assert "DL/T 5222" in e["clearingBasis"] and "假设" in e["clearingBasis"]
+        assert b["shortCircuit"]["tkS"] == pytest.approx(max(tk.values()))
+        assert _case(d, "provenance.json")["tBreakS"] == 0.1
+    assert _case("S3-stress", "provenance.json")["capSteps"] == {"VC1": 1, "VC2": 1}

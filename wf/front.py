@@ -89,7 +89,7 @@ border-radius:8px;padding:6px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,
 <h2>校核发现</h2><div class="card"><div class="scroll"><table id="findings"></table></div></div>
 <h2>潮流代表点</h2><div class="card"><div class="scroll"><table id="pf"></table></div></div>
 <h2>短路断面（IEC 60909-0:2016）</h2><div class="card"><div class="scroll"><table id="sc"></table></div></div>
-<h2>保护灵敏度与设备开断能力</h2><div class="card"><div class="scroll"><table id="prot"></table></div><div class="scroll"><table id="equip" style="margin-top:12px"></table></div></div>
+<h2>保护灵敏度与设备短路耐受（开断、峰值、短时）</h2><div class="card"><div class="scroll"><table id="prot"></table></div><div class="scroll"><table id="equip" style="margin-top:12px"></table></div></div>
 <h2>来源与版本</h2><div class="card"><div class="scroll"><table id="prov"></table></div></div>
 </main><div id="tip"></div>
 <script type="application/json" id="bundle">__BUNDLE__</script>
@@ -175,8 +175,15 @@ $('sc').innerHTML='<tr><th>方式</th><th>时长 h</th><th>在线源</th><th>PCC
 $('prot').innerHTML='<tr><th>保护</th><th>故障点</th><th>动作值 A</th><th>门槛</th><th>各断面灵敏系数</th><th>结论</th></tr>'+B.network.protection.map(p=>
  `<tr><td>${esc(p.id)}</td><td>${esc(p.faultBus)}</td><td>${fx(p.pickupA,0)}</td><td>${fx(p.kSenMin,2)}</td><td>${p.sections.map(s=>`${esc(s.mode)}（${fx(s.hours,3)} h）: ${s.kSen==null?'—':fx(s.kSen,2)}${s.method&&s.method.startsWith('converter')?'*':''}`).join('<br>')}</td>`+
  `<td>${p.status==='ok'?'✓ 满足':p.status==='insufficient'?'✕ 不足':'? 未知'}</td></tr>`).join('');
-$('equip').innerHTML='<tr><th>母线</th><th>额定开断 kA</th><th>最大 Ik″ kA</th><th>裕度 kA</th><th>结论</th><th>依据</th></tr>'+B.network.equipment.map(e=>
- `<tr><td>${esc(e.bus)}</td><td>${fx(e.ratingKA,1)}</td><td>${fx(e.maxIkssKA)}${(e.method||'').startsWith('estimate')?' ≈':''}</td><td>${fx(e.marginKA)}</td><td>${e.status==='ok'?'✓':e.status==='violated'?'✕':'?'} ${esc(e.status)}</td><td>${esc(e.basis||'')}</td></tr>`).join('');
+const okm=s=>s==='ok'?'✓':s==='violated'?'✕':'?';
+const est=m=>(m||'').startsWith('estimate')?' ≈':'';
+$('equip').innerHTML='<tr><th>母线</th><th>额定开断 kA</th><th>最大 Ik″ kA</th><th>开断</th><th>峰值耐受 kA</th><th>最大 i<sub>p</sub> kA</th><th>峰值</th><th>T<sub>k</sub> s</th><th>允许 I<sub>th</sub> kA</th><th>最大 I<sub>th</sub> kA</th><th>短时耐受</th><th>依据</th></tr>'+B.network.equipment.map(e=>{
+ const p=e.peak||{},t=e.thermal||{};
+ return `<tr><td>${esc(e.bus)}</td><td>${fx(e.ratingKA,1)}</td><td>${fx(e.maxIkssKA)}${est(e.method)}</td><td>${okm(e.status)} ${esc(e.status)}</td>`+
+ (e.peak?`<td>${fx(p.ratedKA,1)}</td><td>${fx(p.maxIpKA)}${est(p.method)}</td><td>${okm(p.status)}</td>`:'<td colspan="3" style="color:var(--ink2)">未给额定值</td>')+
+ (e.thermal?`<td>${fx(t.tkS,2)}</td><td>${fx(t.allowedKA,2)}</td><td>${fx(t.maxIthKA)}${est(t.method)}</td><td>${okm(t.status)}</td>`:'<td colspan="4" style="color:var(--ink2)">未给额定值</td>')+
+ `<td>${esc(e.basis||'')}${e.clearingBasis?'<br>'+esc(e.clearingBasis):''}</td></tr>`}).join('')+
+ `<tr><td colspan="12" style="color:var(--ink2)">i<sub>p</sub> 按 perunit 口径：√2·(κ·I″k,电压源 + I″k,变流器)，变流器部分不乘 κ。I<sub>th</sub> = I″k·√(m+n)，n = 1，T<sub>k</sub> 为故障持续时间（后备保护动作时间 + 断路器全分闸时间）；允许值按 IEC 60865-1：T<sub>k</sub> ≤ T<sub>kr</sub> 取 I<sub>thr</sub>，否则 I<sub>thr</sub>·√(T<sub>kr</sub>/T<sub>k</sub>)。≈ 为限流估算断面。</td></tr>`;
 $('prov').innerHTML='<tr><th>仓库</th><th>使用的提交</th><th>固定的提交</th><th>一致</th></tr>'+Object.entries(B.provenance.repos).map(([n,r])=>
  `<tr><td>${esc(n)}</td><td class="mono">${esc((r.sha||'—').slice(0,12))}</td><td class="mono">${esc((r.pinned||'').slice(0,12))}</td><td>${r.matchesPin===true?'✓':r.matchesPin===false?'✕':'—'}</td></tr>`).join('')+
  `<tr><td>模型键</td><td class="mono" colspan="3">${esc(JSON.stringify(B.network.keys))}</td></tr>`;

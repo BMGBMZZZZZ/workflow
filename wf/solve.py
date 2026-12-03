@@ -246,6 +246,33 @@ def motor_z_ohm(row) -> float:
     return float(row["vn_kv"]) ** 2 / (float(row["lrc_pu"]) * srm)
 
 
+def kappa_rx(rx: float) -> float:
+    """IEC 60909-0:2016 峰值系数 κ = 1.02 + 0.98·e^(−3R/X)。"""
+    return 1.02 + 0.98 * math.exp(-3.0 * float(rx))
+
+
+def thermal_m(kappa: float | None, f_hz: float, tk_s: float) -> float:
+    """IEC 60909-0:2016 热等效电流 I_th = I″k·√(m + n) 中的直流分量热效应系数（式号与所在章节、附录未核对）：
+    m = [e^(4·f·T_k·ln(κ−1)) − 1] / (2·f·T_k·ln(κ−1))。
+
+    ``kappa`` 为 None（没有电压源支路，只有变流器）时没有直流分量，m = 0。κ→2 时取极限 m→2
+    （直流分量不衰减）。perunit 和 pandapower 3.5.6 在 κ > 1.99 时令 m = 0，偏小；κ ≤ 1.99 时与本函数一致。"""
+    if kappa is None or kappa <= 1.0:
+        return 0.0
+    if kappa >= 2.0:
+        return 2.0
+    x = 2.0 * f_hz * tk_s * math.log(kappa - 1.0)
+    return 2.0 if x == 0.0 else (math.exp(2.0 * x) - 1.0) / x
+
+
+def allowed_ith_ka(thermal_ka: float, thermal_s: float, tk_s: float) -> float:
+    """IEC 60865-1:2011 第 7 章（条款号未逐条核对）：T_k ≤ T_kr 时 I_th ≤ I_thr；T_k > T_kr 时 I_th ≤ I_thr·√(T_kr/T_k)。
+
+    T_k ≤ T_kr 时不按时间折算放宽（I²t 等效只在 T_k > T_kr 时用）；DL/T 5222 按热效应 Q_k ≤ I_t²·t 校核，
+    T_k < T_kr 时比本式宽松，结果里另给出 ``jouleKA2s`` 与 ``ratedJouleKA2s`` 供对照。"""
+    return thermal_ka if tk_s <= thermal_s else thermal_ka * math.sqrt(thermal_s / tk_s)
+
+
 # ---------------------------------------------------------------- switch currents
 # 母线-母线开关（母联、分段、并网点进线开关）在潮流里是零阻抗短接，求解器不给出其电流。
 # 这里按基尔霍夫电流定律求：开关一侧“母线组”（经其余闭合母线开关相连的母线）上全部元件的功率之和，
@@ -401,6 +428,9 @@ def converter_estimate(b: Bound, net, energized: list[str], which: str) -> dict:
     "max" also adds the bound asynchronous motors in service on an energized bus: I″_kM = c·U_n/(√3·Z_M)
     (IEC 60909-0 motor impedance, network impedance between motor and fault neglected, so again an upper bound);
     "min" leaves motors out, as IEC 60909-0 does for minimum short-circuit currents.
+    "max" gives the peak current too, in perunit's convention (converters carry no decaying DC component,
+    so their part is not multiplied by κ): i_p = √2·(Σ k·I_r + Σ κ_M·I″_kM), κ_M from the motor's own R/X;
+    ``motorKappa`` is the largest κ_M, for the factor m of the thermal current.
     """
     kmin = b.binding.get("shortCircuit", {}).get("converterMinK", {})
     contrib = []
@@ -432,12 +462,16 @@ def converter_estimate(b: Bound, net, energized: list[str], which: str) -> dict:
                 continue
             vn = float(net.bus.at[bus, "vn_kv"])
             c = 1.1 if vn > 1.0 else (1.05 if lv_tol == 6 else 1.1)   # IEC 60909-0 c_max
-            motors.append((mid, c * vn / (SQ3 * motor_z_ohm(net.motor.loc[i])), vn, mo["loadId"]))
+            motors.append((mid, c * vn / (SQ3 * motor_z_ohm(net.motor.loc[i])), vn, mo["loadId"],
+                           kappa_rx(float(net.motor.at[i, "rx"]))))
     buses = {}
     for name in energized:
         vn_f = float(net.bus.at[b.bus_index(name), "vn_kv"])
-        buses[name] = {"ikssKA": sum(ika * vn / vn_f for _, ika, vn, _ in contrib)
-                       + sum(ika * vn / vn_f for _, ika, vn, _ in motors)}
+        conv = sum(ika * vn / vn_f for _, ika, vn, _ in contrib)
+        mot = sum(ika * vn / vn_f for _, ika, vn, _, _ in motors)
+        buses[name] = {"ikssKA": conv + mot}
+        if which == "max":
+            buses[name]["ipKA"] = math.sqrt(2.0) * (conv + sum(kap * ika * vn / vn_f for _, ika, vn, _, kap in motors))
     method = "converter current limit k·Ir, in-phase sum (not IEC 60909-0)"
     if motors:
         method = "converter current limit k·Ir + asynchronous motors c·Un/(√3·Z_M), in-phase sum (not IEC 60909-0)"
@@ -445,7 +479,9 @@ def converter_estimate(b: Bound, net, energized: list[str], which: str) -> dict:
            "sources": [{"id": sid, "k": k, "irKA": ika / k, "vnKv": vn} for sid, ika, vn, k in contrib],
            "buses": buses}
     if motors:
-        out["motors"] = [{"id": mid, "loadId": lid, "ikssKA": ika, "vnKv": vn} for mid, ika, vn, lid in motors]
+        out["motors"] = [{"id": mid, "loadId": lid, "ikssKA": ika, "vnKv": vn, "kappa": kap}
+                         for mid, ika, vn, lid, kap in motors]
+        out["motorKappa"] = max(kap for *_, kap in motors)
     return out
 
 
@@ -578,6 +614,30 @@ def relay_currents(b: Bound, actual: dict, energized: list[str], which: str, opt
     return out
 
 
+def thermal_at_clearing(b: Bound, actual: dict, energized: list[str], engine: str, opts: dict) -> list[dict]:
+    """设备热稳定校核用的 I_th：按 ``shortCircuit.equipment[].clearingS``（故障持续时间 T_k）分组，
+    每组用该 T_k 重算一次最大方式（同一求解器、同一断面），取组内母线的 ``ith_ka``。
+
+    结果表 ``buses[].ithKA`` 按全局 ``tkS`` 算，各母线 T_k 不同时不能直接用于校核，所以另算。"""
+    groups: dict[float, list[str]] = {}
+    for eq in opts.get("equipment", []):
+        if eq.get("thermalKA") is None or eq["bus"] not in energized:
+            continue
+        groups.setdefault(float(eq["clearingS"]), []).append(eq["bus"])
+    out = []
+    for tk, buses in sorted(groups.items()):
+        net = build_sc_variant(b, actual)
+        run = run_sc(net, engine, "max", {**opts, "tkS": tk})
+        rec = {"tkS": tk, "status": run["status"], "buses": {}}
+        if run["status"] == "ok":
+            tab = _sc_table(b, net, buses)
+            rec["buses"] = {n: tab[n].get("ithKA") for n in buses if n in tab}
+        else:
+            rec["error"] = run.get("error")
+        out.append(rec)
+    return out
+
+
 def _sc_table(b: Bound, net, energized: list[str]) -> dict:
     out = {}
     res = net.res_bus_sc
@@ -655,6 +715,10 @@ def solve_sections(b: Bound, points: list[dict], cases: list[dict], *, engine: s
                     rc = relay_currents(b, case["actual"], energized, which, sc_opts, engine, cross_check)
                     if rc:
                         res["relayCurrents"] = rc
+            if run["status"] == "ok" and which == "max":
+                ith = thermal_at_clearing(b, case["actual"], energized, engine, sc_opts)
+                if ith:
+                    res["ithAtClearing"] = ith
             res["converterEstimate"] = converter_estimate(b, net, energized, which)
             if run["status"] != "ok" and which == "min":
                 re_ = converter_relay_estimate(b, net, case["actual"], energized, which, sc_opts)
@@ -681,27 +745,74 @@ def solve_sections(b: Bound, points: list[dict], cases: list[dict], *, engine: s
             "protection": protection_check(b, sc_out)}
 
 
+class _Worst:
+    """各断面里的最大值及其所在断面、取值方法。"""
+
+    def __init__(self):
+        self.v, self.sig, self.how = None, None, None
+
+    def add(self, v, sig, how):
+        if v is not None and math.isfinite(v) and (self.v is None or v > self.v):
+            self.v, self.sig, self.how = float(v), sig, how
+
+
 def equipment_check(b: Bound, sc_rows: list[dict]) -> list[dict]:
-    """开断校核：各断面最大方式 I″k 的最大值与额定开断电流比较。
+    """设备短路校核，各断面最大方式取最大值：
+
+    * 开断：I″k 对 ``ratingKA``（额定短路开断电流）。顶层 ``maxIkssKA``、``marginKA``、``status`` 只指开断，与 v0.9 相同。
+    * 峰值耐受与关合（``peakKA`` 给出时，结果在 ``peak``）：i_p 对额定峰值耐受电流。IEC 断面取求解器的 i_p
+      （perunit 口径：i_p = √2·(κ·I″k,电压源 + I″k,变流器)，变流器部分不乘 κ）；估算断面取
+      √2·(Σk·I_r + Σκ_M·I″kM)。
+    * 短时耐受（``thermalKA``、``thermalS``、``clearingS`` 给出时，结果在 ``thermal``）：I_th = I″k·√(m + n)，
+      n = 1（远离发电机），T_k = ``clearingS``；按 IEC 60865-1 的判据（见 ``allowed_ith_ka``）。IEC 断面取按
+      T_k 重算的 ``ithAtClearing``；估算断面 m 取电动机 κ_M（只有变流器时 m = 0）。
 
     IEC 60909 不适用的断面（只有变流器和电动机，没有外网和同步机）取限流估算（同相相加，上界）；
     IEC 计算失败（status = error）的断面不取估算，估算漏掉外网馈入、会偏小。按 I″k 校核开断偏保守：
-    电动机反馈在开断时刻已衰减（IEC 60909-0 的 μ、q 系数），这里不计衰减。"""
+    电动机反馈在开断时刻已衰减（IEC 60909-0 的 μ、q 系数），这里不计衰减；I_th 取 n = 1 对电动机同样偏保守。"""
+    f_hz = float(getattr(b.net, "f_hz", 50.0) or 50.0)
     out = []
     for eq in b.binding.get("shortCircuit", {}).get("equipment", []):
-        worst, where, how = None, None, None
+        bus = eq["bus"]
+        tk = float(eq["clearingS"]) if eq.get("thermalKA") is not None else None
+        brk, pk, th = _Worst(), _Worst(), _Worst()
         for row in sc_rows:
             r = row.get("results", {}).get("max", {})
-            v, m = (r.get("buses") or {}).get(eq["bus"], {}).get("ikssKA"), "IEC 60909-0"
-            if v is None and r.get("status") == "iec60909_not_applicable":
+            sig = row.get("signature")
+            iec = (r.get("buses") or {}).get(bus) or {}
+            if iec.get("ikssKA") is not None:
+                brk.add(iec["ikssKA"], sig, "IEC 60909-0")
+                pk.add(iec.get("ipKA"), sig, "IEC 60909-0")
+                for grp in r.get("ithAtClearing") or []:
+                    if tk is not None and grp["tkS"] == tk:
+                        th.add(grp["buses"].get(bus), sig, "IEC 60909-0")
+            elif r.get("status") == "iec60909_not_applicable":
                 est = r.get("converterEstimate") or {}
-                if est.get("status") == "estimate":
-                    v, m = (est.get("buses") or {}).get(eq["bus"], {}).get("ikssKA"), "estimate: " + est["method"]
-            if v is not None and (worst is None or v > worst):
-                worst, where, how = v, row["signature"], m
-        status = "unknown" if worst is None else ("ok" if worst <= eq["ratingKA"] else "violated")
-        out.append({**eq, "maxIkssKA": worst, "atSignature": where, "marginKA": None if worst is None else eq["ratingKA"] - worst,
-                    "method": how, "status": status})
+                e = (est.get("buses") or {}).get(bus) if est.get("status") == "estimate" else None
+                if e and e.get("ikssKA") is not None:
+                    how = "estimate: " + est["method"]
+                    brk.add(e["ikssKA"], sig, how)
+                    pk.add(e.get("ipKA"), sig, how)
+                    if tk is not None:
+                        th.add(e["ikssKA"] * math.sqrt(thermal_m(est.get("motorKappa"), f_hz, tk) + 1.0), sig, how)
+        rec = {**eq, "maxIkssKA": brk.v, "atSignature": brk.sig,
+               "marginKA": None if brk.v is None else eq["ratingKA"] - brk.v, "method": brk.how,
+               "status": "unknown" if brk.v is None else ("ok" if brk.v <= eq["ratingKA"] else "violated")}
+        if eq.get("peakKA") is not None:
+            lim = float(eq["peakKA"])
+            rec["peak"] = {"ratedKA": lim, "maxIpKA": pk.v, "atSignature": pk.sig, "method": pk.how,
+                           "marginKA": None if pk.v is None else lim - pk.v,
+                           "status": "unknown" if pk.v is None else ("ok" if pk.v <= lim else "violated")}
+        if tk is not None:
+            ithr, tkr = float(eq["thermalKA"]), float(eq["thermalS"])
+            lim = allowed_ith_ka(ithr, tkr, tk)
+            rec["thermal"] = {"ratedKA": ithr, "ratedS": tkr, "tkS": tk, "maxIthKA": th.v, "allowedKA": lim,
+                              "jouleKA2s": None if th.v is None else th.v ** 2 * tk, "ratedJouleKA2s": ithr ** 2 * tkr,
+                              "criterion": "IEC 60865-1: I_th <= I_thr (T_k <= T_kr); I_th <= I_thr*sqrt(T_kr/T_k) (T_k > T_kr)",
+                              "atSignature": th.sig, "method": th.how,
+                              "marginKA": None if th.v is None else lim - th.v,
+                              "status": "unknown" if th.v is None else ("ok" if th.v <= lim else "violated")}
+        out.append(rec)
     return out
 
 

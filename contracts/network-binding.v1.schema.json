@@ -469,7 +469,58 @@
             "required": [
               "bus",
               "ratingKA"
-            ]
+            ],
+            "properties": {
+              "bus": {
+                "type": "string"
+              },
+              "ratingKA": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "额定短路开断电流，kA；对最大方式 I″k 校核"
+              },
+              "peakKA": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "额定峰值耐受电流（断路器同时作额定短路关合电流），kA；给出时对最大方式 i_p 校核（perunit 口径：变流器部分不乘 κ）"
+              },
+              "thermalKA": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "额定短时耐受电流 I_thr，kA；与 thermalS、clearingS 同时给出"
+              },
+              "thermalS": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "额定短路持续时间 T_kr，s"
+              },
+              "clearingS": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "热稳定校核的故障持续时间 T_k，s：后备保护动作时间 + 断路器全分闸时间（DL/T 5222 对电器的取法，条款号未核对）。I_th 按此 T_k 重算，判据见 IEC 60865-1"
+              },
+              "basis": {
+                "type": "string"
+              },
+              "clearingBasis": {
+                "type": "string",
+                "description": "clearingS 的取值依据"
+              }
+            },
+            "dependentRequired": {
+              "thermalKA": [
+                "thermalS",
+                "clearingS"
+              ],
+              "thermalS": [
+                "thermalKA",
+                "clearingS"
+              ],
+              "clearingS": [
+                "thermalKA",
+                "thermalS"
+              ]
+            }
           }
         },
         "protection": {
