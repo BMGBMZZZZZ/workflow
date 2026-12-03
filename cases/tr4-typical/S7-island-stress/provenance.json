@@ -8,6 +8,7 @@
  "scheme": "S7",
  "scenario": "stress",
  "regime": "island",
+ "offGrid": false,
  "capSteps": {},
  "modes": {
   "G01": {

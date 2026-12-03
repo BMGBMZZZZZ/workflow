@@ -101,6 +101,30 @@ def test_dispatch_shedding_and_reserve_become_findings(tmp_path):
     assert [f["code"] for f in unacted] == ["DISPATCH_SOC_SHED_UNACTED"]
 
 
+def test_protected_reserve_becomes_an_info_finding(tmp_path):
+    """el-banlance-mg v0.3 的一二级负荷备用：派生参数、备用点切负荷次数和保护组 / 其余供电率进 findings（提示）。
+    数字取 S7 全年孤网 base 的调度结果（4 h、按 F 峰值 4.00032 MW，备用点 SOC 0.32054）。"""
+    from wf.pipeline import _dispatch_findings
+
+    rs = {"protect": ["LOAD_F1", "LOAD_F2"], "hours": 4.0, "basis": "peak", "protectedMW": 4.00032, "levelSoc": 0.11,
+          "energyMWh": 16.84345, "soc": 0.32054, "hysteresisSoc": 0.01, "restoreSoc": 0.33054, "shedAtReserve": True}
+    rep = {"flags": ["LOAD_SHED"], "derived": {"restoreWithinStep": True, "reserve": rs},
+           "totals": {"shedMWh": 10.0, "loads": {"LOAD_X1": {"demandMWh": 100.0, "servedMWh": 40.0},
+                                                 "LOAD_X2": {"demandMWh": 100.0, "servedMWh": 60.0},
+                                                 "LOAD_F1": {"demandMWh": 200.0, "servedMWh": 170.0},
+                                                 "LOAD_F2": {"demandMWh": 200.0, "servedMWh": 170.0}}},
+           "actions": [{"kind": "SHED", "reason": "reserve"}, {"kind": "SHED", "reason": "reserve"},
+                       {"kind": "SHED", "reason": "capacity"}, {"kind": "SOC_SHED"}]}
+    out = {f["code"]: f for f in _dispatch_findings(rep, {}, tmp_path / "none.csv")}
+    f = out["DISPATCH_PROTECTED_RESERVE"]
+    assert f["severity"] == "info" and f["reserveSheds"] == 2 and f["restoreWithinStep"] is True
+    assert f["protectedServedPct"] == pytest.approx(85.0) and f["otherServedPct"] == pytest.approx(50.0)
+    assert "SOC 0.3205" in f["message"] and "4.000 MW" in f["message"]
+    rs2 = rs | {"shedAtReserve": False}
+    f2 = {x["code"]: x for x in _dispatch_findings(rep | {"derived": {"reserve": rs2}}, {}, tmp_path / "none.csv")}
+    assert "守不住" in f2["DISPATCH_PROTECTED_RESERVE"]["message"]
+
+
 def test_dispatch_vs_ledger_checks_served_energy():
     """v0.2 的报告有实际供电、缺供和分组供电：与 fsm-mg 账本逐项核对，任一项不符即不成立。"""
     from wf.pipeline import _dispatch_vs_ledger
@@ -160,6 +184,17 @@ def test_tr4_dispatch_maps_load_classes_and_regimes():
     assert i["fsm"]["config"]["reference"] == {"kind": "ess", "id": "ESS"}
     assert i["fsm"]["config"]["switches"] == [{"id": "PCC", "closed": False}] and "pcc" not in i["fsm"]["config"]
     assert i["fsm"]["config"]["soc"]["shed"] == pytest.approx(0.11) and i["policy"]["pcc"] == {}
+    # v4：孤网给一二级负荷（F 点）留 4 h 储能备用，复电可从主步内开始；并网算例不加
+    assert i["policy"]["shed"] == {"restoreWithinStep": True,
+                                   "reserve": {"protect": ["LOAD_F1", "LOAD_F2"], "hours": 4, "basis": "peak"}}
+    assert "shed" not in g["policy"]
+    # v4：纯离网方案没有并网点：off_grid 项目、不给 pccSwitchId、没有开关；fsm-mg 要求 soc_min < SOC_bs < soc.shed
+    o = bc.build_dispatch(cfg | {"grid_connected": False}, "S8", "base", [], groups, "island")
+    oc = o["fsm"]["config"]
+    assert o["id"] == "tr4-S8-base" and o["fsm"]["init"]["projectType"] == "off_grid"
+    assert "pccSwitchId" not in oc and oc["switches"] == [] and oc["reference"] == {"kind": "ess", "id": "ESS"}
+    assert 0.1 < oc["soc"]["bs"] < oc["soc"]["shed"] and oc["soc"]["bs"] == pytest.approx(0.105)
+    assert o["policy"]["shed"] == i["policy"]["shed"]
     # 段数超出 fsm-mg 的级别：X 点只能占 1、2 级
     m3 = types.SimpleNamespace(loads=m.loads + [{"id": "LD_X3", "bus": "X3", "section": 3, "share": 0.4444, "pf": 0.9}])
     with pytest.raises(SystemExit, match="LD_X3"):
@@ -365,10 +400,37 @@ def test_island_storage_loss_is_an_upper_bound_only_when_pv_surplus():
             assert f["mitigation"] and f["assumptionFlags"] == ["NO_PV_FREQUENCY_RESPONSE"]
 
 
+def test_off_grid_cases_have_no_pcc():
+    """v4：纯离网方案（S2、S4、S6、S8）没有并网点：绑定的 pcc 为空、只有 I01 方式，网络里没有外网和 PCC 开关；
+    调度为 off_grid 项目，储能作参考源、设黑启动预留 SOC_bs；没有过流Ⅲ段定值（tr4 按差动 + 电压型配保护）。"""
+    import pandapower as pp
+
+    from wf import binding
+
+    for d in ("S2-base", "S8-stress"):
+        b = binding.load(CASES / d / "binding.json")
+        raw = b.binding
+        assert raw["elements"]["pcc"] == [] and not b.pccs
+        assert set(raw["topology"]["modes"]) == {"I01"} and raw["topology"]["byFsmMode"] == {"I": "I01", "B": "I01"}
+        assert "PCC" not in {s["id"] for s in raw["elements"]["switches"]}
+        assert raw["shortCircuit"].get("protection", []) == []
+        net = pp.from_json(str(CASES / d / "network.json"))
+        assert net.ext_grid.empty and "PCC" not in set(net.switch.name) and "GRID" not in set(net.bus.name)
+        dc = json.loads((CASES / d / "dispatch-case.json").read_text(encoding="utf-8"))
+        cfg = dc["fsm"]["config"]
+        assert dc["fsm"]["init"] == {"projectType": "off_grid", "initialMode": "I", "approved": True}
+        assert "pccSwitchId" not in cfg and cfg["switches"] == [] and cfg["reference"]["kind"] == "ess"
+        smin = cfg["storage"][0]["minMWh"] / cfg["storage"][0]["baseMWh"]
+        assert smin < cfg["soc"]["bs"] < cfg["soc"]["shed"]
+        assert dc["policy"]["shed"]["reserve"]["protect"] == ["LOAD_F1", "LOAD_F2"]
+
+
 def test_converted_cases_keep_provenance():
     """转换算例须能追到 tr4 的提交和输入文件哈希。"""
-    for d in ("S1-base", "S1-stress", "S3-base", "S5-base", "S7-base", "S7-stress", "S7-island-base", "S7-island-stress"):
+    off = [f"{s}-{sc}" for s in ("S2", "S4", "S6", "S8") for sc in ("base", "stress")]
+    for d in ["S1-base", "S1-stress", "S3-base", "S5-base", "S7-base", "S7-stress", "S7-island-base", "S7-island-stress"] + off:
         p = json.loads((CASES / d / "provenance.json").read_text(encoding="utf-8"))
         assert p["source"]["repo"] == "BMGBMZZZZZ/cases" and len(p["source"]["commit"] or "") == 40
         assert "schemes/base.json" in p["inputs"]
-        assert p["regime"] == ("island" if "-island-" in d else "grid")
+        assert p["regime"] == ("island" if "-island-" in d or d in off else "grid")
+        assert p.get("offGrid", False) == (d in off)

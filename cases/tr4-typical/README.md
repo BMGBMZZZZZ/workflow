@@ -1,20 +1,26 @@
 # tr4-typical：典型主接线方案转成 workflow 算例
 
-> v3（2026-12-03）。本次更新：负荷按馈线拆组（X1、X2、F1、F2 各成一组，级别错开），备自投合 10 kV 母联时联切三级负荷。改动处标【v3】。
+> 【v4】v4（2026-12-03）。本次更新：
+> - 纯离网方案 S2、S4、S6、S8 可以转换（没有并网点，只有 I01），新增 8 个算例；
+> - 孤网给一二级负荷（F1、F2）留 4 h 储能备用，复电可从主步内开始（调度宿主 el-banlance-mg v0.3）。
+> 改动处标【v4】。
+>
+> v3（2026-12-03）：负荷按馈线拆组（X1、X2、F1、F2 各成一组，级别错开），备自投合 10 kV 母联时联切三级负荷。
 >
 > v2（2026-12-02）：调度改用 el-banlance-mg v0.2（购电上限硬约束、动用备用 SOC、分级切负荷），新增全年孤网算例（`--regime island`）和 S1 压力场景，N-1 模拟母联转供与备自投。
 
-把 `BMGBMZZZZZ/cases` 仓库 `claude/serene-franklin-cyl51a` 分支 `projects/tr4-typical/`（提交 `db74192`，下称 tr4）的并网方案转成 workflow 算例，跑完整流水线，再与 tr4 自己的 mgflow 结果逐时对拍。测试结论和发现的问题见 [REPORT.md](REPORT.md)。
+把 `BMGBMZZZZZ/cases` 仓库 `claude/serene-franklin-cyl51a` 分支 `projects/tr4-typical/`（提交 `db74192`，下称 tr4）的典型方案（【v4】并网方案和纯离网方案）转成 workflow 算例，跑完整流水线，再与 tr4 自己的 mgflow 结果逐时对拍。测试结论和发现的问题见 [REPORT.md](REPORT.md)。
 
 ## 目录
 
 | 文件 | 内容 |
 |---|---|
 | `build_case.py` | 转换器：调用 tr4 自己的 `mgflow.model.build` / `to_pandapower` 生成网络，补并网点开关、方式开关、短路参数，写出 5 个输入文件和 `provenance.json` |
-| `compare.py` | 对拍：先核对入库结果（`results/<方案>/`）、tr4 重跑、workflow 三方的年度指标；入库只有年度汇总，逐时轨迹由 tr4 自己的代码重跑 G01 全年时序潮流（`mgflow.qsts.run_mode`）得到，再与 workflow 逐时、逐母线、逐保护比较 |
+| `compare.py` | 对拍：先核对入库结果（`results/<方案>/`）、tr4 重跑、workflow 三方的年度指标；入库只有年度汇总，逐时轨迹由 tr4 自己的代码重跑全年时序潮流（`mgflow.qsts.run_mode`；并网算例 G01，孤网与纯离网算例 I01）得到，再与 workflow 逐时、逐母线、逐保护比较 |
 | `S1-base/`、`S3-base/`、`S5-base/`、`S7-base/` | 四个并网方案的首年基准场景，全年并网（对应 tr4 `01_energy` 的 `grid/base`） |
 | `S7-stress/`、`S1-stress/` | 压力场景（负荷 ×1.15、老化光伏、两周阴雨），用 `profiles.modifiers` 叠加。S1-stress 购电达上限后要动用备用 SOC 并切负荷 |
 | `S7-island-base/`、`S7-island-stress/` | S7 全年孤网（从孤网起算，对应 `island/base`、`island/stress`；网络方式 I01） |
+| 【v4】`S2-*/`、`S4-*/`、`S6-*/`、`S8-*/`（各 base、stress） | 纯离网方案（对应 tr4 `01_energy` 的 `island/base`、`island/stress`；网络方式 I01）。S2：35 kV，100 MW 光伏 + 100 MW/400 MWh；S4、S6：35 kV，50 MW + 50 MW/200 MWh（高、低负荷连续性）；S8：10 kV，20 MW + 20 MW/80 MWh |
 | `compare/<算例>.md`、`.json` | 各算例的对拍小结与全部指标；tr4 重跑的逐时表 `.tr4-hourly.csv`（每个算例约 2 MB）只作本地缓存，不入库 |
 
 ## 转换口径
@@ -22,33 +28,37 @@
 | tr4 | workflow | 说明 |
 |---|---|---|
 | `to_pandapower(m, G01, "grid")` | `network.json` | 外网从站端母线移到新母线 `GRID`，经零阻抗母联 `PCC` 接站端母线；`S″k max/min`、`R/X` 取 `grid` |
+| 【v4】纯离网方案：`to_pandapower(m, I01, "island")`，`grid_connected` 为假 | `network.json` 没有 `GRID`、`PCC` 和外网；`elements.pcc = []`；`topology.modes` 只有 I01，`byFsmMode`：I、B → I01；`referenceVoltagePu = vref_island_pu` | tr4 孤网把 V/f 参考（`GFM_REF`）作为 ext_grid 挂在站端母线，转换器去掉它，workflow 按储能参考源建参考（与 S7 全年孤网相同，见 REPORT §3.5 的参考源口径差） |
 | 方式开关（`PCC`、`BC35`、`BCH`、`TL*`、`T*`、`BC10`） | `elements.switches` | 线路开关在首端、主变开关在低压侧；接地开关 `GS*` 不进 workflow（只影响零序，workflow 不算）。母联、进线开关额定电流 1.25 kA（tr4 `mgflow/qsts.py` 的间隔额定 1250 A），写入网络 `switch.in_ka` |
 | N-1 后继方式规则（`mgflow/modes.py` 的 `n1_table`）：合一台母联或线路开关，空充元件退出 | `topology.autoTransfer`：`close` 按 BC35、TL1、TL2、BCH、BC10 的顺序（方案里有的），`isolateIdle`、`reconnectSources` 为真 | 自动搜索在 G01 上逐位复现 tr4 的全部后继方式（`tests/test_transfer.py`）；tr4 只判拓扑能否供电，workflow 另算转供后的潮流 |
 | 【v3】主变 N-1 的规划判据：GB 50059-2011 断开一台主变时，其余主变（含过负荷能力）满足全部一、二级负荷（条款号未核对） | `contingencyResponse.shedOnTransfer = {"BC10": ["LOAD_X1", "LOAD_X2"]}` | 合上两侧都是 10 kV 负荷母线的母联（BC10）转供时，联切两段三级负荷；35 kV 侧转供（BCH、BC35）不联切。S5、S7 的 BC10 常合，不会触发。联切无条件执行，失负荷是上界 |
-| `modes.enumerate_modes` 的 G01 / I01 | `topology.modes` | `byFsmMode`：G → G01，I、B → I01 |
+| `modes.enumerate_modes` 的 G01 / I01 | `topology.modes` | `byFsmMode`：G → G01，I、B → I01（【v4】纯离网方案只有 I01） |
 | 光伏、储能按台数均分 | `aggregates.PV` / `aggregates.ESS` | fsm-mg 只有一组 `PV`、一组 `ESS`；储能参考机取第一台黑启动储能 |
 | 负荷 F 点（二级及以上）、X 点（三级）；切负荷先切 X、再切 F | 【v3】每个负荷点一组：`LOAD_X1` 1 级、`LOAD_X2` 2 级、`LOAD_F1` 和 `LOAD_F2` 3 级；`autoShedPermitted` 为真 | fsm-mg 只有 1–3 级加"不切"，所以 F1、F2 同级，同时切、同时恢复。每组接一条母线，`onElementLoss: shed`（辐射式单路供电）。tr4 只切缺额（连续），fsm-mg 一次切掉一级的整组，缺供电量因此大于等于 tr4。v2 是 `LOAD_X`、`LOAD_F` 两组，各占两段 0.5 |
-| 复电：tr4 没有延时 | 每组 `restoreHoldMin = 10`、`restMs = 300 000`（5 min） | 恢复条件保持 10 min 后启动 5 min 计时、再合闸；取值为假设。el-banlance-mg v0.2 只在整点逐级复电，3 级时完全恢复要 3 h |
+| 复电：tr4 没有延时 | 每组 `restoreHoldMin = 10`、`restMs = 300 000`（5 min）；【v4】孤网 `policy.shed.restoreWithinStep = true` | 恢复条件保持 10 min 后启动 5 min 计时、再合闸；取值为假设。【v4】复电计划可从主步内任一时刻起算（孤网充电时 SOC 到下一级的复电门槛即开始），但 fsm-mg 每主步至多提交一次普通复电、切过负荷的主步不复电（规则表 L02），所以仍是每小时至多恢复一级 |
 | 能量层并网策略：缺电先放到孤岛备用 SOC、再购电；购电达上限时动用备用 SOC（放到 soc_min），仍不够切负荷；富余先充、不上网、余量弃光 | `policy.storage.dischargeHours=[[0,24]]`、`chargeHours=[]`、`gridReserveSoc=0.3`、`pcc.maxExportMW=0`、`maxImportMW=import_cap_mw`；`pcc.importLimit = "hard"`，fsm-mg 的 `config.pcc` 按同一上限自查 | v0.1 时 el-banlance-mg 只记 `IMPORT_LIMIT_EXCEEDED`，S1 base 有 263 h 不等价；v0.2 动用备用 SOC 后与 tr4 逐时一致 |
-| 能量层孤网策略（`regime = "island"`）：放电到 soc_min 后切负荷；不投柴发 | `--regime island`：`initialMode = "I"`，储能作参考源，PCC 分位；`soc.shed = soc_min + 0.01 = 0.11` | fsm-mg 要求 soc.shed 严格高于放电下限：【v3】SOC 降到 0.11 时 fsm-mg 自动切最低一级（X1），到 0.1 时 el-banlance-mg 逐级加切 X2、F1 + F2 |
+| 能量层孤网策略（`regime = "island"`）：放电到 soc_min 后切负荷；不投柴发 | `--regime island`：`initialMode = "I"`，储能作参考源，PCC 分位；`soc.shed = soc_min + 0.01 = 0.11` | fsm-mg 要求 soc.shed 严格高于放电下限。v3：SOC 降到 0.11 时 fsm-mg 自动切最低一级（X1），到 0.1 时 el-banlance-mg 逐级加切 X2、F1 + F2。【v4】加了下一行的备用后，F1、F2 在 0.11 由 fsm-mg 自动切除，SOC 不再降到 0.1 |
+| 【v4】tr4 没有对应项（用户决定：门槛按留够一二级负荷 4 h） | `policy.shed.reserve = {"protect": ["LOAD_F1", "LOAD_F2"], "hours": 4, "basis": "peak"}` | 备用点 E_res = E(soc.shed) + 4 h × P_F,peak / η_dis，P_F,peak 为全年 F1 + F2 需求之和的峰值（含压力场景修正）。孤网放电到备用点时切三级负荷（先 X1、再 X2），F1、F2 一直供到 soc.shed；三级负荷要 SOC ≥ 备用点 + 0.01 才复电。S7 base 的备用点 SOC 0.3205，S8 base 0.1942 |
+| 【v4】纯离网方案：tr4 没有黑启动预留 | `init.projectType = "off_grid"`；不给 `pccSwitchId`，`config.switches = []`；`soc.bs = soc_min + 0.005 = 0.105` | fsm-mg 要求 off_grid 项目设黑启动预留 SOC_bs（soc_min < SOC_bs < soc.shed，否则报"黑启动预留阈值无效"），取值为假设。在孤网中 SOC 降到 SOC_bs 时 fsm-mg 按受控停机转 D；本例 F 在 soc.shed（0.11）已切除，SOC 不会降到 0.105 |
 | 变流器短路：θ_max 限流倍数取区间上限；θ_min 光伏不在线、储能只有黑启动机组在线（`mgflow/sc.py` 的 `pv_on`、`ess_units`） | `sgen.k = 1.5`；`converterMinK`：黑启动储能 1.1（PCS 限流倍数区间下限），其余储能和光伏 0 | 按电流源（`generator_type = current_source`）。只有变流器的孤网断面用限流估算，最小方式各母线 0.605 kA（S7），与 tr4 相同。v1 时全部取 1.1，孤网最小值被高估 4 倍 |
 | θ_min 线路电阻 ×1.2 | `line.endtemp_degree = 70` | R(θe) = [1 + 0.004(θe − 20)]·R20 |
 | 10 kV 电容器逐时投切、档位逐时继承 | `shunt.step` 静态给定（`--cap-steps`） | S1 全年第 7 h 起两组均投 1 档，取 1；S3、S5 全年 0 档；S7 无电容器 |
 | SVG | 不建模 | tr4 潮流也不计 SVG |
 | 电动机（每段 2.5 MW） | 不建模 | workflow 的短路不计电动机反馈，见 REPORT |
 | 保护：`results/<方案>/07_settings.csv` 中 G01 所在保护区的过流Ⅲ段定值 | `shortCircuit.protection` | 校核点取本线末端母线，`branch` 给出本线，workflow 按本线流过的电流校核；`kSenMin = 1.5`。tr4 判该保护区无解（无推荐值，如 S5 的 TL2）时取躲负荷电流下限 `lo` |
+| 【v4】纯离网方案的保护：tr4 按纵联电流差动 + 电压型后备（低电压、负序过压）+ 零序配置，没有线路过流Ⅲ段 | `shortCircuit.protection` 为空 | workflow 只校核过流灵敏度，不算不对称故障，所以对纯离网方案只比较短路电流，差动和电压型后备的结论以 tr4 为准 |
 
 压力场景的老化光伏曲线沿用 tr4 `load_shapes()` 的结果。该函数先把 `pv_pu` 归一化，再用已归一化的最大值（1.0）去除 `pv_aged_pu`，老化曲线因此没有归一化，峰值 1.094 p.u.。转换器保持与 tr4 一致以便对拍，S7-stress 的光伏越限告警由此而来，详见 REPORT。
 
 ## 适用范围
 
-转并网方案（S1、S3、S5、S7）的全年并网（G01）或全年孤网（I01，`--regime island`），不含柴发（tr4 `base.json` 的 `diesel.enabled` 为假）。纯离网方案（S2、S4、S6、S8）的网络没有并网点，转换器不支持；调度宿主 v0.2 已能从孤网起算，缺的是网络转换。失网窗口（并网中途失网、再并网）不在 tr4 的能量层里，这里也不加。
+转并网方案（S1、S3、S5、S7）的全年并网（G01）或全年孤网（I01，`--regime island`），【v4】以及纯离网方案（S2、S4、S6、S8）的全年孤网（I01，缺省即 `island`，给 `--regime grid` 报错）。不含柴发（tr4 `base.json` 的 `diesel.enabled` 为假）。失网窗口（并网中途失网、再并网）不在 tr4 的能量层里，这里也不加。
 
 【v3】负荷拆组只处理 tr4 的两段镜像模板：每个负荷点接在 F 或 X 母线上，X 点按段号占 1、2 级（3 级留给一二级负荷），所以只能有两段。不满足时转换器报错退出。
 
 ## 运行
 
-重新生成算例（需要 tr4 目录；S1 带 `--cap-steps`；全年孤网加 `--regime island`；负荷拆组和 BC10 联切由转换器自动生成）：
+重新生成算例（需要 tr4 目录；S1 带 `--cap-steps`；全年孤网加 `--regime island`；负荷拆组、BC10 联切、【v4】孤网备用和纯离网的 off_grid 配置由转换器自动生成）：
 
 ```bash
 python cases/tr4-typical/build_case.py --source <tr4-typical 目录> --scheme S1 --scenario base --cap-steps VC1=1,VC2=1 --out cases/tr4-typical/S1-base
@@ -62,7 +72,13 @@ python cases/tr4-typical/build_case.py --source <tr4-typical 目录> --scheme S7
 python cases/tr4-typical/build_case.py --source <tr4-typical 目录> --scheme S7 --scenario base --regime island --out cases/tr4-typical/S7-island-base
 ```
 
-跑流水线（每个算例约 2～2.5 min）：
+【v4】纯离网方案（不用给 `--regime`；tr4 I01 全年潮流中 S2、S4、S6 的电容器和分接头全年都在 0 档，S8 没有电容器，所以都不带 `--cap-steps`）：
+
+```bash
+python cases/tr4-typical/build_case.py --source <tr4-typical 目录> --scheme S8 --scenario base --out cases/tr4-typical/S8-base
+```
+
+跑流水线（每个算例约 2～2.5 min；【v4】纯离网约 1.5～3 min）：
 
 ```bash
 python -m wf run --case cases/tr4-typical/S1-base --out out/S1-base

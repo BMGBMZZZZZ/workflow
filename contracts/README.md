@@ -70,3 +70,13 @@ fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`）
 两项都只增不改，原有绑定和报告仍然有效。`network-report.v1` 的 N-1 告警（`N1_LIMIT_VIOLATION`）带上界标记时，另有 `upperBound`、`assumptionFlags`、`mitigation` 三个字段；schema 对 findings 条目只约束 `severity`、`code`、`message`，所以不用改 schema。
 
 调度算例 `dispatch-case.v1` 由 el-banlance-mg 定义（见该仓库 `contracts/`）。v0.2 的可选字段：`policy.pcc.importLimit`（`hard` 缺省 / `soft`）、`policy.storage.reserveAtImportCap`、`policy.shed`（`enabled`、`restoreIslandSoc`、`restoreMarginMW`），以及 fsm-mg 配置里的 `config.autoShedPermitted`、`config.pcc`、各负荷组的 `stage` 和 `restoreHoldMin`。
+
+## v0.8 新增
+
+| 契约 | 新增或放宽 |
+|---|---|
+| `network-binding.v1` | `elements.pcc` 可以为空数组（纯离网方案没有并网点）。schema 原本就没有 `minItems`，这里只是明确用法：此时 `topology.byFsmMode` 只给 I、B，流水线和 N-1 不生成 `infeed:` 事故 |
+| `dispatch-case.v1`（el-banlance-mg v0.3） | `policy.shed.restoreWithinStep`（复电可从主步内开始，每主步至多一级）；`policy.shed.reserve`（`protect`、`hours`、`basis` = `peak` / `loadMW` / `forecast`、`loadMW`、`hysteresisSoc`、`shedAtReserve`）：孤网给保护组留储能备用；`fsm.init.projectType = "off_grid"` 时可以不给 `config.pccSwitchId`，并须给 `config.soc.bs`（fsm-mg 要求 soc_min < SOC_bs < soc.shed） |
+| `05-dispatch/dispatch.report.json`（不在契约内） | 新增 `derived`（备用点、复电门槛等推导参数）；切负荷动作可带 `reason = "reserve"`，对应 fsm-mg 场景里的 `SHED-RESERVE-<组>-<时刻>` 令牌 |
+
+`network-report.v1` 的 findings 新增提示 `DISPATCH_PROTECTED_RESERVE`（备用参数、到备用点切负荷的次数、保护组与其余负荷的供电率）；findings 条目 schema 不变。

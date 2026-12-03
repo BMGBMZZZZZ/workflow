@@ -147,6 +147,34 @@ def _dispatch_findings(report: dict, case: dict, seg_csv: Path) -> list[dict]:
                                + "；按 fsm-mg 负荷级别整组切除，缺额小于组负荷时切掉的电量多于缺额",
                     "shedMWh": shed, "shedHours": tot.get("shedHours"), "servedPct": served,
                     "servedPctByGroup": pct, "sheds": n_shed, "restores": n_rest})
+    rs = (report.get("derived") or {}).get("reserve")
+    if rs:   # el-banlance-mg v0.3：孤网给一二级负荷留储能备用
+        acts = report.get("actions") or []
+        n_res = sum(1 for x in acts if x.get("kind") == "SHED" and x.get("reason") == "reserve")
+        loads = tot.get("loads") or {}
+
+        def pct_of(gs):
+            dem = sum(loads[g]["demandMWh"] for g in gs if g in loads)
+            return 100.0 * sum(loads[g]["servedMWh"] for g in gs if g in loads) / dem if dem else None
+
+        prot = [g for g in rs["protect"] if g in loads]
+        rest = [g for g in loads if g not in rs["protect"]]
+        p_prot, p_rest = pct_of(prot), pct_of(rest)
+        how = {"peak": f"按保护组峰值 {rs['protectedMW']:.3f} MW", "loadMW": f"按给定 {rs['protectedMW']:g} MW",
+               "forecast": f"按未来 {rs['hours']:g} h 保护组需求的积分（完全预测）"}.get(rs.get("basis"), str(rs.get("basis")))
+        rng = rs.get("socRange")
+        level = f"SOC {rng[0]:.4f}～{rng[1]:.4f}" if rng else f"SOC {rs['soc']:.4f}"
+        msg = (f"孤网给 {'、'.join(rs['protect'])} 留 {rs['hours']:g} h 储能备用（{how}，备用点 {level}，"
+               f"在 SOC {rs['levelSoc']:.4f} 之上）；非保护组复电门槛高出备用点 {rs['hysteresisSoc']:g}。")
+        if rs.get("shedAtReserve", True):
+            msg += f"放电到备用点切非保护组 {n_res} 次"
+        else:
+            msg += "只设复电门槛、备用点不切负荷（shedAtReserve = false），夜间备用守不住"
+        if p_prot is not None and p_rest is not None:
+            msg += f"；保护组供电率 {p_prot:.3f}%，其余 {p_rest:.3f}%"
+        out.append({"severity": "info", "code": "DISPATCH_PROTECTED_RESERVE", "message": msg,
+                    "reserve": rs, "reserveSheds": n_res, "protectedServedPct": p_prot, "otherServedPct": p_rest,
+                    "restoreWithinStep": (report.get("derived") or {}).get("restoreWithinStep")})
     if "RESERVE_USED" in flags:
         res = (pol.get("storage") or {}).get("gridReserveSoc")
         soc = tot.get("minSoc")

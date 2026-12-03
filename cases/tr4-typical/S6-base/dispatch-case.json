@@ -1,0 +1,120 @@
+{
+ "schema": "dispatch-case.v1",
+ "id": "tr4-S6-base",
+ "title": "tr4-typical S6（35 kV 纯离网，50 MW 光伏 + 50 MW/200 MWh 储能，低负荷连续性）纯离网 base：储能作参考源，给一二级负荷留 4 h 备用，放到备用点先切三级负荷，放到 soc.shed 再切一二级负荷",
+ "dataClass": "project",
+ "horizon": {
+  "hours": 8760,
+  "stepMin": 60
+ },
+ "profiles": {
+  "file": "profiles.csv"
+ },
+ "fsm": {
+  "islandId": "TR4-S6",
+  "init": {
+   "projectType": "off_grid",
+   "initialMode": "I",
+   "approved": true
+  },
+  "config": {
+   "reference": {
+    "kind": "ess",
+    "id": "ESS"
+   },
+   "switches": [],
+   "sources": [
+    {
+     "id": "ESS",
+     "kind": "ess",
+     "online": true
+    },
+    {
+     "id": "PV",
+     "kind": "pv",
+     "online": true
+    }
+   ],
+   "storage": [
+    {
+     "id": "ESS",
+     "baseMWh": 200.0,
+     "energyMWh": 100.0,
+     "minMWh": 20.0,
+     "maxMWh": 200.0,
+     "chargeEfficiency": 1.0,
+     "dischargeEfficiency": 0.95,
+     "chargeMaxMW": 50.0,
+     "dischargeMaxMW": 50.0
+    }
+   ],
+   "soc": {
+    "ids": [
+     "ESS"
+    ],
+    "bs": 0.105,
+    "shed": 0.11,
+    "start": null,
+    "delta": 0.01
+   },
+   "units": [],
+   "loads": [
+    {
+     "id": "LOAD_X1",
+     "stage": 1,
+     "served": true,
+     "restoreHoldMin": 10
+    },
+    {
+     "id": "LOAD_X2",
+     "stage": 2,
+     "served": true,
+     "restoreHoldMin": 10
+    },
+    {
+     "id": "LOAD_F1",
+     "stage": 3,
+     "served": true,
+     "restoreHoldMin": 10
+    },
+    {
+     "id": "LOAD_F2",
+     "stage": 3,
+     "served": true,
+     "restoreHoldMin": 10
+    }
+   ],
+   "autoShedPermitted": true,
+   "restMs": 300000
+  }
+ },
+ "policy": {
+  "storage": {
+   "chargeHours": [],
+   "dischargeHours": [
+    [
+     0,
+     24
+    ]
+   ],
+   "gridReserveSoc": 0.3
+  },
+  "pcc": {},
+  "shed": {
+   "restoreWithinStep": true,
+   "reserve": {
+    "protect": [
+     "LOAD_F1",
+     "LOAD_F2"
+    ],
+    "hours": 4,
+    "basis": "peak"
+   }
+  },
+  "island": {
+   "resyncDelayMin": 0.5,
+   "minGapMin": 120
+  }
+ },
+ "outages": []
+}

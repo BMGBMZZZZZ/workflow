@@ -1,0 +1,27 @@
+{
+ "schema": "case.v1",
+ "id": "tr4-S4-base",
+ "title": "tr4-typical S4（35 kV 纯离网，50 MW 光伏 + 50 MW/200 MWh 储能，高负荷连续性）纯离网 base：与 tr4 入库结果对拍",
+ "dataClass": "design",
+ "scenario": {
+  "dispatchCase": "dispatch-case.json"
+ },
+ "binding": "binding.json",
+ "solver": {
+  "engine": "perunit",
+  "crossCheck": "pandapower"
+ },
+ "feedback": true,
+ "balance": {
+  "resolutionMin": 60
+ },
+ "qsts": {
+  "enabled": true
+ },
+ "n1": {
+  "enabled": true,
+  "sample": "screen",
+  "topK": 24,
+  "selfStartFactor": 1.5
+ }
+}

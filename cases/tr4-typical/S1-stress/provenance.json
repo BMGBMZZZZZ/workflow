@@ -8,6 +8,7 @@
  "scheme": "S1",
  "scenario": "stress",
  "regime": "grid",
+ "offGrid": false,
  "capSteps": {
   "VC1": 1,
   "VC2": 1

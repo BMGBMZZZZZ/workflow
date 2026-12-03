@@ -8,7 +8,16 @@
 
 > v0.5 更新：用 tr4 典型方案（[cases/tr4-typical](cases/tr4-typical/README.md)，S1/S3/S5/S7 并网方案）做跑通测试，测试报告见 [REPORT](cases/tr4-typical/REPORT.md)。据此修了四处：保护灵敏度改按保护所在支路流过的电流（绑定新增可选字段 `shortCircuit.protection[].branch`；不给时仍按母线总电流，校核点有其它馈入时会高估）；孤网下判合环；调度宿主的购电越限、孤网缺电标志转成告警；全年逐段潮流与 N-1 的越限进入 findings 和运行摘要。
 
-> **v0.7 更新（本次）**：
+> **v0.8 更新（本次）**：
+> - **调度宿主升到 el-banlance-mg v0.3**（`8ced632`）：
+>   - 孤网可给一二级负荷留储能备用（`policy.shed.reserve`）：备用点 = soc.shed 的电量 + 保护组 h 小时的放电电量（按峰值、给定功率或未来 h 小时的预测积分）。放电到备用点先按级切非保护组，非保护组要 SOC 回到备用点 + 回差以上才复电；
+>   - 复电可从主步内开始（`policy.shed.restoreWithinStep`），仍受 fsm-mg 每主步至多一次普通复电的约束；
+>   - 纯离网项目（`projectType = off_grid`）可以不给并网点开关。
+> - **纯离网网络**：`elements.pcc` 可以为空，流水线、N-1、对拍不需要改代码；纯离网方案要在调度里设 fsm-mg 的黑启动预留 `soc.bs`。
+> - 备用的参数和效果进入 findings（`DISPATCH_PROTECTED_RESERVE`，提示级）。
+> - tr4 新增纯离网方案 S2、S4、S6、S8 的 8 个算例，孤网算例改为留 4 h 一二级负荷备用；测试报告更新为 [REPORT v4](cases/tr4-typical/REPORT.md)。
+>
+> **v0.7 更新**：
 > - **备自投按开关联切**：`contingencyResponse.shedOnTransfer` 可写成 `{开关号: [负荷组]}`，只在转供合上该开关时联切（原数组形式表示任何转供都联切）。联切无条件执行，N-1 的失负荷是上界。
 > - **孤网电源 N-1 的上界标记**：N-1 结果新增 `droppedSources`、`assumptionFlags`。孤网失去正在充电的储能、且光伏有出力时，稳态未计光伏过频降功率，越限标 `NO_PV_FREQUENCY_RESPONSE`；对应告警注明上界，并给出措施（储能跳闸联切光伏或快速限发，或按 N-1 配置储能容量）。失去的储能在放电时不标，那时的过载是真实的。
 > - tr4 算例的负荷按馈线拆组（X1、X2、F1、F2，级别错开），合 10 kV 母联转供时联切三级负荷（GB 50059 一、二级负荷判据），测试报告更新为 [REPORT v3](cases/tr4-typical/REPORT.md)。
@@ -54,7 +63,7 @@ flowchart LR
 |---|---|---|---|
 | [fsm-mg](https://github.com/BMGBMZZZZZ/fsm-mg) | `ec11035` | 单岛状态机 TR4 V1.8：事件回放、能量账本、断面索引、网络校核回传 | `wf/fsm.py`（调用 `node bin/fsm-mg.cjs`） |
 | [my-project](https://github.com/BMGBMZZZZZ/my-project) | `30f8f0c` | perunit：交流潮流与 IEC 60909-0:2016 三相短路，直接读 pandapower 网络 | `wf/solve.py` |
-| [el-banlance-mg](https://github.com/BMGBMZZZZZ/el-banlance-mg) | `a81575e` | 闭环调度宿主（v0.2）：把源荷曲线和失网窗口编译成 fsm-mg 全年场景（算例用 `scenario.dispatchCase` 引用）；可从孤网起算，购电上限硬约束、动用备用 SOC、分级切负荷与复电 | 契约 `contracts/balance-report.v1`，参考实现 `wf/balance.py` |
+| [el-banlance-mg](https://github.com/BMGBMZZZZZ/el-banlance-mg) | `8ced632` | 闭环调度宿主（v0.3）：把源荷曲线和失网窗口编译成 fsm-mg 全年场景（算例用 `scenario.dispatchCase` 引用）；可从孤网起算，购电上限硬约束、动用备用 SOC、分级切负荷与复电；孤网一二级负荷储能备用、主步内复电 | 契约 `contracts/balance-report.v1`，参考实现 `wf/balance.py` |
 | [front-mg](https://github.com/BMGBMZZZZZ/front-mg) | `4cf74a9` | 前端展示（仓库目前只有 README） | 契约 `contracts/front-bundle.v1`，参考实现 `wf/front.py` |
 
 完整提交号、阶段定义和外部命令模板见 [`pipeline.json`](pipeline.json)。
@@ -185,7 +194,7 @@ python tools/bench_qsts.py
 - **处置闭环不生成措施**：措施表由人给出，程序按固定顺序试用和取舍，不比较经济性，不保证组合最少。`out/<算例>-remedy/remedy-report.json` 是处置结果，`final-case/` 是采纳措施后的算例。
 - **单岛**：fsm-mg 是单岛状态机，绑定文件只描述一个岛。多回进线和母联由适配层按方式表映射，但两段母线分别孤网（多岛）不在范围内。
 - **限值来源**：电压限值按 GB/T 12325-2008（20 kV 及以下三相 ±7%）。该标准约束的是供电点，用到岛内各母线是偏保守的简化。地区未定，其他标准体系的取值见 [docs/design.md](docs/design.md)。
-- **调度是规则式的**：el-banlance-mg v0.2 按固定规则调度（不是优化），切负荷只能按 fsm-mg 的负荷级别整组切（1～3 级），缺额小于组负荷时切掉的电量多于缺额。电量核算阶段仍由 `wf.balance` 参考实现承担；front-mg 未实现。
+- **调度是规则式的**：el-banlance-mg v0.3 按固定规则调度（不是优化），切负荷只能按 fsm-mg 的负荷级别整组切（1～3 级），缺额小于组负荷时切掉的电量多于缺额；每主步至多恢复一级（fsm-mg 规则）。一二级负荷备用守住了供电优先级，代价是更多弃光（见 tr4 REPORT v4）。电量核算阶段仍由 `wf.balance` 参考实现承担；front-mg 未实现。
 
 ## 接入 el-banlance-mg / front-mg 的真实实现
 

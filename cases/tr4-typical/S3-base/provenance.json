@@ -8,6 +8,7 @@
  "scheme": "S3",
  "scenario": "base",
  "regime": "grid",
+ "offGrid": false,
  "capSteps": {},
  "modes": {
   "G01": {

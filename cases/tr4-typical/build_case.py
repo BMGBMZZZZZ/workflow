@@ -1,8 +1,8 @@
-"""把 tr4-typical 的一个并网方案转成 workflow 算例（case.v1 + network-binding.v1 + dispatch-case.v1）。
+"""把 tr4-typical 的一个方案转成 workflow 算例（case.v1 + network-binding.v1 + dispatch-case.v1）。
 
 来源：BMGBMZZZZZ/cases 分支 claude/serene-franklin-cyl51a，目录 projects/tr4-typical（下称 tr4）。
-网络直接调用 tr4 自己的 mgflow.model.build / to_pandapower 生成，再补 workflow 需要的并网点开关、
-方式开关、短路参数；运行方式取 tr4 mgflow.modes.enumerate_modes 编号的 G01 / I01；
+网络直接调用 tr4 自己的 mgflow.model.build / to_pandapower 生成，再补 workflow 需要的并网点开关（并网方案）、
+方式开关、短路参数；运行方式取 tr4 mgflow.modes.enumerate_modes 编号的 G01 / I01（纯离网方案只有 I01）；
 负荷与光伏曲线按 tr4 mgflow.energy.run 的同一公式生成。
 
 用法：
@@ -11,13 +11,14 @@
 
 输入：
     --source     tr4-typical 目录（含 mgflow/、schemes/、profiles/、results/）
-    --scheme     方案号，须为并网方案（S1、S3、S5、S7）
+    --scheme     方案号：并网方案 S1、S3、S5、S7；【v4】纯离网方案 S2、S4、S6、S8
     --scenario   base / stress（tr4 mgflow.energy.SCENARIOS）
-    --regime     grid（缺省，全年并网，对应 tr4 01_energy 的 grid/<场景>）/ island（全年孤网，对应 island/<场景>）
+    --regime     grid（并网方案缺省，全年并网，对应 tr4 01_energy 的 grid/<场景>）/ island（全年孤网，对应 island/<场景>；
+                 纯离网方案只能是 island，缺省即是）
     --cap-steps  10 kV 电容器组的静态投入档数（缺省全部 0）。tr4 逐时控制、档位逐时继承；
                  workflow 的网络是静态的，按 tr4 全年主导档位给定（见 README“口径差”）
 输出（--out 目录）：
-    network.json        pandapower 网络（含并网点外侧母线 GRID、外网 ext_grid、方式开关）
+    network.json        pandapower 网络（并网方案含并网点外侧母线 GRID、外网 ext_grid；方式开关）
     binding.json        network-binding.v1
     dispatch-case.json  el-banlance-mg 的 dispatch-case.v1（无失网窗口；全年并网，或从孤网起算、全年孤网）
     profiles.csv        逐时负荷组与光伏可用功率，MW
@@ -29,7 +30,12 @@
        富余先充电、不上网、余量弃光”映射为 dischargeHours=[[0,24]]、chargeHours=[]、gridReserveSoc=soc_island_reserve、
        maxExportMW=export_cap_mw、maxImportMW=import_cap_mw（硬约束），fsm-mg 的 config.pcc 按同一上限自查。
        孤网：从孤网起算，储能作参考源，放到 soc_min 后切负荷；fsm-mg 要求 soc.shed 严格高于 soc_min，
-       取 soc_min + 0.01，SOC 降到该值时 fsm-mg 自动切当前最低一级（X1），其余继续放到 soc_min 再按级切。
+       取 soc_min + 0.01，SOC 降到该值时 fsm-mg 自动切当前最低一级，其余继续放到 soc_min 再按级切。
+       【v4】孤网给一二级负荷（F1、F2）留 4 h 储能备用（el-banlance-mg v0.3 policy.shed.reserve，按 F 峰值，
+       在 soc.shed 之上）：放电到备用点先切三级负荷（X1、X2），SOC 回到备用点 + 0.01 以上才复电；复电可从主步内开始
+       （restoreWithinStep），每主步至多一级。tr4 没有这项策略，缺供结构因此与 tr4 不同（见 REPORT）。
+       【v4】纯离网方案：fsm-mg 要求 projectType = off_grid 的项目设黑启动预留 soc.bs（soc_min < SOC_bs < soc.shed），
+       tr4 没有这项，取 soc_min + 0.005；宿主放电下限随之为 SOC_bs，比 tr4 少放 0.005 × 容量。没有并网点，不给 PCC。
        切负荷：tr4 先切 X 点（三级）、再切 F 点（二级及以上），只切缺额（连续）；fsm-mg 只能整组切，
        每个负荷元件（每段的 F、X 馈线各一个）单独成组，按馈线开关减载：LOAD_X1 1 级、LOAD_X2 2 级、
        LOAD_F1 与 LOAD_F2 3 级（fsm-mg 只有 1～3 级，F 两段同级、一起切）。缺供电量仍大于等于 tr4（见 REPORT）。
@@ -41,8 +47,9 @@
     3. 短路：变流器按电流源，k 取 tr4 限流倍数区间上限（与 tr4 θ_max 一致）。最小方式按 tr4 θ_min：
        光伏不在线、储能只有黑启动机组在线，所以 converterMinK 黑启动储能取 PCS 限流倍数区间下限，其余储能和光伏取 0；
        线路短路终温 70 °C（R 修正 1.2，与 tr4 θ_min 的 r_temp 一致）；不含电动机反馈（workflow 不建模）。
-适用范围：tr4 两段镜像模板的并网方案（S1、S3、S5、S7），全年并网或全年孤网；不含柴发（base.json diesel.enabled=false）。
-纯离网方案（S2、S4、S6、S8）的网络没有并网点，本转换器不支持（调度宿主 v0.2 已能从孤网起算，缺的是网络转换）。
+适用范围：tr4 两段镜像模板的并网方案（S1、S3、S5、S7），全年并网或全年孤网；【v4】纯离网方案（S2、S4、S6、S8），
+全年孤网。不含柴发（base.json diesel.enabled=false）。纯离网方案按“差动 + 电压型”配保护，tr4 没有线路过流Ⅲ段定值，
+workflow 的过流灵敏度校核对它们不适用（只比较短路电流）。
 """
 
 from __future__ import annotations
@@ -62,6 +69,8 @@ SOURCE_PATH = "projects/tr4-typical"
 TIE_RATED_KA = 1.25   # tr4 mgflow/qsts.py：母联、进线间隔额定电流 1250 A
 RESTORE_HOLD_MIN = 10  # 复电前恢复条件保持时间（fsm-mg restoreHoldMin）；tr4 没有复电延时，取值为假设
 SOC_SHED_MARGIN = 0.01  # 孤网 soc.shed = soc_min + 0.01（fsm-mg 要求 soc.shed 严格高于放电下限）
+SOC_BS_MARGIN = 0.005   # 纯离网 soc.bs = soc_min + 0.005（fsm-mg 要求 off_grid 项目 soc_min < SOC_bs < soc.shed），假设
+RESERVE_HOURS = 4       # 孤网一二级负荷储能备用时长，h（2026-12 用户决定：门槛按留够一二级负荷 4 h）
 F_STAGE = 3             # 二级及以上负荷（F 点）的切除级别；fsm-mg 只有 1～3 级，三级负荷（X 点）按段占 1、2 级
 
 
@@ -95,8 +104,8 @@ def tr4_modules(src: Path):
     return M, EN, MD
 
 
-def pick_modes(m, MD) -> dict:
-    """tr4 编号的 G01 / I01（各 regime 第一个“正常”方式），去掉接地开关。"""
+def pick_modes(m, MD, grid: bool = True) -> dict:
+    """tr4 编号的 G01 / I01（各 regime 第一个“正常”方式），去掉接地开关。纯离网方案只有 I01。"""
     legal, _ = MD.enumerate_modes(m)
     out = {}
     for x in legal:
@@ -104,16 +113,19 @@ def pick_modes(m, MD) -> dict:
             out[x["id"]] = {"switches": {k: int(v) for k, v in x["switches"].items() if not k.startswith("GS")},
                             "category": x["category"],
                             "grounds": [k for k, v in x["switches"].items() if k.startswith("GS") and v]}
-    if "G01" not in out:
-        raise SystemExit("该方案没有并网方式（纯离网方案不在本转换器范围内）")
+    need = "G01" if grid else "I01"
+    if need not in out:
+        raise SystemExit(f"该方案没有 {need} 方式")
     return out
 
 
 # ---------------------------------------------------------------- network
 def build_network(M, m, cfg: dict, g01: dict, cap_steps: dict):
+    """g01：网络开关的基准状态（并网方案取 G01，纯离网方案取 I01）。"""
     import pandapower as pp
 
-    net = M.to_pandapower(m, {**g01, **{g["sw"]: 1 for g in m.grounds}}, "grid")
+    grid = bool(cfg.get("grid_connected", True))
+    net = M.to_pandapower(m, {**g01, **{g["sw"]: 1 for g in m.grounds}}, "grid" if grid else "island")
     del net["_idx"]
     # 方式开关：tr4 用 in_service 表示可投切支路，workflow 用 pandapower switch
     for b in m.branches:
@@ -130,17 +142,19 @@ def build_network(M, m, cfg: dict, g01: dict, cap_steps: dict):
             net.trafo.at[i, "in_service"] = True
             bus = int(net.trafo.at[i, "lv_bus"])
             pp.create_switch(net, bus, i, et="t", closed=closed, type="CB", name=b["sw"])
-    # 并网点：外网母线 GRID + 进线开关 PCC（零阻抗，tr4 把外网直接挂在站端母线）
+    # 并网点：外网母线 GRID + 进线开关 PCC（零阻抗，tr4 把外网直接挂在站端母线）。
+    # 纯离网方案没有并网点；tr4 孤网的 GFM_REF（站端母线上的 ext_grid）也去掉，workflow 按储能参考源建 V/f 参考
     net.ext_grid.drop(net.ext_grid.index, inplace=True)
-    s1 = int(net.bus.index[net.bus.name == m.sbus[1]][0])
-    vn = float(net.bus.at[s1, "vn_kv"])
-    gb = pp.create_bus(net, vn_kv=vn, name="GRID")
-    g = cfg["grid"]
-    pp.create_ext_grid(net, gb, vm_pu=cfg["station"]["vref_grid_pu"], name="GRID",
-                       s_sc_max_mva=g["sk_max_mva"], s_sc_min_mva=g["sk_min_mva"], rx_max=g["rx"], rx_min=g["rx"])
-    pp.create_switch(net, gb, s1, et="b", closed=True, type="CB", name="PCC")
+    if grid:
+        s1 = int(net.bus.index[net.bus.name == m.sbus[1]][0])
+        vn = float(net.bus.at[s1, "vn_kv"])
+        gb = pp.create_bus(net, vn_kv=vn, name="GRID")
+        g = cfg["grid"]
+        pp.create_ext_grid(net, gb, vm_pu=cfg["station"]["vref_grid_pu"], name="GRID",
+                           s_sc_max_mva=g["sk_max_mva"], s_sc_min_mva=g["sk_min_mva"], rx_max=g["rx"], rx_min=g["rx"])
+        pp.create_switch(net, gb, s1, et="b", closed=True, type="CB", name="PCC")
     # 母联与进线间隔的额定电流：tr4 在 mgflow/qsts.py 里对母联、进线（IN1）统一按 1250 A 校核
-    for name in [t[0] for t in m.ties] + ["PCC"]:
+    for name in [t[0] for t in m.ties] + (["PCC"] if grid else []):
         net.switch.loc[net.switch.name == name, "in_ka"] = TIE_RATED_KA
     # 变流器：全功率变流器按电流源；k 取限流倍数区间上限（tr4 θ_max）
     k_pv = M.interval(cfg["pv_inverter"]["k_limit"])[1]
@@ -223,8 +237,10 @@ def protection_rows(src: Path, sid: str, m, mode: str = "G01") -> list[dict]:
 
 
 def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups: list[dict]) -> dict:
+    grid = bool(cfg.get("grid_connected", True))
     island_buses = list(m.buses)
-    sw_ids = list(modes["G01"]["switches"])
+    base = "G01" if grid else "I01"
+    sw_ids = list(modes[base]["switches"])
     pv = [s for s in m.sources if s["kind"] == "pv"]
     ess = [s for s in m.sources if s["kind"] == "ess"]
     bs = [s["id"] for s in ess if s.get("blackstart")] or [ess[0]["id"]]
@@ -245,20 +261,23 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups:
     lim = cfg["limits"]
     eq = cfg["equipment"]
     i01 = modes.get("I01")
-    topo_modes = {"G01": {k: bool(v) for k, v in modes["G01"]["switches"].items()}}
-    by_fsm = {"G": "G01"}
+    topo_modes, by_fsm = {}, {}
+    if grid:
+        topo_modes["G01"] = {k: bool(v) for k, v in modes["G01"]["switches"].items()}
+        by_fsm["G"] = "G01"
     if i01:
         topo_modes["I01"] = {k: bool(v) for k, v in i01["switches"].items()}
         by_fsm |= {"I": "I01", "B": "I01"}
+    pcc = [{"id": "PCC", "switches": ["PCC"], "extGrid": "GRID",
+            "skLabel": f"{m.buses[m.sbus[1]]:g} kV 系统 S″k max {cfg['grid']['sk_max_mva']:g} / "
+                       f"min {cfg['grid']['sk_min_mva']:g} MVA，R/X {cfg['grid']['rx']:g}"}] if grid else []
     return {
         "schema": "network-binding.v1",
         "islandId": f"TR4-{sid}",
         "network": {"file": "network.json", "format": "pandapower-json", "dataClass": "design"},
         "islandBuses": island_buses,
         "elements": {
-            "pcc": [{"id": "PCC", "switches": ["PCC"], "extGrid": "GRID",
-                     "skLabel": f"{m.buses[m.sbus[1]]:g} kV 系统 S″k max {cfg['grid']['sk_max_mva']:g} / "
-                                f"min {cfg['grid']['sk_min_mva']:g} MVA，R/X {cfg['grid']['rx']:g}"}],
+            "pcc": pcc,   # 纯离网方案为空
             "switches": [{"id": s, "switch": s} for s in sw_ids],
             "sources": sources,
             "loads": loads,
@@ -278,7 +297,7 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups:
         },
         "modeProfiles": {k: {"protectionProfile": f"PROT-{'GRID' if k == 'G' else 'ISLAND'}",
                              "groundingPoints": modes[v]["grounds"]} for k, v in by_fsm.items()},
-        "referenceVoltagePu": cfg["station"]["vref_grid_pu"],
+        "referenceVoltagePu": cfg["station"]["vref_grid_pu" if grid else "vref_island_pu"],
         "loadsAsElements": True,
         "limits": {
             "voltagePu": [{"vnKvMin": 0.1, "vnKvMax": kv_hi * 1.2, "min": lim["v_min_pu"], "max": lim["v_max_pu"],
@@ -315,12 +334,14 @@ def build_dispatch(cfg: dict, sid: str, scenario: str, mods: list[dict], groups:
 
     regime="grid"：全年并网，对应 tr4 01_energy 的 grid/<场景>。购电上限为硬约束：先放到孤岛备用 SOC 再购电，
     达上限时动用备用 SOC（放到 soc_min），仍不够按级整组切负荷；fsm-mg 的 config.pcc 按同一上限自查。
-    regime="island"：从孤网起算、全年孤网，对应 island/<场景>。储能作参考源，并网点开关分位。
+    regime="island"：从孤网起算、全年孤网，对应 island/<场景>。储能作参考源，并网点开关分位（纯离网方案没有并网点）。
+    【v4】孤网给一二级负荷留 RESERVE_HOURS 小时的储能备用，复电可从主步内开始（el-banlance-mg v0.3）。
     """
     pcs, g = cfg["pcs"], cfg["grid"]
     e = float(cfg["ess_mwh"])
     p = float(cfg["ess_mw"])
     island = regime == "island"
+    off_grid = not cfg.get("grid_connected", True)
     prof = {"file": "profiles.csv"}
     if mods:
         prof["modifiers"] = mods
@@ -333,7 +354,8 @@ def build_dispatch(cfg: dict, sid: str, scenario: str, mods: list[dict], groups:
         "storage": [{"id": "ESS", "baseMWh": e, "energyMWh": pcs["soc_init"] * e, "minMWh": pcs["soc_min"] * e,
                      "maxMWh": pcs["soc_max"] * e, "chargeEfficiency": pcs["eff_charge"],
                      "dischargeEfficiency": pcs["eff_discharge"], "chargeMaxMW": p, "dischargeMaxMW": p}],
-        "soc": {"ids": ["ESS"], "bs": None, "shed": shed_soc, "start": None, "delta": 0.01},
+        "soc": {"ids": ["ESS"], "bs": round(pcs["soc_min"] + SOC_BS_MARGIN, 6) if off_grid else None, "shed": shed_soc,
+                "start": None, "delta": 0.01},
         "units": [],
         # tr4：先切 X 点（三级），再切 F 点（二级及以上）；按馈线成组：X1 1 级、X2 2 级、F1 与 F2 3 级
         "loads": [{"id": g["id"], "stage": g["stage"], "served": True, "restoreHoldMin": RESTORE_HOLD_MIN} for g in groups],
@@ -342,41 +364,53 @@ def build_dispatch(cfg: dict, sid: str, scenario: str, mods: list[dict], groups:
     }
     if not island:
         config["pcc"] = {"maxImportMW": g["import_cap_mw"], "maxExportMW": g["export_cap_mw"]}
+    if off_grid:   # 没有并网点：fsm-mg 不接受指向不存在开关的 pccSwitchId
+        config.pop("pccSwitchId")
+        config["switches"] = []
+    shed = {}
+    if island:
+        shed = {"restoreWithinStep": True,
+                "reserve": {"protect": [x["id"] for x in groups if x["cls"] == "F"], "hours": RESERVE_HOURS, "basis": "peak"}}
     name = cfg.get("name", "")
-    title = (f"tr4-typical {sid}（{name}）全年孤网 {scenario}：储能作参考源，放到 soc_min 后按级切负荷（X1、X2、F）" if island
+    title = (f"tr4-typical {sid}（{name}）{'纯离网' if off_grid else '全年孤网'} {scenario}：储能作参考源，"
+             f"给一二级负荷留 {RESERVE_HOURS} h 备用，放到备用点先切三级负荷，放到 soc.shed 再切一二级负荷" if island
              else f"tr4-typical {sid}（{name}）全年并网 {scenario}：自发自用、不上网；购电达上限先动用备用 SOC，再按级切负荷")
     return {
         "schema": "dispatch-case.v1",
-        "id": case_id(sid, scenario, regime),
+        "id": case_id(sid, scenario, regime, off_grid),
         "title": title,
         "dataClass": "project",
         "horizon": {"hours": 8760, "stepMin": 60},
         "profiles": prof,
         "fsm": {
             "islandId": f"TR4-{sid}",
-            "init": {"projectType": "grid_tied", "initialMode": "I" if island else "G", "approved": True},
+            "init": {"projectType": "off_grid" if off_grid else "grid_tied", "initialMode": "I" if island else "G",
+                     "approved": True},
             "config": config,
         },
         "policy": {
             "storage": {"chargeHours": [], "dischargeHours": [[0, 24]], "gridReserveSoc": pcs["soc_island_reserve"]},
             "pcc": {} if island else {"maxImportMW": g["import_cap_mw"], "maxExportMW": g["export_cap_mw"],
                                       "importLimit": "hard"},
+            **({"shed": shed} if shed else {}),
             "island": {"resyncDelayMin": 0.5, "minGapMin": 120},
         },
         "outages": [],
     }
 
 
-def case_id(sid: str, scenario: str, regime: str) -> str:
-    return f"tr4-{sid}-island-{scenario}" if regime == "island" else f"tr4-{sid}-{scenario}"
+def case_id(sid: str, scenario: str, regime: str, off_grid: bool = False) -> str:
+    """并网方案的全年孤网带 -island-；纯离网方案只有孤网，不加。"""
+    return f"tr4-{sid}-island-{scenario}" if regime == "island" and not off_grid else f"tr4-{sid}-{scenario}"
 
 
 def build_case(cfg: dict, sid: str, scenario: str, kss: float, regime: str = "grid") -> dict:
+    off_grid = not cfg.get("grid_connected", True)
+    kind = "纯离网" if off_grid else f"全年{'孤网' if regime == 'island' else '并网'}"
     return {
         "schema": "case.v1",
-        "id": case_id(sid, scenario, regime),
-        "title": f"tr4-typical {sid}（{cfg.get('name', '')}）全年{'孤网' if regime == 'island' else '并网'} {scenario}："
-                 f"与 tr4 入库结果对拍",
+        "id": case_id(sid, scenario, regime, off_grid),
+        "title": f"tr4-typical {sid}（{cfg.get('name', '')}）{kind} {scenario}：与 tr4 入库结果对拍",
         "dataClass": "design",
         "scenario": {"dispatchCase": "dispatch-case.json"},
         "binding": "binding.json",
@@ -394,7 +428,7 @@ def main(argv=None) -> int:
     ap.add_argument("--scheme", required=True)
     ap.add_argument("--scenario", default="base", choices=["base", "stress"])
     ap.add_argument("--cap-steps", default="")
-    ap.add_argument("--regime", default="grid", choices=["grid", "island"])
+    ap.add_argument("--regime", default=None, choices=["grid", "island"])
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     src = a.source.resolve()
@@ -402,19 +436,22 @@ def main(argv=None) -> int:
     import pandapower as pp
 
     cfg = M.load_scheme(a.scheme)
-    if not cfg["grid_connected"]:
-        raise SystemExit(f"{a.scheme} 是纯离网方案：网络没有并网点，本转换器不支持（并网方案的全年孤网用 --regime island）")
+    grid = bool(cfg.get("grid_connected", True))
+    if a.regime is None:
+        a.regime = "grid" if grid else "island"
+    if not grid and a.regime != "island":
+        raise SystemExit(f"{a.scheme} 是纯离网方案，只能 --regime island")
     if a.regime == "island" and cfg["diesel"]["enabled"]:
         raise SystemExit(f"{a.scheme} 的柴发已投（diesel.enabled）：孤网的柴发本转换器未转换")
     m = M.build(cfg)
-    modes = pick_modes(m, MD)
+    modes = pick_modes(m, MD, grid)
     steps = parse_steps(a.cap_steps)
     unknown = set(steps) - {c["id"] for c in m.caps}
     if unknown:
         raise SystemExit(f"--cap-steps 中的电容器不存在：{sorted(unknown)}")
     out = a.out
     out.mkdir(parents=True, exist_ok=True)
-    net = build_network(M, m, cfg, modes["G01"]["switches"], steps)
+    net = build_network(M, m, cfg, modes["G01" if grid else "I01"]["switches"], steps)
     pp.to_json(net, str(out / "network.json"))
     groups = feeder_groups(m)
     rows, mods = profiles(M, EN, cfg, a.scenario, groups)
@@ -423,7 +460,7 @@ def main(argv=None) -> int:
         w.writeheader()
         for r in rows:
             w.writerow({k: repr(v) for k, v in r.items()})
-    prot = protection_rows(src, a.scheme, m)
+    prot = protection_rows(src, a.scheme, m, "G01" if grid else "I01")
     binding = build_binding(cfg, m, modes, a.scheme, prot, groups)
     dispatch = build_dispatch(cfg, a.scheme, a.scenario, mods, groups, a.regime)
     kss = float(M.val(cfg["motor"]["kss"]))
@@ -438,7 +475,7 @@ def main(argv=None) -> int:
         inputs.append(src / "mgflow" / f)
     prov = {
         "source": {"repo": SOURCE_REPO, "branch": SOURCE_BRANCH, "path": SOURCE_PATH, "commit": git_head(src)},
-        "scheme": a.scheme, "scenario": a.scenario, "regime": a.regime, "capSteps": steps,
+        "scheme": a.scheme, "scenario": a.scenario, "regime": a.regime, "offGrid": not grid, "capSteps": steps,
         "modes": {k: {"switches": v["switches"], "grounds": v["grounds"], "category": v["category"]}
                   for k, v in modes.items()},
         "inputs": {str(p.relative_to(src)): sha256(p) for p in inputs},
