@@ -10,7 +10,7 @@
 | 固定的子仓库（`pipeline.json`） | perunit（my-project）`92367d9`（在远端 `claude/wonderful-cray-1trpgw`）；el-banlance-mg `8ced632`（同名分支）；fsm-mg `ec11035`；front-mg `4cf74a9` |
 | 参照 | `BMGBMZZZZZ/cases` 分支 `claude/serene-franklin-cyl51a` 的 `projects/tr4-typical/`，提交 `db74192`（只读） |
 | 不入库的产物 | `out/`（流水线、扫描、闭环的运行目录）随容器回收丢失，按 REPORT §9 和本目录 README 的命令重跑。用时：每个算例 2～3 min，`remedy_scan.py` 约 25 min，每个 remedy 闭环 4～11 min |
-| Notion 知识库 | 只同步到 v4（2026-12-03）。v5～v9 没有同步，等你决定是否同步 |
+| Notion 知识库 | 已同步到 v9（2026-12-04）。更新了结果页（改名为“tr4 典型方案全年仿真｜workflow v9 结果与对拍”）、方法页、仿真工况页、失效模式清单（补 F18～F23）、根页、接地页和 IBR 页；新建子页“tr4 纯离网保护复核与处置闭环｜workflow v8–v9”；TR4 待办页只加了证据索引，没有勾选 |
 | 测试 | 167 项全部通过（`python -m pytest -q`，约 2 min） |
 
 ## 1 待你决定（REPORT §10）
