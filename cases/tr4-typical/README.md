@@ -1,5 +1,7 @@
 # tr4-typical：典型主接线方案转成 workflow 算例
 
+> **2026-12-04 暂停归档：** 停在 REPORT v9。没做完的工作、待你决定的问题和需要外部确认的数据见 [TODO.md](TODO.md)。
+>
 > 【v9】v9（2026-12-04）。本次更新（用户决定：V-2 的两种替代都算；10 kV 接地算“消弧线圈并联中电阻”和“小电阻”两种；扫描过渡电阻；BC10 按 v7 默认值处置）：
 > - 新增 `remedy_scan.py`：对纯离网方案五类无解的整定窗口，扫描处置方案的参数。范围包括负序过流 I-2、停用 V-2 并让主变高压侧 V-1 取低压侧 PT、中电阻、小电阻、过渡电阻、S8 母差 CT 上限、S6 TL2 零序过流随接地点投退。结果在 `remedy/`。
 > - `build_case.py`：纯离网算例的 `case.json` 写入 `remedy.plans`，含方案 A、B，参数取自 `remedy/summary.json`。绑定的保护点补 `iLmaxA`（取自 tr4 `03_ilmax.csv`）。处置闭环交给 workflow v0.13 的 `wf remedy --plan A|B`。网络和调度文件不变。
