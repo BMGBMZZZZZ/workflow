@@ -23,5 +23,1122 @@
   "sample": "screen",
   "topK": 24,
   "selfStartFactor": 1.5
+ },
+ "remedy": {
+  "plans": {
+   "A": {
+    "title": "方案 A：负序过流 I-2（带方向）替代 V-2 + 10 kV 消弧线圈并联中电阻",
+    "note": "I-2 系数为假设（binding factors.basisI2）；中电阻电流取 cases/tr4-typical/remedy/summary.json（remedy_scan.py） design.coilR；I-2 无解的保护退回停用 V-2（由 V-1 覆盖）",
+    "measures": [
+     {
+      "id": "LVPT-T1H",
+      "tier": 1,
+      "title": "T1H 低电压元件 V-1 并取低压侧 L1 母线 PT（“或”逻辑，二次接线）",
+      "targets": [
+       "protection.window|T1H|V-1"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T1H].vtBuses",
+        "value": [
+         "L1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "LVPT-T2H",
+      "tier": 1,
+      "title": "T2H 低电压元件 V-1 并取低压侧 L2 母线 PT（“或”逻辑，二次接线）",
+      "targets": [
+       "protection.window|T2H|V-1"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T2H].vtBuses",
+        "value": [
+         "L2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-TL1",
+      "tier": 1,
+      "title": "TL1 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|TL1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=TL1].functions",
+        "value": [
+         "V-1",
+         "I-2",
+         "L35-7"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=TL1].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-TL2",
+      "tier": 1,
+      "title": "TL2 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|TL2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=TL2].functions",
+        "value": [
+         "V-1",
+         "I-2",
+         "L35-7"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=TL2].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-T1H",
+      "tier": 1,
+      "title": "T1H 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|T1H|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T1H].functions",
+        "value": [
+         "V-1",
+         "I-2"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T1H].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-T2H",
+      "tier": 1,
+      "title": "T2H 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|T2H|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T2H].functions",
+        "value": [
+         "V-1",
+         "I-2"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T2H].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-PV1",
+      "tier": 1,
+      "title": "PV1 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|PV1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=PV1].functions",
+        "value": [
+         "V-1",
+         "I-2",
+         "C-5"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=PV1].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-PV2",
+      "tier": 1,
+      "title": "PV2 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|PV2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=PV2].functions",
+        "value": [
+         "V-1",
+         "I-2",
+         "C-5"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=PV2].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-ESS1",
+      "tier": 1,
+      "title": "ESS1 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|ESS1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=ESS1].functions",
+        "value": [
+         "V-1",
+         "I-2",
+         "C-5"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=ESS1].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-ESS2",
+      "tier": 1,
+      "title": "ESS2 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|ESS2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=ESS2].functions",
+        "value": [
+         "V-1",
+         "I-2",
+         "C-5"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=ESS2].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-LF1",
+      "tier": 1,
+      "title": "LF1 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|LF1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=LF1].functions",
+        "value": [
+         "V-1",
+         "I-2",
+         "F-5",
+         "F-6"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=LF1].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-FX1",
+      "tier": 1,
+      "title": "FX1 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|FX1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=FX1].functions",
+        "value": [
+         "V-1",
+         "I-2",
+         "F-5",
+         "F-6"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=FX1].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-LF2",
+      "tier": 1,
+      "title": "LF2 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|LF2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=LF2].functions",
+        "value": [
+         "V-1",
+         "I-2",
+         "F-5",
+         "F-6"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=LF2].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-FX2",
+      "tier": 1,
+      "title": "FX2 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|FX2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=FX2].functions",
+        "value": [
+         "V-1",
+         "I-2",
+         "F-5",
+         "F-6"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=FX2].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-BC35",
+      "tier": 1,
+      "title": "BC35 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|BC35|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BC35].functions",
+        "value": [
+         "V-1",
+         "I-2"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BC35].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-BCH",
+      "tier": 1,
+      "title": "BCH 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|BCH|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BCH].functions",
+        "value": [
+         "V-1",
+         "I-2"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BCH].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "I2-BC10",
+      "tier": 1,
+      "title": "BC10 负序过压 V-2 换带方向的负序过流 I-2",
+      "targets": [
+       "protection.window|BC10|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BC10].functions",
+        "value": [
+         "V-1",
+         "I-2"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BC10].directional",
+        "value": [
+         "I-2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-TL1",
+      "tier": 1,
+      "title": "TL1 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|TL1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=TL1].functions",
+        "value": [
+         "V-1",
+         "L35-7"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-TL2",
+      "tier": 1,
+      "title": "TL2 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|TL2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=TL2].functions",
+        "value": [
+         "V-1",
+         "L35-7"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-T1H",
+      "tier": 1,
+      "title": "T1H 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|T1H|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T1H].functions",
+        "value": [
+         "V-1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-T2H",
+      "tier": 1,
+      "title": "T2H 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|T2H|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T2H].functions",
+        "value": [
+         "V-1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-PV1",
+      "tier": 1,
+      "title": "PV1 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|PV1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=PV1].functions",
+        "value": [
+         "V-1",
+         "C-5"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-PV2",
+      "tier": 1,
+      "title": "PV2 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|PV2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=PV2].functions",
+        "value": [
+         "V-1",
+         "C-5"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-ESS1",
+      "tier": 1,
+      "title": "ESS1 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|ESS1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=ESS1].functions",
+        "value": [
+         "V-1",
+         "C-5"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-ESS2",
+      "tier": 1,
+      "title": "ESS2 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|ESS2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=ESS2].functions",
+        "value": [
+         "V-1",
+         "C-5"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-LF1",
+      "tier": 1,
+      "title": "LF1 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|LF1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=LF1].functions",
+        "value": [
+         "V-1",
+         "F-5",
+         "F-6"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-FX1",
+      "tier": 1,
+      "title": "FX1 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|FX1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=FX1].functions",
+        "value": [
+         "V-1",
+         "F-5",
+         "F-6"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-LF2",
+      "tier": 1,
+      "title": "LF2 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|LF2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=LF2].functions",
+        "value": [
+         "V-1",
+         "F-5",
+         "F-6"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-FX2",
+      "tier": 1,
+      "title": "FX2 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|FX2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=FX2].functions",
+        "value": [
+         "V-1",
+         "F-5",
+         "F-6"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-BC35",
+      "tier": 1,
+      "title": "BC35 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|BC35|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BC35].functions",
+        "value": [
+         "V-1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-BCH",
+      "tier": 1,
+      "title": "BCH 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|BCH|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BCH].functions",
+        "value": [
+         "V-1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-BC10",
+      "tier": 1,
+      "title": "BC10 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+      "targets": [
+       "protection.window|BC10|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BC10].functions",
+        "value": [
+         "V-1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "COIL-R",
+      "tier": 3,
+      "title": "10 kV 消弧线圈并联中电阻，单相接地后短时投入（I_R = 10 A，R = 606 Ω）",
+      "targets": [
+       "protection.window|LF1|F-5",
+       "protection.window|LF1|F-6",
+       "protection.window|FX1|F-5",
+       "protection.window|FX1|F-6",
+       "protection.window|LF2|F-5",
+       "protection.window|LF2|F-6",
+       "protection.window|FX2|F-5",
+       "protection.window|FX2|F-6",
+       "protection.window|GS10_1|GS-4",
+       "protection.window|GS10_2|GS-4"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.grounding",
+        "append": {
+         "id": "GS10_1R",
+         "bus": "L1",
+         "kind": "ngr",
+         "withGround": "GS10_1",
+         "params": {
+          "rOhm": 606.2177826491071,
+          "x0Ohm": 4.41
+         }
+        }
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.grounding",
+        "append": {
+         "id": "GS10_2R",
+         "bus": "L2",
+         "kind": "ngr",
+         "withGround": "GS10_2",
+         "params": {
+          "rOhm": 606.2177826491071,
+          "x0Ohm": 4.41
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "B": {
+    "title": "方案 B：停用无解的 V-2（V-1 + 差动覆盖）+ 10 kV 小电阻接地",
+    "note": "小电阻中性点电流取 cases/tr4-typical/remedy/summary.json（remedy_scan.py） design.lowR；煤矿井下供电的接地方式另有规定，改小电阻接地须先确认适用性",
+    "measures": [
+     {
+      "id": "LVPT-T1H",
+      "tier": 1,
+      "title": "T1H 低电压元件 V-1 并取低压侧 L1 母线 PT（“或”逻辑，二次接线）",
+      "targets": [
+       "protection.window|T1H|V-1"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T1H].vtBuses",
+        "value": [
+         "L1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "LVPT-T2H",
+      "tier": 1,
+      "title": "T2H 低电压元件 V-1 并取低压侧 L2 母线 PT（“或”逻辑，二次接线）",
+      "targets": [
+       "protection.window|T2H|V-1"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T2H].vtBuses",
+        "value": [
+         "L2"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-TL1",
+      "tier": 1,
+      "title": "TL1 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|TL1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=TL1].functions",
+        "value": [
+         "V-1",
+         "L35-7"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-TL2",
+      "tier": 1,
+      "title": "TL2 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|TL2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=TL2].functions",
+        "value": [
+         "V-1",
+         "L35-7"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-T1H",
+      "tier": 1,
+      "title": "T1H 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|T1H|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T1H].functions",
+        "value": [
+         "V-1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-T2H",
+      "tier": 1,
+      "title": "T2H 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|T2H|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=T2H].functions",
+        "value": [
+         "V-1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-PV1",
+      "tier": 1,
+      "title": "PV1 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|PV1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=PV1].functions",
+        "value": [
+         "V-1",
+         "C-5"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-PV2",
+      "tier": 1,
+      "title": "PV2 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|PV2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=PV2].functions",
+        "value": [
+         "V-1",
+         "C-5"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-ESS1",
+      "tier": 1,
+      "title": "ESS1 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|ESS1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=ESS1].functions",
+        "value": [
+         "V-1",
+         "C-5"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-ESS2",
+      "tier": 1,
+      "title": "ESS2 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|ESS2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=ESS2].functions",
+        "value": [
+         "V-1",
+         "C-5"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-LF1",
+      "tier": 1,
+      "title": "LF1 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|LF1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=LF1].functions",
+        "value": [
+         "V-1",
+         "F-5",
+         "F-6"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-FX1",
+      "tier": 1,
+      "title": "FX1 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|FX1|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=FX1].functions",
+        "value": [
+         "V-1",
+         "F-5",
+         "F-6"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-LF2",
+      "tier": 1,
+      "title": "LF2 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|LF2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=LF2].functions",
+        "value": [
+         "V-1",
+         "F-5",
+         "F-6"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-FX2",
+      "tier": 1,
+      "title": "FX2 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|FX2|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=FX2].functions",
+        "value": [
+         "V-1",
+         "F-5",
+         "F-6"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-BC35",
+      "tier": 1,
+      "title": "BC35 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|BC35|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BC35].functions",
+        "value": [
+         "V-1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-BCH",
+      "tier": 1,
+      "title": "BCH 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|BCH|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BCH].functions",
+        "value": [
+         "V-1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "NOV2-BC10",
+      "tier": 1,
+      "title": "BC10 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+      "targets": [
+       "protection.window|BC10|V-2"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=BC10].functions",
+        "value": [
+         "V-1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "LOW-R",
+      "tier": 3,
+      "title": "10 kV 消弧线圈改小电阻接地（I_N = 400 A），接地变保护改中性点零序过流 GS-3",
+      "targets": [
+       "protection.window|LF1|F-5",
+       "protection.window|LF1|F-6",
+       "protection.window|FX1|F-5",
+       "protection.window|FX1|F-6",
+       "protection.window|LF2|F-5",
+       "protection.window|LF2|F-6",
+       "protection.window|FX2|F-5",
+       "protection.window|FX2|F-6",
+       "protection.window|GS10_1|GS-4",
+       "protection.window|GS10_2|GS-4"
+      ],
+      "changes": [
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.grounding[id=GS10_1].kind",
+        "value": "ngr"
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.grounding[id=GS10_1].params",
+        "value": {
+         "rOhm": 15.155444566227677,
+         "x0Ohm": 3.6
+        }
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=GS10_1].functions",
+        "value": [
+         "GS-3"
+        ]
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.grounding[id=GS10_2].kind",
+        "value": "ngr"
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.grounding[id=GS10_2].params",
+        "value": {
+         "rOhm": 15.155444566227677,
+         "x0Ohm": 3.6
+        }
+       },
+       {
+        "file": "binding",
+        "path": "shortCircuit.faultStudy.relays[id=GS10_2].functions",
+        "value": [
+         "GS-3"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
  }
 }

@@ -31,6 +31,7 @@
   "schemes/S6.json": "7d52c3db3e75b895bc0f2bdcb1712bdb641192433a351ff51a8f3a961119c9de",
   "profiles/tr4_shapes_8760.csv": "acc440f33a6522d005e7d6242a9f50070ba594ba8c94b768706da265e645348b",
   "results/S6/07_settings.csv": "891327b5175870234b44cce7a6930b58c45d3660d7c1c44462593db61f6479ae",
+  "results/S6/03_ilmax.csv": "903acc430e3d797708e8f1c13676fee56008407ff7223d4a145b819f0a8e5426",
   "mgflow/model.py": "d0e8e914db681e0c01257ed9f7175791edc5658111662ee5aab855925bae50a0",
   "mgflow/energy.py": "9a1dfa20de877ba07e0ffcc0e7023d52c1a08e9cfd18339deba5f5abd29d4697",
   "mgflow/modes.py": "0a44f45cacd4a87cad39bfa3cf19e60db09e33b593d51a8419975dd2681ca702",
@@ -168,5 +169,9 @@
    "basis": "T_k = 后备保护 1.8 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 35 kV 级相间故障后备元件最长时间：1#电源出线 TL-O1 低电压（电压型后备） 1.8 s（tr4 results/S6/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）"
   }
  },
- "tBreakS": 0.1
+ "tBreakS": 0.1,
+ "remedySummary": {
+  "path": "cases/tr4-typical/remedy/summary.json",
+  "sha256": "d78900959827c091a48b00df2d981a518c7a34340b9cf53aa13a080f37ff680b"
+ }
 }

@@ -26,6 +26,7 @@
   "schemes/S8.json": "77877f5c1f7639a2ca19096dbaba905ee153143e319207c2484f2e149e27246a",
   "profiles/tr4_shapes_8760.csv": "acc440f33a6522d005e7d6242a9f50070ba594ba8c94b768706da265e645348b",
   "results/S8/07_settings.csv": "2031eb2965586b383f6515e92d856ae65bd23b550c0186bf1f8ba1a87ab6765e",
+  "results/S8/03_ilmax.csv": "73091e9944ab5ae8a8bdae4046a6271d0a4138034433e07c1a4252282a87d69f",
   "mgflow/model.py": "d0e8e914db681e0c01257ed9f7175791edc5658111662ee5aab855925bae50a0",
   "mgflow/energy.py": "9a1dfa20de877ba07e0ffcc0e7023d52c1a08e9cfd18339deba5f5abd29d4697",
   "mgflow/modes.py": "0a44f45cacd4a87cad39bfa3cf19e60db09e33b593d51a8419975dd2681ca702",
@@ -145,5 +146,9 @@
    "basis": "T_k = 后备保护 1.2 s + 固有动作与全分闸 0.1 s（假设，待设备资料）。后备保护取 10.5 kV 级相间故障后备元件最长时间：1#光伏集电线路 PV1 低电压（电压型后备） 1.2 s（tr4 results/S8/07_settings.csv，各方式取最大）。DL/T 5222 对电器取后备保护动作时间加断路器开断时间（版本、条款号未核对）"
   }
  },
- "tBreakS": 0.1
+ "tBreakS": 0.1,
+ "remedySummary": {
+  "path": "cases/tr4-typical/remedy/summary.json",
+  "sha256": "d78900959827c091a48b00df2d981a518c7a34340b9cf53aa13a080f37ff680b"
+ }
 }

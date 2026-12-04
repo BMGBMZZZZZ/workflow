@@ -319,3 +319,169 @@ def test_s8_coil_capacitive_current_matches_tr4_base(s8, tr4_s8):
     assert set(ref) == set(sec["bySample"]["earth"])
     for gid, r in ref.items():
         assert sec["bySample"]["earth"][gid]["base"]["icA"] == pytest.approx(r["ic_a"], rel=1e-6), gid
+
+
+# ---------------------------------------------------------------- v9：整定无解项的处置（决定 1、2）
+I2F = dict(FACTORS, kRel46=1.5, kSen46=1.5, i2UnbFrac=0.1, i2MinCtFrac=0.1)
+
+
+def test_negative_sequence_overcurrent_window_by_hand():
+    """I-2：下限 max(k_rel46 × max(0.1·I_L.max, 区外 I2)，0.1·CT)，带方向时不计区外；上限 区末 I2 最小 / k_sen46。"""
+    from wf import faults
+
+    spec = {"factors": I2F, "busDifferential": [],
+            "relays": [{"id": "C1", "iLmaxA": 400.0}, {"id": "C2", "iLmaxA": 400.0, "directional": ["I-2"]}]}
+    q = {"i2EndMinA": _q(300.0), "i2RevMaxA": _q(100.0)}
+    sec = {"relays": {r: {"ctA": 600.0, "functions": ["I-2"], "quantities": q} for r in ("C1", "C2")}, "buses": {}}
+    w = {r["relay"]: r for r in faults.windows_for_section(spec, sec)}
+    # 无方向：1.5 × 100 = 150（大于 1.5 × 40 = 60 与 0.1 × 600 = 60）；上限 300 / 1.5 = 200
+    assert (w["C1"]["lo"], w["C1"]["hi"], w["C1"]["status"]) == (pytest.approx(150.0), pytest.approx(200.0), "ok")
+    assert w["C1"]["governing"]["loTerms"]["区外故障"] == pytest.approx(150.0)
+    # 带方向：区外故障不计，下限 60
+    assert w["C2"]["lo"] == pytest.approx(60.0) and w["C2"]["governing"]["directional"]
+    assert "区外故障" not in w["C2"]["governing"]["loTerms"]
+
+
+def test_function_gated_by_grounding_is_inactive_and_not_merged():
+    """activeWithGrounds：所在片没有投入所列接地点时该功能退出（inactive），不进入合并，也不算越限。"""
+    from wf import faults, remedy
+
+    spec = {"factors": FACTORS, "busDifferential": [],
+            "relays": [{"id": "TL2", "bay": "TL2", "cls": "35 kV 联络线路", "activeWithGrounds": {"L35-7": ["G2"]}}]}
+
+    def sec(sig, grounds):
+        s = {"relays": {"TL2": {"ctA": 800.0, "functions": ["L35-7"],
+                                "quantities": {"i0x3RevMaxA": _q(1000.0), "i0x3EndMinA": _q(5.0)}}},
+             "buses": {}, "grounds": grounds}
+        return {"signature": sig, "mode": "I", "hours": 1.0,
+                "faultStudy": {"status": "ok", "windows": faults.windows_for_section(spec, s)}}
+
+    off, on = sec("a", ["G1"]), sec("b", ["G2"])
+    assert off["faultStudy"]["windows"][0]["status"] == "inactive"
+    assert on["faultStudy"]["windows"][0]["status"] == "infeasible"
+    (m,) = faults.protection_asym(spec, [off])
+    assert (m["status"], m["feasible"], m["lo"]) == ("inactive", None, None) and not remedy.window_violations([m])
+    (m,) = faults.protection_asym(spec, [off, on])        # 退出的断面不参与合并
+    assert m["status"] == "infeasible" and m["lo"] == pytest.approx(1500.0) and m["hi"] == pytest.approx(5.0 / 1.5)
+    assert len(remedy.window_violations([m])) == 1
+
+
+def test_gs3_lower_limit_only_from_its_own_zero_sequence_part():
+    """GS-3 的下限只取同一零序网络片（不经变压器相连）的零序过流：35 kV、10 kV 都改小电阻接地时须分片。"""
+    from wf import faults
+
+    spec = {"factors": FACTORS, "busDifferential": [], "relays": []}
+    sec = {"relays": {
+        "F1": {"ctA": 600.0, "functions": ["F-5"], "part": 1, "quantities": {"i0x3RevMaxA": _q(2.0), "i0x3EndMinA": _q(30.0)}},
+        "C1": {"ctA": 600.0, "functions": ["C-5"], "part": 0, "quantities": {"i0x3RevMaxA": _q(8.0), "i0x3EndMinA": _q(300.0)}},
+        "GS35": {"ctA": 50.0, "functions": ["GS-3"], "part": 0, "quantities": {"i0x3BusMinA": _q(1000.0)}},
+        "GS10": {"ctA": 50.0, "functions": ["GS-3"], "part": 1, "quantities": {"i0x3BusMinA": _q(400.0)}}}, "buses": {}}
+    w = {r["relay"]: r for r in faults.windows_for_section(spec, sec)}
+    assert w["GS35"]["lo"] == pytest.approx(1.1 * 1.5 * 8.0)
+    assert w["GS10"]["lo"] == pytest.approx(1.1 * 1.5 * 2.0)
+
+
+@pytest.mark.parametrize("mutate,match", [
+    (lambda s: s["relays"][-1].update(functions=["I-2"]), "iLmaxA"),
+    (lambda s: s["relays"][0].update(vtBuses=["NOPE"]), "vtBuses"),
+    (lambda s: s["relays"][0].update(directional=["C-5"]), "directional"),
+    (lambda s: s["relays"][0].update(activeWithGrounds={"C-5": ["NOPE"]}), "activeWithGrounds"),
+    (lambda s: s["grounding"].append({"id": "X", "bus": "L1", "kind": "ngr", "withGround": "X",
+                                       "params": {"rOhm": 600.0, "x0Ohm": 4.41}}), "withGround"),
+    (lambda s: s["grounding"][0].update(params={"rOhm": 600.0}), "params"),
+])
+def test_v9_fields_are_validated(s8, mutate, match):
+    from wf import faults
+
+    spec = copy.deepcopy(faults.spec_of(s8))
+    mutate(spec)
+    with pytest.raises(faults.FaultStudyError, match=match):
+        faults.validate(s8, spec)
+
+
+def test_closed_bus_tie_becomes_a_short_branch(s8):
+    """母联上有电流型功能时，闭合的母线开关换成 100 MVA 基准 1e5 p.u. 的纯电导短支路（三序相同，同 tr4 sc.py）。"""
+    from wf import faults
+
+    net = copy.deepcopy(s8.net)
+    i = s8.index("switch", s8.switches["BC10"]["switch"])
+    ties = faults.tie_lines(net, [i])
+    li = ties[i]
+    assert not bool(net.switch.at[i, "closed"])
+    r = 10.5 ** 2 / 100.0 / 1e5
+    row = net.line.loc[li]
+    assert row["r_ohm_per_km"] == pytest.approx(r) and row["r0_ohm_per_km"] == pytest.approx(r)
+    assert (row["x_ohm_per_km"], row["x0_ohm_per_km"], row["c_nf_per_km"], row["length_km"]) == (0.0, 0.0, 0.0, 1.0)
+    assert {int(row["from_bus"]), int(row["to_bus"])} == {int(net.switch.at[i, "bus"]), int(net.switch.at[i, "element"])}
+    assert faults.tie_lines(net, [i]) == {}                  # 已断开的不再替换
+
+
+def _s8_section(s8, spec, **kw):
+    from wf import faults
+    from wf.descriptor import energized_buses
+
+    act = _actual(s8)
+    en, _ = energized_buses(s8, act, "I")
+    sec = faults.study_section(s8, spec, act, en, "I", **kw)
+    assert not sec["errors"]
+    return sec, {(w["relay"], w["formula"]): w for w in faults.windows_for_section(spec, sec)}
+
+
+def test_s8_negative_sequence_overcurrent_replaces_v2(s8):
+    """S8 全部电源在线：V-2 无解；带方向的 I-2 在集电线、馈线有解；母联 BC10 的 I2 经短支路取得，与两侧量一致。"""
+    from wf import faults
+
+    spec = copy.deepcopy(faults.spec_of(s8))
+    for r in spec["relays"]:
+        if "V-2" in r["functions"]:
+            r["functions"] = [f if f != "V-2" else "I-2" for f in r["functions"]]
+            r["directional"] = ["I-2"]
+    sec, w = _s8_section(s8, spec, faults=("2ph", "2phg"))
+    i2 = {k[0]: v for k, v in w.items() if k[1] == "I-2"}
+    assert set(i2) == {"PV1", "PV2", "ESS1", "ESS2", "LF1", "FX1", "LF2", "FX2", "BC10"}
+    for rid in ("PV1", "PV2", "LF1", "FX1", "LF2", "FX2"):
+        assert i2[rid]["status"] == "ok", rid
+    # 母联：区末（L2）两相短路时流过 BC10 的 I2 = L1 侧全部电源的负序电流，非零
+    assert sec["relays"]["BC10"]["quantities"]["i2EndMinA"]["value"] > 0.0
+
+
+def test_s8_grounding_alternatives(s8):
+    """决定 2：消弧线圈并联中电阻（随消弧线圈投入）与改小电阻接地，S8 全部电源在线时零序过流 F-5、C-5 都有解。
+    手算：小电阻接地母线单相接地 3I0 ≈ c·U_ph / |R + jX0/3|（不计正、负序与线路阻抗，c 取样本最小）。"""
+    from wf import faults
+
+    u_ph = 10500.0 / math.sqrt(3.0)
+    base = faults.spec_of(s8)
+    coil = copy.deepcopy(base)
+    coil["grounding"] += [{"id": f"{g['id']}R", "bus": g["bus"], "kind": "ngr", "withGround": g["id"],
+                           "params": {"rOhm": u_ph / 10.0, "x0Ohm": 4.41}} for g in base["grounding"]]
+    sec, w = _s8_section(s8, coil, faults=("1ph",))
+    assert sorted(sec["grounds"]) == ["GS10_1", "GS10_1R"]      # BC10 合，一片：一处消弧线圈 + 随投的中电阻
+    zero = {k: v for k, v in w.items() if k[1] in ("F-5", "C-5")}
+    assert zero and all(v["status"] == "ok" for v in zero.values()), {k: v["status"] for k, v in zero.items()}
+
+    low = copy.deepcopy(base)
+    r_n, x0 = u_ph / 400.0, 3.6
+    for g in low["grounding"]:
+        g["kind"], g["params"] = "ngr", {"rOhm": r_n, "x0Ohm": x0}
+    for r in low["relays"]:
+        if r.get("ground"):
+            r["functions"] = ["GS-3"]
+    sec, w = _s8_section(s8, low, faults=("1ph",))
+    assert all(v["status"] == "ok" for k, v in w.items() if k[1] in ("F-5", "C-5", "GS-3"))
+    c_min = min(s["c"] for s in low["samples"])
+    ibus = sec["relays"]["GS10_1"]["quantities"]["i0x3BusMinA"]["value"]
+    assert ibus == pytest.approx(c_min * u_ph / abs(complex(r_n, x0 / 3.0)), rel=0.08)
+
+
+def test_s8_second_vt_lowers_the_undervoltage_lower_limit(s8):
+    """vtBuses（PT 取或）：电压元件另取区末母线 PT 时，区末故障的最低线电压取各 PT 中最低者，V-1 下限只会变小。"""
+    from wf import faults
+
+    spec = copy.deepcopy(faults.spec_of(s8))
+    _, w0 = _s8_section(s8, spec, faults=("2ph",))
+    next(r for r in spec["relays"] if r["id"] == "PV1")["vtBuses"] = ["PV1"]
+    _, w1 = _s8_section(s8, spec, faults=("2ph",))
+    assert w1[("PV1", "V-1")]["lo"] <= w0[("PV1", "V-1")]["lo"] + 1e-12
+    assert w1[("PV1", "V-1")]["lo"] < 0.05          # 两相短路在 PT 所在母线：故障相间电压约为 0
+    assert w1[("PV2", "V-1")]["lo"] == pytest.approx(w0[("PV2", "V-1")]["lo"])

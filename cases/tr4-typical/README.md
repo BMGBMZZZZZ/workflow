@@ -1,5 +1,11 @@
 # tr4-typical：典型主接线方案转成 workflow 算例
 
+> 【v9】v9（2026-12-04）。本次更新（用户决定：V-2 的两种替代都算；10 kV 接地算“消弧线圈并联中电阻”和“小电阻”两种；扫描过渡电阻；BC10 按 v7 默认值处置）：
+> - 新增 `remedy_scan.py`：对纯离网方案五类无解的整定窗口，扫描处置方案的参数。范围包括负序过流 I-2、停用 V-2 并让主变高压侧 V-1 取低压侧 PT、中电阻、小电阻、过渡电阻、S8 母差 CT 上限、S6 TL2 零序过流随接地点投退。结果在 `remedy/`。
+> - `build_case.py`：纯离网算例的 `case.json` 写入 `remedy.plans`，含方案 A、B，参数取自 `remedy/summary.json`。绑定的保护点补 `iLmaxA`（取自 tr4 `03_ilmax.csv`）。处置闭环交给 workflow v0.13 的 `wf remedy --plan A|B`。网络和调度文件不变。
+> - 新增 `bc10.py`：S3 BC10 的三种处置（复压闭锁、按动态合闸电流整定、缩短 t_d），给出与惯量无关的定值并逐项验证。S1 只给参考量。结果在 `bc10/`。
+> 改动处标【v9】。
+>
 > 【v8】v8（2026-12-03）。本次更新（用户决定 1(a)：改 perunit 加不对称故障，无厂家资料）：
 > - 纯离网方案 S2、S4、S6、S8 的 8 个算例重新生成：网络补零序参数（线路 r0、x0、c0 按 tr4 `sequence` 的比值，主变 Yd），绑定新增 `shortCircuit.faultStudy`（接地点、保护点、tr4 第二层 15 个样本、整定系数、变流器负序策略的正交扫描），交给 workflow v0.12 的 `wf/faults.py`（perunit.fault_study）做不对称故障的保护复核；`network.json` 只有线路零序列和主变联结组变化；
 > - 并网方案的 9 个算例也按新转换器重新生成：只有 `network.json` 的零序列和 `provenance.json` 的输入摘要变化，没有写 `faultStudy`（并网方案的不对称故障复核排在 (d) 闭环之后，见 REPORT §7.4）；重跑后 `compare/` 与 v7 逐字节相同；
@@ -38,6 +44,11 @@
 | 【v7】`accel/` | `summary.json`（全部结果、两种电势的包络、电动机拟合）和 `summary.md`（主表、负载率 0.8、各敏感性、M1+M2、加速时间、电动机拟合、未整定元件） |
 | 【v8】`asym.py` | 纯离网方案不对称故障保护复核的对拍：读 `out/<算例>/50-network.report.json` 的 `protectionAsym` 与各断面 `faultStudy`；tr4 侧只读调用 `mgflow/sc.py` 的 `scan_mode`（I01，第二层全部样本）和 `mgflow/protection.py` 的 `windows_for_mode` 得到 I01 单方式窗口（按方案缓存为 `asym/tr4-<方案>-I01.json`），并读 `results/<方案>/07_settings.csv` 中含 I01 的保护区；消弧线圈（小电阻）所在片的电容电流对照 tr4 base 样本的 `ground_info`；base 算例另做跟网闭锁检查（把全部样本的跟网单元改为闭锁再算一遍，与原样本取并集，看剔除无不动点的故障点是否改变结论） |
 | 【v8】`asym/` | `summary.json`（逐算例、逐保护功能的窗口与三方对照、负序扫描计数（`negativeSweep` 合并各断面，`negativeSweepFull` 全在线断面）、接地电流、跟网闭锁检查）和 `summary.md`（一致性、结论计数、跟网闭锁检查、负序扫描（合并各断面与全在线断面两张表）、接地电流、S2/S4/S6/S8 逐项表） |
+| 【v9】`remedy_scan.py` | 纯离网方案保护整定无解项的处置方案扫描。断面取 workflow 产物 `out/<算例>/41-network.sc-cases.json` 中的全部短路断面，窗口按断面合并（与 `protectionAsym` 同口径）。扫描内容：V-2 换负序过流 I-2（无方向、带方向）；停用 V-2，主变高压侧 V-1 并取低压侧 PT；10 kV 消弧线圈并联中电阻（按电阻电流 I_R 扫描，求各 F-5、C-5 有解的最小 I_R）；10 kV 小电阻接地（中性点电流 200～1000 A）；单相接地过渡电阻（0 与 1 Ω～10 kΩ，三种接地各算一次，求各零序窗口的翻转电阻）；S8 母差下限给出的 BC10 CT 上限；S6 TL2 零序过流按接地点投退。默认只算四个 base 算例（stress 的故障样本与 base 相同） |
+| 【v9】`remedy/` | `summary.json`（`design`：中电阻、小电阻的设计参数；`cases`：逐算例的各项扫描结果）和 `summary.md`（结论表、逐项表、手算核对）；`loop.json`、`loop.md`（`remedy_loop.py` 的闭环汇总） |
+| 【v9】`remedy_loop.py` | 汇总 `wf remedy --plan A`、`--plan B` 的产物：逐算例、逐方案的保护窗口越限（基线 → 处置后）与其余 hard 越限分开计，采纳、否决、跳过的措施，处置后状态有变化或原先无解的窗口。处置后的窗口取最后一个被采纳措施的试用目录下 `run/protection-asym.json`，没有采纳时取基线 |
+| 【v9】`bc10.py` | S3 备自投转供后 BC10 的处置：取转差扫描的极值（堵转）整定，结果与惯量 H、t_d、负载类型无关。(a) 复压闭锁的低电压定值上限；(b) 按动态合闸电流的电流定值下限，并核对 tr4 保护区上限和合于 L1 故障的灵敏度；(c) 现定值在 t_d 0.1～1.1 s 下的误动区间。M1 参与（低电压保护 9 s）与不参与（0.5 s）两种都算。每个定值都用 `tools/motor_accel.py` 在 H 0.05～20 s、两种负载、两种外网电势、全部 t_d 上复核 |
+| 【v9】`bc10/` | `summary.json`、`summary.md`（各处置的定值、验证结果、M1 不参与时的稳态电流、手算核对） |
 
 ## 转换口径
 
@@ -72,6 +83,8 @@
 | 【v8】变流器：tr4 `sc.SeqNet` 第二层（非线性） | `samples[].converters`：光伏跟网（`limit` = k_pv，`gain` = k_q，`threshold` = v_lvrt，`active` 1.0），储能构网（`impedance` = j·x_v，`limit` = k_pcs）；负序按样本的 `neg`、`neg_pcs`：导纳（光伏 y2_pu 实数，储能 −j/x_v）或抑制，负序电流上限为限流值的 0.5 倍 | 15 个样本（base、max、min 及其逐个翻转）逐项照搬 `theta_samples`；负荷按 `load_mw_per_section × 份额 × load_frac`，有电动机时 F 点减去电动机功率；不在运的变流器写 null。与 tr4 SeqNet 逐样本对拍：三序电压最大差 S8 1.0×10⁻⁵、S2 1.9×10⁻⁵ p.u.（tr4 收敛容差 1×10⁻⁵） |
 | 【v8】保护点：`sc.relay_points` | `faultStudy.relays`：CT 支路 `line:<id>:from/to`、`trafo:<id>:hv/lv`、`switch:<母联>`；功能按 `cls`：线路类 V-1、V-2（`diff_voltage` 时）加零序过流（35 kV 联络线 L35-7、集电线 C-5、10 kV 馈线 F-5），10 kV 馈线再加 F-6；主变 V-1、V-2；接地变 GS-3（小电阻）或 GS-4（消弧线圈）。`busDifferential`：S、H、L、F 母线及接在其上的间隔 | 系数取 tr4 `schemes/base.json` 的 `protection`，F-6、GS-4 的 1.5 与 GS-3 的 1.1、2 是 tr4 代码内常数 |
 | 【v8】`pv_inverter.neg_seq`、`pcs.neg_seq`（`options`、`required`） | `faultStudy.negativeSweep`：光伏、储能各一组，选项取 `options`，`required` 照写（纯离网方案：储能 PCS 负序导纳为必需，光伏缺省抑制、可选导纳） | 无厂家资料时给出各组合下的窗口；不满足 `required` 的组合照算并标出 |
+| 【v9】`results/<方案>/03_ilmax.csv` | `faultStudy.relays[].iLmaxA` | 负序过流 I-2 的正常不平衡下限 = `i2UnbFrac`（0.1，假设）× I_L.max。I-2 的系数（`kRel46` 取零序过流的 1.5，`kSen46` 取负序过压的 1.5，`i2MinCtFrac` 0.1）写在 `factors.basisI2`，均为假设 |
+| 【v9】tr4 没有对应项（整定无解项的处置） | `case.json` 的 `remedy.plans`：方案 A、B（`build_case.remedy_plans`，参数取 `remedy/summary.json`） | 两个方案共用：主变高压侧 V-1 并取低压侧 PT（`LVPT-*`）；同一母线有两条 35 kV 联络线零序过流且本侧有小电阻接地点时，随接地点投退（`GATE-*`）；母差无解时把 CT 改到允许的最大标准变比（`CT-*`，一次设备）。A：V-2 逐个换带方向的 I-2（`I2-*`），I-2 无解处退回停用 V-2（`NOV2-*`）；10 kV 消弧线圈并联中电阻（`COIL-R`，一次设备）。B：逐个停用 V-2（`NOV2-*`）；10 kV 改小电阻接地（`LOW-R`，一次设备，接地变保护由 GS-4 改为 GS-3）。措施全部只改 `shortCircuit.faultStudy`，闭环走保护快速路径 |
 
 压力场景的老化光伏曲线沿用 tr4 `load_shapes()` 的结果。该函数先把 `pv_pu` 归一化，再用已归一化的最大值（1.0）去除 `pv_aged_pu`，老化曲线因此没有归一化，峰值 1.094 p.u.。转换器保持与 tr4 一致以便对拍，S7-stress 的光伏越限告警由此而来，详见 REPORT。
 
@@ -149,4 +162,28 @@ python tools/motor_accel.py --case cases/tr4-typical/S3-base --open TL1,T1 --clo
 
 ```bash
 python cases/tr4-typical/asym.py --source <tr4-typical 目录> --runs out --out cases/tr4-typical/asym
+```
+
+【v9】处置方案扫描。先用 v0.13 跑完四个纯离网 base 算例（扫描读 `out/<算例>/41-network.sc-cases.json`）；全部扫描约 25 min，过渡电阻部分占一半以上：
+
+```bash
+python cases/tr4-typical/remedy_scan.py --runs out --out cases/tr4-typical/remedy
+```
+
+然后重新生成 8 个纯离网算例（`remedy.plans` 读 `remedy/summary.json`），按方案跑处置闭环（默认输出到 `out/<算例>-remedy-<方案>`）：
+
+```bash
+python -m wf remedy --case cases/tr4-typical/S8-base --plan A
+```
+
+【v9】汇总 8 个算例 × 2 个方案的闭环结果（读 `out/<算例>-remedy-<方案>/`）：
+
+```bash
+python cases/tr4-typical/remedy_loop.py --runs out --out cases/tr4-typical/remedy
+```
+
+【v9】BC10 处置（S3 的 base、stress；加上 S1 只给参考量）：
+
+```bash
+python cases/tr4-typical/bc10.py --source <tr4-typical 目录> --cases S3-base,S3-stress,S1-base,S1-stress --out cases/tr4-typical/bc10
 ```

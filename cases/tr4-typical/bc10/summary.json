@@ -1,0 +1,3300 @@
+{
+ "scenario": {
+  "tdS": [
+   0.1,
+   0.2,
+   0.3,
+   0.5,
+   0.8,
+   1.1
+  ],
+  "hRangeS": [
+   0.05,
+   20.0
+  ],
+  "loads": {
+   "平方转矩": {
+    "a": 0.0,
+    "lf": 1.0
+   },
+   "恒转矩": {
+    "a": 1.0,
+    "lf": 1.0
+   }
+  },
+  "tUvTripS": 0.5,
+  "tUvStayS": 9.0,
+  "variant": {
+   "s_n": 0.006,
+   "k_lr": 0.8,
+   "k_max": 2.4
+  },
+  "capOut": [
+   "VC1"
+  ],
+  "sourceEmf": [
+   "pre-event",
+   "setpoint"
+  ]
+ },
+ "kRe": 0.95,
+ "tool": "tools/motor_accel.py",
+ "cases": [
+  {
+   "case": "S3-base",
+   "scheme": "S3",
+   "baseMode": "G01",
+   "postMode": "G31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "tr4": {
+    "zone": "3",
+    "postMode": "G31",
+    "oc": {
+     "lo": 686.8,
+     "hi": 2621.0,
+     "setA": 687.0,
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "infeasibleModes": "G31、I05"
+    },
+    "ocvI": {
+     "lo": 457.9,
+     "hi": 2621.0,
+     "setA": 458.0,
+     "tS": 0.9
+    },
+    "ocvU": {
+     "lo": 2.131e-05,
+     "hi": 0.7,
+     "setPu": 2.14e-05
+    },
+    "ik2L1MinKA": 4.506
+   },
+   "motor": {
+    "name": "M1",
+    "p_mech_mw": 2.5,
+    "eta": 0.91,
+    "cos_phi": 0.82,
+    "i_lr": 6.0,
+    "u_kv": 10.5,
+    "s_n": 0.006,
+    "r_s": 0.005,
+    "x_s": 0.0959326,
+    "x_m": 2.35029,
+    "r_run": 0.00886341,
+    "x_run": 0.263292,
+    "r_st": 0.0321576,
+    "x_st": 0.0959326,
+    "g_fe": 0.0648062,
+    "fit": {
+     "targets": {
+      "sN": 0.006,
+      "iLr": 6.0,
+      "cosPhi": 0.82,
+      "eta": 0.91,
+      "kLr": 0.8,
+      "kMax": 2.4,
+      "rS": 0.005
+     },
+     "achieved": {
+      "iRated": 1.0,
+      "cosPhiRated": 0.82,
+      "kRated": 1.0,
+      "iLr": 6.0,
+      "kLr": 0.8,
+      "kMax": 2.4,
+      "sBreakdown": 0.0336794,
+      "kPullUp": 0.8,
+      "rxLockedRotor": 0.142224,
+      "gFe": 0.0648062,
+      "xRunOverXSt": 2.74455
+     },
+     "maxHardResidual": 4.44089e-16,
+     "kMaxAdjusted": false,
+     "kMaxFeasible": [
+      2.37495,
+      3.24544
+     ],
+     "closure": "X_s = X_st；X_run/X_st 为族参数，取最大转矩最接近目标的一员"
+    },
+    "sBaseMVA": 3.35031,
+    "tRated": 0.750704
+   },
+   "combos": {
+    "M1": {
+     "byEmf": {
+      "pre-event": {
+       "iCloseMaxA": 938.181,
+       "slipAtImax": 1.0,
+       "uCloseMinPu": 0.818739,
+       "slipAtUmin": 1.0,
+       "iLockedA": 938.181,
+       "uLockedPu": 0.818739,
+       "uMotorLockedPu": {
+        "M1": 0.818739
+       },
+       "iRunningA": 289.528,
+       "uRunningPu": 1.00182
+      },
+      "setpoint": {
+       "iCloseMaxA": 886.969,
+       "slipAtImax": 1.0,
+       "uCloseMinPu": 0.768859,
+       "slipAtUmin": 1.0,
+       "iLockedA": 886.969,
+       "uLockedPu": 0.768859,
+       "uMotorLockedPu": {
+        "M1": 0.768859
+       },
+       "iRunningA": 309.309,
+       "uRunningPu": 0.938205
+      }
+     },
+     "iCloseMaxA": 938.181,
+     "uCloseMinPu": 0.768859,
+     "iRunningMaxA": 309.309,
+     "a": {
+      "uSetMaxPu": 0.636736,
+      "kRel27": 1.15,
+      "kU": 1.05,
+      "uConventionPu": 0.7,
+      "conventionOk": false,
+      "faultLoPu": 2.131e-05,
+      "conventionMargin": 1.09837
+     },
+     "b": {
+      "iOpMinA": 1185.07,
+      "kRel": 1.2,
+      "kRe": 0.95,
+      "hiTr4ZoneA": 2621.0,
+      "hiCloseOnL1A": 3004.0,
+      "feasible": true,
+      "marginToHi": 2.2116836980094003,
+      "tr4ZoneStatus": "部分方式无解"
+     },
+     "staticOnly": {
+      "tUvS": 0.5,
+      "iRunningMaxA": 309.309,
+      "resetA": 652.65,
+      "picksUp": false
+     },
+     "checks": {
+      "现状（tr4 充电/过流）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 687.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0735806,
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.147164,
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.220724,
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.367908,
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.588619,
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.809247,
+          "picksUp": true
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.0923039
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.190091
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.307363
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.665287
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            1.87474
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            3.71003
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         }
+        }
+       },
+       "noTripAll": false
+      },
+      "(a) 复压闭锁（设计值）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 458.0,
+        "tS": 0.9,
+        "uSetPu": 0.63,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(a') 复压闭锁 0.7 U_n（惯例）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 458.0,
+        "tS": 0.9,
+        "uSetPu": 0.7,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(b) 按动态合闸电流": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 1190.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      }
+     }
+    },
+    "M1+M2": {
+     "byEmf": {
+      "pre-event": {
+       "iCloseMaxA": 822.039,
+       "slipAtImax": 1.0,
+       "uCloseMinPu": 0.704269,
+       "slipAtUmin": 1.0,
+       "iLockedA": 822.039,
+       "uLockedPu": 0.704269,
+       "uMotorLockedPu": {
+        "M1": 0.704269,
+        "M2": 0.704269
+       },
+       "iRunningA": 289.528,
+       "uRunningPu": 1.00182
+      },
+      "setpoint": {
+       "iCloseMaxA": 782.975,
+       "slipAtImax": 0.879549,
+       "uCloseMinPu": 0.664193,
+       "slipAtUmin": 1.0,
+       "iLockedA": 782.816,
+       "uLockedPu": 0.664193,
+       "uMotorLockedPu": {
+        "M1": 0.664193,
+        "M2": 0.664193
+       },
+       "iRunningA": 309.309,
+       "uRunningPu": 0.938205
+      }
+     },
+     "iCloseMaxA": 822.039,
+     "uCloseMinPu": 0.664193,
+     "iRunningMaxA": 309.309,
+     "a": {
+      "uSetMaxPu": 0.550056,
+      "kRel27": 1.15,
+      "kU": 1.05,
+      "uConventionPu": 0.7,
+      "conventionOk": false,
+      "faultLoPu": 2.131e-05,
+      "conventionMargin": 0.948847142857143
+     },
+     "b": {
+      "iOpMinA": 1038.37,
+      "kRel": 1.2,
+      "kRe": 0.95,
+      "hiTr4ZoneA": 2621.0,
+      "hiCloseOnL1A": 3004.0,
+      "feasible": true,
+      "marginToHi": 2.5241484249352353,
+      "tr4ZoneStatus": "部分方式无解"
+     },
+     "staticOnly": {
+      "tUvS": 0.5,
+      "iRunningMaxA": 309.309,
+      "resetA": 652.65,
+      "picksUp": false
+     },
+     "checks": {
+      "现状（tr4 充电/过流）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 687.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.103606,
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.207187,
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.310874,
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.518021,
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.828971,
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.303091,
+            1.98109
+           ]
+          ],
+          "maxDurationS": 1.1399,
+          "picksUp": true
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.144249
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.310498
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.530925
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            1.15747
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            2.32857
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            3.83151
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         }
+        }
+       },
+       "noTripAll": false
+      },
+      "(a) 复压闭锁（设计值）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 458.0,
+        "tS": 0.9,
+        "uSetPu": 0.55,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(a') 复压闭锁 0.7 U_n（惯例）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 458.0,
+        "tS": 0.9,
+        "uSetPu": 0.7,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0921361,
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.184301,
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.276473,
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.460779,
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.737275,
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.352917,
+            1.18857
+           ]
+          ],
+          "maxDurationS": 1.01365,
+          "picksUp": true
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.144068
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.304779
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.500937
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.843716
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            1.34995
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            1.85609
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         }
+        }
+       },
+       "noTripAll": false
+      },
+      "(b) 按动态合闸电流": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 1040.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "case": "S3-stress",
+   "scheme": "S3",
+   "baseMode": "G01",
+   "postMode": "G31",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "tr4": {
+    "zone": "3",
+    "postMode": "G31",
+    "oc": {
+     "lo": 686.8,
+     "hi": 2621.0,
+     "setA": 687.0,
+     "tS": 0.9,
+     "status": "部分方式无解",
+     "infeasibleModes": "G31、I05"
+    },
+    "ocvI": {
+     "lo": 457.9,
+     "hi": 2621.0,
+     "setA": 458.0,
+     "tS": 0.9
+    },
+    "ocvU": {
+     "lo": 2.131e-05,
+     "hi": 0.7,
+     "setPu": 2.14e-05
+    },
+    "ik2L1MinKA": 4.506
+   },
+   "motor": {
+    "name": "M1",
+    "p_mech_mw": 2.5,
+    "eta": 0.91,
+    "cos_phi": 0.82,
+    "i_lr": 6.0,
+    "u_kv": 10.5,
+    "s_n": 0.006,
+    "r_s": 0.005,
+    "x_s": 0.0959326,
+    "x_m": 2.35029,
+    "r_run": 0.00886341,
+    "x_run": 0.263292,
+    "r_st": 0.0321576,
+    "x_st": 0.0959326,
+    "g_fe": 0.0648062,
+    "fit": {
+     "targets": {
+      "sN": 0.006,
+      "iLr": 6.0,
+      "cosPhi": 0.82,
+      "eta": 0.91,
+      "kLr": 0.8,
+      "kMax": 2.4,
+      "rS": 0.005
+     },
+     "achieved": {
+      "iRated": 1.0,
+      "cosPhiRated": 0.82,
+      "kRated": 1.0,
+      "iLr": 6.0,
+      "kLr": 0.8,
+      "kMax": 2.4,
+      "sBreakdown": 0.0336794,
+      "kPullUp": 0.8,
+      "rxLockedRotor": 0.142224,
+      "gFe": 0.0648062,
+      "xRunOverXSt": 2.74455
+     },
+     "maxHardResidual": 4.44089e-16,
+     "kMaxAdjusted": false,
+     "kMaxFeasible": [
+      2.37495,
+      3.24544
+     ],
+     "closure": "X_s = X_st；X_run/X_st 为族参数，取最大转矩最接近目标的一员"
+    },
+    "sBaseMVA": 3.35031,
+    "tRated": 0.750704
+   },
+   "combos": {
+    "M1": {
+     "byEmf": {
+      "pre-event": {
+       "iCloseMaxA": 953.736,
+       "slipAtImax": 1.0,
+       "uCloseMinPu": 0.817811,
+       "slipAtUmin": 1.0,
+       "iLockedA": 953.736,
+       "uLockedPu": 0.817811,
+       "uMotorLockedPu": {
+        "M1": 0.817811
+       },
+       "iRunningA": 331.559,
+       "uRunningPu": 1.00653
+      },
+      "setpoint": {
+       "iCloseMaxA": 920.958,
+       "slipAtImax": 1.0,
+       "uCloseMinPu": 0.784516,
+       "slipAtUmin": 1.0,
+       "iLockedA": 920.958,
+       "uLockedPu": 0.784516,
+       "uMotorLockedPu": {
+        "M1": 0.784516
+       },
+       "iRunningA": 346.411,
+       "uRunningPu": 0.963709
+      }
+     },
+     "iCloseMaxA": 953.736,
+     "uCloseMinPu": 0.784516,
+     "iRunningMaxA": 346.411,
+     "a": {
+      "uSetMaxPu": 0.649703,
+      "kRel27": 1.15,
+      "kU": 1.05,
+      "uConventionPu": 0.7,
+      "conventionOk": false,
+      "faultLoPu": 2.131e-05,
+      "conventionMargin": 1.1207371428571429
+     },
+     "b": {
+      "iOpMinA": 1204.72,
+      "kRel": 1.2,
+      "kRe": 0.95,
+      "hiTr4ZoneA": 2621.0,
+      "hiCloseOnL1A": 3004.0,
+      "feasible": true,
+      "marginToHi": 2.1756092702038647,
+      "tr4ZoneStatus": "部分方式无解"
+     },
+     "staticOnly": {
+      "tUvS": 0.5,
+      "iRunningMaxA": 346.411,
+      "resetA": 652.65,
+      "picksUp": false
+     },
+     "checks": {
+      "现状（tr4 充电/过流）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 687.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0769594,
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.153909,
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.230868,
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.384753,
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.615623,
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.846561,
+          "picksUp": true
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.0872324
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.179116
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.288076
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.62027
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            2.06223
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            4.81469
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         }
+        }
+       },
+       "noTripAll": false
+      },
+      "(a) 复压闭锁（设计值）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 458.0,
+        "tS": 0.9,
+        "uSetPu": 0.64,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(a') 复压闭锁 0.7 U_n（惯例）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 458.0,
+        "tS": 0.9,
+        "uSetPu": 0.7,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(b) 按动态合闸电流": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 1210.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      }
+     }
+    },
+    "M1+M2": {
+     "byEmf": {
+      "pre-event": {
+       "iCloseMaxA": 844.374,
+       "slipAtImax": 0.773606,
+       "uCloseMinPu": 0.703075,
+       "slipAtUmin": 1.0,
+       "iLockedA": 843.542,
+       "uLockedPu": 0.703075,
+       "uMotorLockedPu": {
+        "M1": 0.703075,
+        "M2": 0.703075
+       },
+       "iRunningA": 331.559,
+       "uRunningPu": 1.00653
+      },
+      "setpoint": {
+       "iCloseMaxA": 820.806,
+       "slipAtImax": 0.680424,
+       "uCloseMinPu": 0.676602,
+       "slipAtUmin": 1.0,
+       "iLockedA": 819.484,
+       "uLockedPu": 0.676602,
+       "uMotorLockedPu": {
+        "M1": 0.676602,
+        "M2": 0.676602
+       },
+       "iRunningA": 346.411,
+       "uRunningPu": 0.963709
+      }
+     },
+     "iCloseMaxA": 844.374,
+     "uCloseMinPu": 0.676602,
+     "iRunningMaxA": 346.411,
+     "a": {
+      "uSetMaxPu": 0.560333,
+      "kRel27": 1.15,
+      "kU": 1.05,
+      "uConventionPu": 0.7,
+      "conventionOk": false,
+      "faultLoPu": 2.131e-05,
+      "conventionMargin": 0.9665742857142858
+     },
+     "b": {
+      "iOpMinA": 1066.58,
+      "kRel": 1.2,
+      "kRe": 0.95,
+      "hiTr4ZoneA": 2621.0,
+      "hiCloseOnL1A": 3004.0,
+      "feasible": true,
+      "marginToHi": 2.4573871627069703,
+      "tr4ZoneStatus": "部分方式无解"
+     },
+     "staticOnly": {
+      "tUvS": 0.5,
+      "iRunningMaxA": 346.411,
+      "resetA": 652.65,
+      "picksUp": false
+     },
+     "checks": {
+      "现状（tr4 充电/过流）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 687.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.112063,
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.224133,
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.336176,
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.560333,
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.896494,
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.307022,
+            3.81113
+           ]
+          ],
+          "maxDurationS": 1.23255,
+          "picksUp": true
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.134678
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.29011
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.511927
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            1.35275
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            3.29714
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            5.43851
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         }
+        }
+       },
+       "noTripAll": false
+      },
+      "(a) 复压闭锁（设计值）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 458.0,
+        "tS": 0.9,
+        "uSetPu": 0.56,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(a') 复压闭锁 0.7 U_n（惯例）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 458.0,
+        "tS": 0.9,
+        "uSetPu": 0.7,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0762514,
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.152472,
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.228759,
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.381122,
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.609975,
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.83887,
+          "picksUp": true
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.128834
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.257671
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.38652
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.644195
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            1.03072
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            1.41716
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         }
+        }
+       },
+       "noTripAll": false
+      },
+      "(b) 按动态合闸电流": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 1070.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "case": "S1-base",
+   "scheme": "S1",
+   "baseMode": "G01",
+   "postMode": "G09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "tr4": {
+    "zone": "3",
+    "postMode": "G09",
+    "oc": {
+     "lo": 1298.0,
+     "hi": 51.44,
+     "setA": null,
+     "tS": 0.9,
+     "status": "无解",
+     "infeasibleModes": "G09、I09"
+    },
+    "ocvI": {
+     "lo": 865.5,
+     "hi": 51.44,
+     "setA": null,
+     "tS": 0.9
+    },
+    "ocvU": {
+     "lo": 4.647e-06,
+     "hi": 0.7,
+     "setPu": 4.65e-06
+    },
+    "ik2L1MinKA": 6.92
+   },
+   "motor": {
+    "name": "M1",
+    "p_mech_mw": 2.5,
+    "eta": 0.91,
+    "cos_phi": 0.82,
+    "i_lr": 6.0,
+    "u_kv": 10.5,
+    "s_n": 0.006,
+    "r_s": 0.005,
+    "x_s": 0.0959326,
+    "x_m": 2.35029,
+    "r_run": 0.00886341,
+    "x_run": 0.263292,
+    "r_st": 0.0321576,
+    "x_st": 0.0959326,
+    "g_fe": 0.0648062,
+    "fit": {
+     "targets": {
+      "sN": 0.006,
+      "iLr": 6.0,
+      "cosPhi": 0.82,
+      "eta": 0.91,
+      "kLr": 0.8,
+      "kMax": 2.4,
+      "rS": 0.005
+     },
+     "achieved": {
+      "iRated": 1.0,
+      "cosPhiRated": 0.82,
+      "kRated": 1.0,
+      "iLr": 6.0,
+      "kLr": 0.8,
+      "kMax": 2.4,
+      "sBreakdown": 0.0336794,
+      "kPullUp": 0.8,
+      "rxLockedRotor": 0.142224,
+      "gFe": 0.0648062,
+      "xRunOverXSt": 2.74455
+     },
+     "maxHardResidual": 4.44089e-16,
+     "kMaxAdjusted": false,
+     "kMaxFeasible": [
+      2.37495,
+      3.24544
+     ],
+     "closure": "X_s = X_st；X_run/X_st 为族参数，取最大转矩最接近目标的一员"
+    },
+    "sBaseMVA": 3.35031,
+    "tRated": 0.750704
+   },
+   "combos": {
+    "M1": {
+     "byEmf": {
+      "pre-event": {
+       "iCloseMaxA": 1210.21,
+       "slipAtImax": 0.680424,
+       "uCloseMinPu": 0.883606,
+       "slipAtUmin": 1.0,
+       "iLockedA": 1207.59,
+       "uLockedPu": 0.883606,
+       "uMotorLockedPu": {
+        "M1": 0.883606
+       },
+       "iRunningA": 558.547,
+       "uRunningPu": 1.04004
+      },
+      "setpoint": {
+       "iCloseMaxA": 1153.96,
+       "slipAtImax": 0.598466,
+       "uCloseMinPu": 0.787555,
+       "slipAtUmin": 1.0,
+       "iLockedA": 1148.48,
+       "uLockedPu": 0.787555,
+       "uMotorLockedPu": {
+        "M1": 0.787555
+       },
+       "iRunningA": 628.656,
+       "uRunningPu": 0.92512
+      }
+     },
+     "iCloseMaxA": 1210.21,
+     "uCloseMinPu": 0.787555,
+     "iRunningMaxA": 628.656,
+     "a": {
+      "uSetMaxPu": 0.652219,
+      "kRel27": 1.15,
+      "kU": 1.05,
+      "uConventionPu": 0.7,
+      "conventionOk": false,
+      "faultLoPu": 4.647e-06,
+      "conventionMargin": 1.1250785714285716
+     },
+     "b": {
+      "iOpMinA": 1528.68,
+      "kRel": 1.2,
+      "kRe": 0.95,
+      "hiTr4ZoneA": 51.44,
+      "hiCloseOnL1A": 4613.33,
+      "feasible": true,
+      "marginToHi": 3.017852003035298,
+      "tr4ZoneStatus": "无解"
+     },
+     "staticOnly": {
+      "tUvS": 0.5,
+      "iRunningMaxA": 628.656,
+      "resetA": null,
+      "picksUp": null
+     },
+     "checks": {
+      "(a) 复压闭锁（设计值）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 865.5,
+        "tS": 0.9,
+        "uSetPu": 0.65,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(a') 复压闭锁 0.7 U_n（惯例）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 865.5,
+        "tS": 0.9,
+        "uSetPu": 0.7,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(b) 按动态合闸电流": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 1530.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      }
+     }
+    },
+    "M1+M2": {
+     "byEmf": {
+      "pre-event": {
+       "iCloseMaxA": 1149.78,
+       "slipAtImax": 0.52638,
+       "uCloseMinPu": 0.776549,
+       "slipAtUmin": 1.0,
+       "iLockedA": 1142.75,
+       "uLockedPu": 0.776549,
+       "uMotorLockedPu": {
+        "M1": 0.776549,
+        "M2": 0.776549
+       },
+       "iRunningA": 558.547,
+       "uRunningPu": 1.04004
+      },
+      "setpoint": {
+       "iCloseMaxA": 1119.34,
+       "slipAtImax": 0.462976,
+       "uCloseMinPu": 0.695622,
+       "slipAtUmin": 1.0,
+       "iLockedA": 1109.3,
+       "uLockedPu": 0.695622,
+       "uMotorLockedPu": {
+        "M1": 0.695622,
+        "M2": 0.695622
+       },
+       "iRunningA": 628.656,
+       "uRunningPu": 0.92512
+      }
+     },
+     "iCloseMaxA": 1149.78,
+     "uCloseMinPu": 0.695622,
+     "iRunningMaxA": 628.656,
+     "a": {
+      "uSetMaxPu": 0.576085,
+      "kRel27": 1.15,
+      "kU": 1.05,
+      "uConventionPu": 0.7,
+      "conventionOk": false,
+      "faultLoPu": 4.647e-06,
+      "conventionMargin": 0.9937457142857143
+     },
+     "b": {
+      "iOpMinA": 1452.35,
+      "kRel": 1.2,
+      "kRe": 0.95,
+      "hiTr4ZoneA": 51.44,
+      "hiCloseOnL1A": 4613.33,
+      "feasible": true,
+      "marginToHi": 3.1764588425654976,
+      "tr4ZoneStatus": "无解"
+     },
+     "staticOnly": {
+      "tUvS": 0.5,
+      "iRunningMaxA": 628.656,
+      "resetA": null,
+      "picksUp": null
+     },
+     "checks": {
+      "(a) 复压闭锁（设计值）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 865.5,
+        "tS": 0.9,
+        "uSetPu": 0.57,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(a') 复压闭锁 0.7 U_n（惯例）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 865.5,
+        "tS": 0.9,
+        "uSetPu": 0.7,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.124534,
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.185733,
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.310927,
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.495858,
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.679463,
+          "picksUp": true
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.0716443
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.143291
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.214944
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.358237
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.573182
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.788141
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         }
+        }
+       },
+       "noTripAll": false
+      },
+      "(b) 按动态合闸电流": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 1460.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "case": "S1-stress",
+   "scheme": "S1",
+   "baseMode": "G01",
+   "postMode": "G09",
+   "open": [
+    "TL1",
+    "T1"
+   ],
+   "close": [
+    "BC10"
+   ],
+   "tr4": {
+    "zone": "3",
+    "postMode": "G09",
+    "oc": {
+     "lo": 1298.0,
+     "hi": 51.44,
+     "setA": null,
+     "tS": 0.9,
+     "status": "无解",
+     "infeasibleModes": "G09、I09"
+    },
+    "ocvI": {
+     "lo": 865.5,
+     "hi": 51.44,
+     "setA": null,
+     "tS": 0.9
+    },
+    "ocvU": {
+     "lo": 4.647e-06,
+     "hi": 0.7,
+     "setPu": 4.65e-06
+    },
+    "ik2L1MinKA": 6.92
+   },
+   "motor": {
+    "name": "M1",
+    "p_mech_mw": 2.5,
+    "eta": 0.91,
+    "cos_phi": 0.82,
+    "i_lr": 6.0,
+    "u_kv": 10.5,
+    "s_n": 0.006,
+    "r_s": 0.005,
+    "x_s": 0.0959326,
+    "x_m": 2.35029,
+    "r_run": 0.00886341,
+    "x_run": 0.263292,
+    "r_st": 0.0321576,
+    "x_st": 0.0959326,
+    "g_fe": 0.0648062,
+    "fit": {
+     "targets": {
+      "sN": 0.006,
+      "iLr": 6.0,
+      "cosPhi": 0.82,
+      "eta": 0.91,
+      "kLr": 0.8,
+      "kMax": 2.4,
+      "rS": 0.005
+     },
+     "achieved": {
+      "iRated": 1.0,
+      "cosPhiRated": 0.82,
+      "kRated": 1.0,
+      "iLr": 6.0,
+      "kLr": 0.8,
+      "kMax": 2.4,
+      "sBreakdown": 0.0336794,
+      "kPullUp": 0.8,
+      "rxLockedRotor": 0.142224,
+      "gFe": 0.0648062,
+      "xRunOverXSt": 2.74455
+     },
+     "maxHardResidual": 4.44089e-16,
+     "kMaxAdjusted": false,
+     "kMaxFeasible": [
+      2.37495,
+      3.24544
+     ],
+     "closure": "X_s = X_st；X_run/X_st 为族参数，取最大转矩最接近目标的一员"
+    },
+    "sBaseMVA": 3.35031,
+    "tRated": 0.750704
+   },
+   "combos": {
+    "M1": {
+     "byEmf": {
+      "pre-event": {
+       "iCloseMaxA": 1292.12,
+       "slipAtImax": 0.598466,
+       "uCloseMinPu": 0.891546,
+       "slipAtUmin": 1.0,
+       "iLockedA": 1287.31,
+       "uLockedPu": 0.891546,
+       "uMotorLockedPu": {
+        "M1": 0.891546
+       },
+       "iRunningA": 634.685,
+       "uRunningPu": 1.05313
+      },
+      "setpoint": {
+       "iCloseMaxA": 1240.09,
+       "slipAtImax": 0.52638,
+       "uCloseMinPu": 0.763658,
+       "slipAtUmin": 1.0,
+       "iLockedA": 1230.44,
+       "uLockedPu": 0.763658,
+       "uMotorLockedPu": {
+        "M1": 0.763658
+       },
+       "iRunningA": 742.855,
+       "uRunningPu": 0.901363
+      }
+     },
+     "iCloseMaxA": 1292.12,
+     "uCloseMinPu": 0.763658,
+     "iRunningMaxA": 742.855,
+     "a": {
+      "uSetMaxPu": 0.632429,
+      "kRel27": 1.15,
+      "kU": 1.05,
+      "uConventionPu": 0.7,
+      "conventionOk": false,
+      "faultLoPu": 4.647e-06,
+      "conventionMargin": 1.09094
+     },
+     "b": {
+      "iOpMinA": 1632.15,
+      "kRel": 1.2,
+      "kRe": 0.95,
+      "hiTr4ZoneA": 51.44,
+      "hiCloseOnL1A": 4613.33,
+      "feasible": true,
+      "marginToHi": 2.826535551266734,
+      "tr4ZoneStatus": "无解"
+     },
+     "staticOnly": {
+      "tUvS": 0.5,
+      "iRunningMaxA": 742.855,
+      "resetA": null,
+      "picksUp": null
+     },
+     "checks": {
+      "(a) 复压闭锁（设计值）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 865.5,
+        "tS": 0.9,
+        "uSetPu": 0.63,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(a') 复压闭锁 0.7 U_n（惯例）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 865.5,
+        "tS": 0.9,
+        "uSetPu": 0.7,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(b) 按动态合闸电流": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 1640.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      }
+     }
+    },
+    "M1+M2": {
+     "byEmf": {
+      "pre-event": {
+       "iCloseMaxA": 1245.69,
+       "slipAtImax": 0.52638,
+       "uCloseMinPu": 0.781088,
+       "slipAtUmin": 1.0,
+       "iLockedA": 1236.0,
+       "uLockedPu": 0.781088,
+       "uMotorLockedPu": {
+        "M1": 0.781088,
+        "M2": 0.781088
+       },
+       "iRunningA": 634.685,
+       "uRunningPu": 1.05313
+      },
+      "setpoint": {
+       "iCloseMaxA": 1230.38,
+       "slipAtImax": 0.462976,
+       "uCloseMinPu": 0.672915,
+       "slipAtUmin": 1.0,
+       "iLockedA": 1216.61,
+       "uLockedPu": 0.672915,
+       "uMotorLockedPu": {
+        "M1": 0.672915,
+        "M2": 0.672915
+       },
+       "iRunningA": 742.855,
+       "uRunningPu": 0.901363
+      }
+     },
+     "iCloseMaxA": 1245.69,
+     "uCloseMinPu": 0.672915,
+     "iRunningMaxA": 742.855,
+     "a": {
+      "uSetMaxPu": 0.557279,
+      "kRel27": 1.15,
+      "kU": 1.05,
+      "uConventionPu": 0.7,
+      "conventionOk": false,
+      "faultLoPu": 4.647e-06,
+      "conventionMargin": 0.961307142857143
+     },
+     "b": {
+      "iOpMinA": 1573.5,
+      "kRel": 1.2,
+      "kRe": 0.95,
+      "hiTr4ZoneA": 51.44,
+      "hiCloseOnL1A": 4613.33,
+      "feasible": true,
+      "marginToHi": 2.931890689545599,
+      "tr4ZoneStatus": "无解"
+     },
+     "staticOnly": {
+      "tUvS": 0.5,
+      "iRunningMaxA": 742.855,
+      "resetA": null,
+      "picksUp": null
+     },
+     "checks": {
+      "(a) 复压闭锁（设计值）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 865.5,
+        "tS": 0.9,
+        "uSetPu": 0.55,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      },
+      "(a') 复压闭锁 0.7 U_n（惯例）": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 865.5,
+        "tS": 0.9,
+        "uSetPu": 0.7,
+        "uBuses": [
+         "L1",
+         "L2"
+        ]
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0931646,
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.186291,
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.279544,
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.465779,
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.745416,
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.357442,
+            1.29741
+           ]
+          ],
+          "maxDurationS": 1.02504,
+          "picksUp": true
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.14256
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.2": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.303832
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.3": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.494926
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.5": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            0.824871
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "0.8": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            1.3198
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         },
+         "1.1": {
+          "tripIntervalsH": [
+           [
+            0.0,
+            1.81476
+           ]
+          ],
+          "maxDurationS": "inf",
+          "picksUp": true
+         }
+        }
+       },
+       "noTripAll": false
+      },
+      "(b) 按动态合闸电流": {
+       "element": {
+        "point": "switch:BC10",
+        "setA": 1580.0,
+        "tS": 0.9
+       },
+       "byLoad": {
+        "平方转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        },
+        "恒转矩": {
+         "0.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.2": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.3": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.5": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "0.8": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         },
+         "1.1": {
+          "tripIntervalsH": [],
+          "maxDurationS": 0.0,
+          "picksUp": false
+         }
+        }
+       },
+       "noTripAll": true
+      }
+     }
+    }
+   }
+  }
+ ]
+}

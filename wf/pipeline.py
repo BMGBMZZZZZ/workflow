@@ -516,6 +516,11 @@ def run(case_dir: Path, repos_dir: Path, out_dir: Path, *, strict_pins: bool = F
     for c in cases:
         if c["actual"] is not None:
             c["actual"] = mapper.actual(c["actual"], c["mode"], c["firstMin"])
+    # 【v9】短路断面的运行状态：remedy 的措施只改保护（binding shortCircuit.faultStudy）时，据此只重算不对称故障
+    write_json(out_dir / "41-network.sc-cases.json", {
+        "note": "短路断面的运行状态（wf/remedy.py 的保护类措施快速评估用；内部文件，无契约）",
+        "cases": [{k: c.get(k) for k in ("signature", "mode", "hours", "occurrences", "firstMin", "eventDerived", "actual")}
+                  for c in cases]})
     info = solve.engine_info(engine)
     label = f"{info['name']} {info['version']}" + (
         f" (my-project@{(repos['my-project']['sha'] or '?')[:7]})" if engine == "perunit" else "")

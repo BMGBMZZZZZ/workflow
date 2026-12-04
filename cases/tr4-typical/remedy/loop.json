@@ -1,0 +1,4682 @@
+{
+ "rows": [
+  {
+   "case": "S2-base",
+   "plan": "A",
+   "planTitle": "方案 A：负序过流 I-2（带方向）替代 V-2 + 10 kV 消弧线圈并联中电阻",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 14,
+   "elapsedS": 616.2,
+   "windowHard": [
+    19,
+    0
+   ],
+   "otherHard": [
+    24,
+    24
+   ],
+   "accepted": [
+    "LVPT-T1H",
+    "LVPT-T2H",
+    "I2-TL1",
+    "I2-TL2",
+    "I2-PV1",
+    "I2-PV2",
+    "I2-PV3",
+    "I2-PV4",
+    "I2-ESS1",
+    "I2-ESS2",
+    "I2-ESS3",
+    "I2-ESS4",
+    "I2-BC35",
+    "COIL-R"
+   ],
+   "rejected": [],
+   "skipped": [
+    "I2-T1H",
+    "I2-T2H",
+    "I2-LF1",
+    "I2-FX1",
+    "I2-LF2",
+    "I2-FX2",
+    "I2-BC10",
+    "NOV2-TL1",
+    "NOV2-TL2",
+    "NOV2-T1H",
+    "NOV2-T2H",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-PV3",
+    "NOV2-PV4",
+    "NOV2-ESS1",
+    "NOV2-ESS2",
+    "NOV2-ESS3",
+    "NOV2-ESS4",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BC35",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "n1.loading": 24
+   },
+   "windows": [
+    {
+     "relay": "BC35",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 149.73239138638124,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "BC35",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673938463165353,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 299.3993984367923,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673653315866608,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 149.01414041565053,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03662936789250413,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS3",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 299.3994044554107,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS3",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673653315866608,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS4",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 149.0141433911728,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS4",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03662936789242245,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6895222825129779,
+      "hi": 0.6239170962750035,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6894134206455802,
+      "hi": 6.715582059016988,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.689522282486054,
+      "hi": 0.6239170962754944,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6894134206582514,
+      "hi": 6.715582059016988,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097446636978066,
+      "hi": 0.9628146672872796,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.097247057690447,
+      "hi": 6.76359799420804,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0974466369527045,
+      "hi": 0.9628146672886428,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.0972470576508417,
+      "hi": 6.763597994209345,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 298.823376583603,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 298.8233765835808,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV3",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 298.8233827758582,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV3",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV4",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 298.82338277582227,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV4",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7674774680843305,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 5.329070518200751e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.030945800476456533,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09852487288125594,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7674774680837403,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 2.979040983896727e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.030945814458137946,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09852487288123828,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 298.2931788110847,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036705264197802005,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 298.2931849534011,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036705264197801964,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S2-base",
+   "plan": "B",
+   "planTitle": "方案 B：停用无解的 V-2（V-1 + 差动覆盖）+ 10 kV 小电阻接地",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 14,
+   "elapsedS": 603.3,
+   "windowHard": [
+    19,
+    0
+   ],
+   "otherHard": [
+    24,
+    24
+   ],
+   "accepted": [
+    "LVPT-T1H",
+    "LVPT-T2H",
+    "NOV2-TL1",
+    "NOV2-TL2",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-PV3",
+    "NOV2-PV4",
+    "NOV2-ESS1",
+    "NOV2-ESS2",
+    "NOV2-ESS3",
+    "NOV2-ESS4",
+    "NOV2-BC35",
+    "LOW-R"
+   ],
+   "rejected": [],
+   "skipped": [
+    "NOV2-T1H",
+    "NOV2-T2H",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "n1.loading": 24
+   },
+   "windows": [
+    {
+     "relay": "BC35",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673938463165353,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673653315866608,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03662936789250413,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS3",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673653315866608,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS4",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03662936789242245,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6895222825129779,
+      "hi": 0.6239170962750035,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.687180813298756,
+      "hi": 254.67849542472746,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.689522282486054,
+      "hi": 0.6239170962754944,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6871808133201602,
+      "hi": 254.6784954247266,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 3.4024693544572595,
+      "hi": 197.0331686264426,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.9869585563650431,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "GS10_2",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 3.4024693544337152,
+      "hi": 197.0331686264428,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_2",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.986958556365044,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097446636978066,
+      "hi": 0.9628146672872796,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.0931539585975085,
+      "hi": 259.01325334606884,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0974466369527045,
+      "hi": 0.9628146672886428,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.0931539585761043,
+      "hi": 259.0132533460683,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV3",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV4",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7674774680843305,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.710122167601015e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.030945800476456533,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09852483975627074,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7674774680837403,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 5.896475905151643e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.030945814458137946,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09852483975625655,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036705264197802005,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036705264197801964,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S2-stress",
+   "plan": "A",
+   "planTitle": "方案 A：负序过流 I-2（带方向）替代 V-2 + 10 kV 消弧线圈并联中电阻",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 14,
+   "elapsedS": 635.2,
+   "windowHard": [
+    19,
+    0
+   ],
+   "otherHard": [
+    128,
+    128
+   ],
+   "accepted": [
+    "LVPT-T1H",
+    "LVPT-T2H",
+    "I2-TL1",
+    "I2-TL2",
+    "I2-PV1",
+    "I2-PV2",
+    "I2-PV3",
+    "I2-PV4",
+    "I2-ESS1",
+    "I2-ESS2",
+    "I2-ESS3",
+    "I2-ESS4",
+    "I2-BC35",
+    "COIL-R"
+   ],
+   "rejected": [],
+   "skipped": [
+    "I2-T1H",
+    "I2-T2H",
+    "I2-LF1",
+    "I2-FX1",
+    "I2-LF2",
+    "I2-FX2",
+    "I2-BC10",
+    "NOV2-TL1",
+    "NOV2-TL2",
+    "NOV2-T1H",
+    "NOV2-T2H",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-PV3",
+    "NOV2-PV4",
+    "NOV2-ESS1",
+    "NOV2-ESS2",
+    "NOV2-ESS3",
+    "NOV2-ESS4",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BC35",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "loading": 4,
+    "n1.loading": 124
+   },
+   "windows": [
+    {
+     "relay": "BC35",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 149.73239138638124,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "BC35",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673938463165353,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 299.3993984367923,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673653315866608,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 149.01414041565053,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03662936789250413,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS3",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 299.3994044554107,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS3",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673653315866608,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS4",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 149.0141433911728,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS4",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03662936789242245,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6895222825129779,
+      "hi": 0.6239170962750035,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6894134206455802,
+      "hi": 6.715582059016988,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.689522282486054,
+      "hi": 0.6239170962754944,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6894134206582514,
+      "hi": 6.715582059016988,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097446636978066,
+      "hi": 0.9628146672872796,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.097247057690447,
+      "hi": 6.76359799420804,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0974466369527045,
+      "hi": 0.9628146672886428,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.0972470576508417,
+      "hi": 6.763597994209345,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 298.823376583603,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 298.8233765835808,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV3",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 298.8233827758582,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV3",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV4",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 298.82338277582227,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV4",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7674774680843305,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 5.329070518200751e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.030945800476456533,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09852487288125594,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7674774680837403,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 2.979040983896727e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.030945814458137946,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09852487288123828,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 298.2931788110847,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036705264197802005,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 298.2931849534011,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036705264197801964,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S2-stress",
+   "plan": "B",
+   "planTitle": "方案 B：停用无解的 V-2（V-1 + 差动覆盖）+ 10 kV 小电阻接地",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 14,
+   "elapsedS": 607.0,
+   "windowHard": [
+    19,
+    0
+   ],
+   "otherHard": [
+    128,
+    128
+   ],
+   "accepted": [
+    "LVPT-T1H",
+    "LVPT-T2H",
+    "NOV2-TL1",
+    "NOV2-TL2",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-PV3",
+    "NOV2-PV4",
+    "NOV2-ESS1",
+    "NOV2-ESS2",
+    "NOV2-ESS3",
+    "NOV2-ESS4",
+    "NOV2-BC35",
+    "LOW-R"
+   ],
+   "rejected": [],
+   "skipped": [
+    "NOV2-T1H",
+    "NOV2-T2H",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "loading": 4,
+    "n1.loading": 124
+   },
+   "windows": [
+    {
+     "relay": "BC35",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673938463165353,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673653315866608,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03662936789250413,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS3",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673653315866608,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS4",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03662936789242245,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6895222825129779,
+      "hi": 0.6239170962750035,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.687180813298756,
+      "hi": 254.67849542472746,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.689522282486054,
+      "hi": 0.6239170962754944,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6871808133201602,
+      "hi": 254.6784954247266,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 3.4024693544572595,
+      "hi": 197.0331686264426,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.9869585563650431,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "GS10_2",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 3.4024693544337152,
+      "hi": 197.0331686264428,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_2",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.986958556365044,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097446636978066,
+      "hi": 0.9628146672872796,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.0931539585975085,
+      "hi": 259.01325334606884,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0974466369527045,
+      "hi": 0.9628146672886428,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.0931539585761043,
+      "hi": 259.0132533460683,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV3",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV4",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036710881309378,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7674774680843305,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.710122167601015e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.030945800476456533,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09852483975627074,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7674774680837403,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 5.896475905151643e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.030945814458137946,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09852483975625655,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036705264197802005,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036705264197801964,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S4-base",
+   "plan": "A",
+   "planTitle": "方案 A：负序过流 I-2（带方向）替代 V-2 + 10 kV 消弧线圈并联中电阻",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 12,
+   "elapsedS": 459.5,
+   "windowHard": [
+    15,
+    0
+   ],
+   "otherHard": [
+    8,
+    8
+   ],
+   "accepted": [
+    "LVPT-T1H",
+    "LVPT-T2H",
+    "I2-TL1",
+    "I2-TL2",
+    "I2-PV1",
+    "I2-PV2",
+    "I2-ESS1",
+    "NOV2-ESS2",
+    "NOV2-BC35",
+    "COIL-R"
+   ],
+   "rejected": [
+    {
+     "measure": "I2-ESS2",
+     "reason": "引入新的越限：protection.window|ESS2|I-2",
+     "introduced": [
+      "protection.window|ESS2|I-2"
+     ]
+    },
+    {
+     "measure": "I2-BC35",
+     "reason": "引入新的越限：protection.window|BC35|I-2",
+     "introduced": [
+      "protection.window|BC35|I-2"
+     ]
+    }
+   ],
+   "skipped": [
+    "I2-T1H",
+    "I2-T2H",
+    "I2-LF1",
+    "I2-FX1",
+    "I2-LF2",
+    "I2-FX2",
+    "I2-BCH",
+    "I2-BC10",
+    "NOV2-TL1",
+    "NOV2-TL2",
+    "NOV2-T1H",
+    "NOV2-T2H",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BCH",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "n1.loading": 8
+   },
+   "windows": [
+    {
+     "relay": "BC35",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673942616635963,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 148.16739807484512,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673799949281227,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03655748096352108,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894888040380842,
+      "hi": 0.6246539287291163,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6893008650168373,
+      "hi": 6.723186162096815,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894888040597396,
+      "hi": 0.6246539287296068,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.689300865031118,
+      "hi": 6.723186162096815,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097385260046534,
+      "hi": 0.9636150852797236,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.097040706364948,
+      "hi": 6.768893552407853,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097385260015905,
+      "hi": 0.9636150852753217,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.097040706368629,
+      "hi": 6.768893552406112,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 147.9672224880767,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672516227948358,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.51500000000001,
+      "hi": 147.96722248807592,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672516227948358,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7836773135479888,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.673815053900475e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03840669725565941,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.0965825540625172,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7836773135459073,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 5.65233285126159e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03840669725565962,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09658255406251708,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 147.72694428747494,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0367223505983268,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 147.72694428755523,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036722350598327104,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S4-base",
+   "plan": "B",
+   "planTitle": "方案 B：停用无解的 V-2（V-1 + 差动覆盖）+ 10 kV 小电阻接地",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 10,
+   "elapsedS": 415.9,
+   "windowHard": [
+    15,
+    0
+   ],
+   "otherHard": [
+    8,
+    8
+   ],
+   "accepted": [
+    "LVPT-T1H",
+    "LVPT-T2H",
+    "NOV2-TL1",
+    "NOV2-TL2",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-ESS2",
+    "NOV2-BC35",
+    "LOW-R"
+   ],
+   "rejected": [],
+   "skipped": [
+    "NOV2-T1H",
+    "NOV2-T2H",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BCH",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "n1.loading": 8
+   },
+   "windows": [
+    {
+     "relay": "BC35",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673942616635963,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673799949281227,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03655748096352108,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894888040380842,
+      "hi": 0.6246539287291163,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.685247779616243,
+      "hi": 253.70010594987298,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894888040597396,
+      "hi": 0.6246539287296068,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.685247779616243,
+      "hi": 253.70010594987025,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 3.3985710835632785,
+      "hi": 196.20372184246764,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.9869423378062312,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "GS10_2",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 3.3985710835501584,
+      "hi": 196.20372184246753,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_2",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.9869423378062303,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097385260046534,
+      "hi": 0.9636150852797236,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.0896100759666165,
+      "hi": 258.0035348193954,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097385260015905,
+      "hi": 0.9636150852753217,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.089610075954689,
+      "hi": 258.00353481939584,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672516227948358,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672516227948358,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7836773135479888,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.3306690738754696e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03840669725565941,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09658255406248922,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7836773135459073,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 2.979040983896727e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03840669725565962,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09658255406248965,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0367223505983268,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036722350598327104,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S4-stress",
+   "plan": "A",
+   "planTitle": "方案 A：负序过流 I-2（带方向）替代 V-2 + 10 kV 消弧线圈并联中电阻",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 12,
+   "elapsedS": 462.5,
+   "windowHard": [
+    15,
+    0
+   ],
+   "otherHard": [
+    44,
+    44
+   ],
+   "accepted": [
+    "LVPT-T1H",
+    "LVPT-T2H",
+    "I2-TL1",
+    "I2-TL2",
+    "I2-PV1",
+    "I2-PV2",
+    "I2-ESS1",
+    "NOV2-ESS2",
+    "NOV2-BC35",
+    "COIL-R"
+   ],
+   "rejected": [
+    {
+     "measure": "I2-ESS2",
+     "reason": "引入新的越限：protection.window|ESS2|I-2",
+     "introduced": [
+      "protection.window|ESS2|I-2"
+     ]
+    },
+    {
+     "measure": "I2-BC35",
+     "reason": "引入新的越限：protection.window|BC35|I-2",
+     "introduced": [
+      "protection.window|BC35|I-2"
+     ]
+    }
+   ],
+   "skipped": [
+    "I2-T1H",
+    "I2-T2H",
+    "I2-LF1",
+    "I2-FX1",
+    "I2-LF2",
+    "I2-FX2",
+    "I2-BCH",
+    "I2-BC10",
+    "NOV2-TL1",
+    "NOV2-TL2",
+    "NOV2-T1H",
+    "NOV2-T2H",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BCH",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "loading": 2,
+    "n1.loading": 42
+   },
+   "windows": [
+    {
+     "relay": "BC35",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673942616635963,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 148.16739807484512,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673799949281227,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03655748096352108,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894888040380842,
+      "hi": 0.6246539287291163,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6893008650168373,
+      "hi": 6.723186162096815,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894888040597396,
+      "hi": 0.6246539287296068,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.689300865031118,
+      "hi": 6.723186162096815,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097385260046534,
+      "hi": 0.9636150852797236,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.097040706364948,
+      "hi": 6.768893552407853,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097385260015905,
+      "hi": 0.9636150852753217,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.097040706368629,
+      "hi": 6.768893552406112,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 147.9672224880767,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672516227948358,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.51500000000001,
+      "hi": 147.96722248807592,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672516227948358,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7836773135479888,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.673815053900475e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03840669725565941,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.0965825540625172,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7836773135459073,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 5.65233285126159e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03840669725565962,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09658255406251708,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 147.72694428747494,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0367223505983268,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 147.72694428755523,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036722350598327104,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S4-stress",
+   "plan": "B",
+   "planTitle": "方案 B：停用无解的 V-2（V-1 + 差动覆盖）+ 10 kV 小电阻接地",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 10,
+   "elapsedS": 411.1,
+   "windowHard": [
+    15,
+    0
+   ],
+   "otherHard": [
+    44,
+    44
+   ],
+   "accepted": [
+    "LVPT-T1H",
+    "LVPT-T2H",
+    "NOV2-TL1",
+    "NOV2-TL2",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-ESS2",
+    "NOV2-BC35",
+    "LOW-R"
+   ],
+   "rejected": [],
+   "skipped": [
+    "NOV2-T1H",
+    "NOV2-T2H",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BCH",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "loading": 2,
+    "n1.loading": 42
+   },
+   "windows": [
+    {
+     "relay": "BC35",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673942616635963,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03673799949281227,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03655748096352108,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894888040380842,
+      "hi": 0.6246539287291163,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.685247779616243,
+      "hi": 253.70010594987298,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894888040597396,
+      "hi": 0.6246539287296068,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.685247779616243,
+      "hi": 253.70010594987025,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 3.3985710835632785,
+      "hi": 196.20372184246764,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.9869423378062312,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "GS10_2",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 3.3985710835501584,
+      "hi": 196.20372184246753,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_2",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.9869423378062303,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097385260046534,
+      "hi": 0.9636150852797236,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.0896100759666165,
+      "hi": 258.0035348193954,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.097385260015905,
+      "hi": 0.9636150852753217,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.089610075954689,
+      "hi": 258.00353481939584,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672516227948358,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672516227948358,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7836773135479888,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.3306690738754696e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03840669725565941,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09658255406248922,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-1",
+     "before": {
+      "lo": 0.7836773135459073,
+      "hi": 0.7391304347826088,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 2.979040983896727e-16,
+      "hi": 0.7391304347826088,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T2H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03840669725565962,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 0.06,
+      "hi": 0.09658255406248965,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0367223505983268,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036722350598327104,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S6-base",
+   "plan": "A",
+   "planTitle": "方案 A：负序过流 I-2（带方向）替代 V-2 + 10 kV 消弧线圈并联中电阻",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 11,
+   "elapsedS": 368.3,
+   "windowHard": [
+    12,
+    0
+   ],
+   "otherHard": [
+    8,
+    8
+   ],
+   "accepted": [
+    "GATE-TL2",
+    "I2-TL2",
+    "I2-T1H",
+    "I2-PV1",
+    "I2-PV2",
+    "I2-ESS1",
+    "NOV2-TL1",
+    "NOV2-ESS2",
+    "COIL-R"
+   ],
+   "rejected": [
+    {
+     "measure": "I2-TL1",
+     "reason": "引入新的越限：protection.window|TL1|I-2",
+     "introduced": [
+      "protection.window|TL1|I-2"
+     ]
+    },
+    {
+     "measure": "I2-ESS2",
+     "reason": "引入新的越限：protection.window|ESS2|I-2",
+     "introduced": [
+      "protection.window|ESS2|I-2"
+     ]
+    }
+   ],
+   "skipped": [
+    "LVPT-T1H",
+    "GATE-TL1",
+    "I2-LF1",
+    "I2-FX1",
+    "I2-LF2",
+    "I2-FX2",
+    "I2-BC35",
+    "I2-BC10",
+    "NOV2-TL2",
+    "NOV2-T1H",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BC35",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "n1.loading": 8
+   },
+   "windows": [
+    {
+     "relay": "ESS1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 147.54950924928067,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0405859431165849,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03655747574026131,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894731950586586,
+      "hi": 0.8454966147894997,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6893680367489003,
+      "hi": 6.823270099883005,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894731950042292,
+      "hi": 0.8454966147904347,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.689368036689244,
+      "hi": 6.823270099885271,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0973566437398077,
+      "hi": 1.1819463088241908,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.097163854018329,
+      "hi": 6.879018872025278,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0973566436568922,
+      "hi": 1.1819463088124658,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.097163854016235,
+      "hi": 6.879018872027584,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 147.36500085137558,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0405717593329274,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.51500000000001,
+      "hi": 148.15795756169834,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672515924912922,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 150.22148317406823,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.038512710961854366,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.038625415839892874,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 147.51446937131504,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL2",
+     "formula": "L35-7",
+     "before": {
+      "lo": 1499.7991098440248,
+      "hi": 3.558537632671916,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": null,
+      "hi": null,
+      "status": "inactive"
+     }
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672234537298809,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S6-base",
+   "plan": "B",
+   "planTitle": "方案 B：停用无解的 V-2（V-1 + 差动覆盖）+ 10 kV 小电阻接地",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 9,
+   "elapsedS": 320.2,
+   "windowHard": [
+    12,
+    0
+   ],
+   "otherHard": [
+    8,
+    8
+   ],
+   "accepted": [
+    "GATE-TL2",
+    "NOV2-TL1",
+    "NOV2-TL2",
+    "NOV2-T1H",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-ESS2",
+    "LOW-R"
+   ],
+   "rejected": [],
+   "skipped": [
+    "LVPT-T1H",
+    "GATE-TL1",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BC35",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "n1.loading": 8
+   },
+   "windows": [
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0405859431165849,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03655747574026131,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894731950586586,
+      "hi": 0.8454966147894997,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6934176695467877,
+      "hi": 254.5694586510185,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894731950042292,
+      "hi": 0.8454966147904347,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6934176695468826,
+      "hi": 254.56945865101628,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 3.415046970310298,
+      "hi": 196.7486681849304,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.9860960203518356,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0973566437398077,
+      "hi": 1.1819463088241908,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.104588154781771,
+      "hi": 258.80074443886025,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0973566436568922,
+      "hi": 1.1819463088124658,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.1045881548275434,
+      "hi": 258.8007444388611,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0405717593329274,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672515924912922,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.038512710961854366,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.038625415839892874,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "L35-7",
+     "before": {
+      "lo": 1499.7991098440248,
+      "hi": 3.558537632671916,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": null,
+      "hi": null,
+      "status": "inactive"
+     }
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672234537298809,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S6-stress",
+   "plan": "A",
+   "planTitle": "方案 A：负序过流 I-2（带方向）替代 V-2 + 10 kV 消弧线圈并联中电阻",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 11,
+   "elapsedS": 371.1,
+   "windowHard": [
+    12,
+    0
+   ],
+   "otherHard": [
+    46,
+    46
+   ],
+   "accepted": [
+    "GATE-TL2",
+    "I2-TL2",
+    "I2-T1H",
+    "I2-PV1",
+    "I2-PV2",
+    "I2-ESS1",
+    "NOV2-TL1",
+    "NOV2-ESS2",
+    "COIL-R"
+   ],
+   "rejected": [
+    {
+     "measure": "I2-TL1",
+     "reason": "引入新的越限：protection.window|TL1|I-2",
+     "introduced": [
+      "protection.window|TL1|I-2"
+     ]
+    },
+    {
+     "measure": "I2-ESS2",
+     "reason": "引入新的越限：protection.window|ESS2|I-2",
+     "introduced": [
+      "protection.window|ESS2|I-2"
+     ]
+    }
+   ],
+   "skipped": [
+    "LVPT-T1H",
+    "GATE-TL1",
+    "I2-LF1",
+    "I2-FX1",
+    "I2-LF2",
+    "I2-FX2",
+    "I2-BC35",
+    "I2-BC10",
+    "NOV2-TL2",
+    "NOV2-T1H",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BC35",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "loading": 2,
+    "n1.loading": 44
+   },
+   "windows": [
+    {
+     "relay": "ESS1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 147.54950924928067,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0405859431165849,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03655747574026131,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894731950586586,
+      "hi": 0.8454966147894997,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6893680367489003,
+      "hi": 6.823270099883005,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894731950042292,
+      "hi": 0.8454966147904347,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.689368036689244,
+      "hi": 6.823270099885271,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0973566437398077,
+      "hi": 1.1819463088241908,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.097163854018329,
+      "hi": 6.879018872025278,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0973566436568922,
+      "hi": 1.1819463088124658,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.097163854016235,
+      "hi": 6.879018872027584,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.47,
+      "hi": 147.36500085137558,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0405717593329274,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 67.51500000000001,
+      "hi": 148.15795756169834,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672515924912922,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 150.22148317406823,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.038512710961854366,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.038625415839892874,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 80.0,
+      "hi": 147.51446937131504,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "TL2",
+     "formula": "L35-7",
+     "before": {
+      "lo": 1499.7991098440248,
+      "hi": 3.558537632671916,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": null,
+      "hi": null,
+      "status": "inactive"
+     }
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672234537298809,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S6-stress",
+   "plan": "B",
+   "planTitle": "方案 B：停用无解的 V-2（V-1 + 差动覆盖）+ 10 kV 小电阻接地",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 9,
+   "elapsedS": 329.1,
+   "windowHard": [
+    12,
+    0
+   ],
+   "otherHard": [
+    46,
+    46
+   ],
+   "accepted": [
+    "GATE-TL2",
+    "NOV2-TL1",
+    "NOV2-TL2",
+    "NOV2-T1H",
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-ESS2",
+    "LOW-R"
+   ],
+   "rejected": [],
+   "skipped": [
+    "LVPT-T1H",
+    "GATE-TL1",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BC35",
+    "NOV2-BC10"
+   ],
+   "residualByKind": {
+    "loading": 2,
+    "n1.loading": 44
+   },
+   "windows": [
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0405859431165849,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03655747574026131,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894731950586586,
+      "hi": 0.8454966147894997,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6934176695467877,
+      "hi": 254.5694586510185,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.6894731950042292,
+      "hi": 0.8454966147904347,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.6934176695468826,
+      "hi": 254.56945865101628,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 3.415046970310298,
+      "hi": 196.7486681849304,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.9860960203518356,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0973566437398077,
+      "hi": 1.1819463088241908,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.104588154781771,
+      "hi": 258.80074443886025,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.0973566436568922,
+      "hi": 1.1819463088124658,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.1045881548275434,
+      "hi": 258.8007444388611,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0405717593329274,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672515924912922,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "T1H",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.038512710961854366,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.038625415839892874,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "TL2",
+     "formula": "L35-7",
+     "before": {
+      "lo": 1499.7991098440248,
+      "hi": 3.558537632671916,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": null,
+      "hi": null,
+      "status": "inactive"
+     }
+    },
+    {
+     "relay": "TL2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03672234537298809,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S8-base",
+   "plan": "A",
+   "planTitle": "方案 A：负序过流 I-2（带方向）替代 V-2 + 10 kV 消弧线圈并联中电阻",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 13,
+   "elapsedS": 283.2,
+   "windowHard": [
+    17,
+    0
+   ],
+   "otherHard": [
+    8,
+    8
+   ],
+   "accepted": [
+    "I2-PV1",
+    "I2-PV2",
+    "I2-ESS1",
+    "I2-LF1",
+    "I2-FX1",
+    "I2-LF2",
+    "I2-FX2",
+    "NOV2-ESS2",
+    "NOV2-BC10",
+    "COIL-R",
+    "CT-BC10"
+   ],
+   "rejected": [
+    {
+     "measure": "I2-ESS2",
+     "reason": "引入新的越限：protection.window|ESS2|I-2",
+     "introduced": [
+      "protection.window|ESS2|I-2"
+     ]
+    },
+    {
+     "measure": "I2-BC10",
+     "reason": "引入新的越限：protection.window|BC10|I-2",
+     "introduced": [
+      "protection.window|BC10|I-2"
+     ]
+    }
+   ],
+   "skipped": [
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2"
+   ],
+   "residualByKind": {
+    "n1.loading": 8
+   },
+   "windows": [
+    {
+     "relay": "BC10",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0373654408805448,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "BUS_L1",
+     "formula": "BUS-1",
+     "before": {
+      "lo": 400.0,
+      "hi": 261.89784383954304,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 200.0,
+      "hi": 261.897843839515,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "BUS_L2",
+     "formula": "BUS-1",
+     "before": {
+      "lo": 400.0,
+      "hi": 261.89784383954304,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 200.0,
+      "hi": 261.897843839515,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 72.97500000000001,
+      "hi": 201.52111438053748,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.037358994042796065,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036553750296562514,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.7070334175003694,
+      "hi": 1.0443967068194426,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.7064305957656143,
+      "hi": 6.943275686112112,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 201.18519158317937,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.039705857891092856,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.707033417478534,
+      "hi": 1.044396706817733,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.7064305957705326,
+      "hi": 6.943275686115103,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 201.18519158317898,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.039705857891092995,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.129550271729606,
+      "hi": 1.3799763505138964,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.128445102385142,
+      "hi": 7.006317061564693,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 201.14241545991558,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03734684926975224,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.129550271615459,
+      "hi": 1.379976350508881,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.128445102382683,
+      "hi": 7.006317061558718,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 201.1424154599168,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03734684926975224,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV1",
+     "formula": "C-5",
+     "before": {
+      "lo": 4.390888525730193,
+      "hi": 1.6795651865543597,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 4.389337927439099,
+      "hi": 7.067392525186531,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 82.90500000000002,
+      "hi": 201.1882352764018,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03730102873109236,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "C-5",
+     "before": {
+      "lo": 4.390888525760593,
+      "hi": 1.6795651865700993,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 4.389337927431869,
+      "hi": 7.067392525186658,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 82.90500000000002,
+      "hi": 201.1882352764018,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03730102873109236,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S8-base",
+   "plan": "B",
+   "planTitle": "方案 B：停用无解的 V-2（V-1 + 差动覆盖）+ 10 kV 小电阻接地",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 11,
+   "elapsedS": 257.4,
+   "windowHard": [
+    17,
+    0
+   ],
+   "otherHard": [
+    8,
+    8
+   ],
+   "accepted": [
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-ESS2",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BC10",
+    "LOW-R",
+    "CT-BC10"
+   ],
+   "rejected": [],
+   "skipped": [],
+   "residualByKind": {
+    "n1.loading": 8
+   },
+   "windows": [
+    {
+     "relay": "BC10",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0373654408805448,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "BUS_L1",
+     "formula": "BUS-1",
+     "before": {
+      "lo": 400.0,
+      "hi": 261.89784383954304,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 200.0,
+      "hi": 261.89784383954304,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "BUS_L2",
+     "formula": "BUS-1",
+     "before": {
+      "lo": 400.0,
+      "hi": 261.89784383954304,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 200.0,
+      "hi": 261.89784383954304,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.037358994042796065,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036553750296562514,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.7070334175003694,
+      "hi": 1.0443967068194426,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.7017927449348127,
+      "hi": 255.59526393416422,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.039705857891092856,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.707033417478534,
+      "hi": 1.044396706817733,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.701792744929281,
+      "hi": 255.59526393416266,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.039705857891092995,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 4.815222981461904,
+      "hi": 197.4596630986019,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.9919632979741173,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.129550271729606,
+      "hi": 1.3799763505138964,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.119904045706191,
+      "hi": 259.80710430720694,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03734684926975224,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.129550271615459,
+      "hi": 1.379976350508881,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.1199040457063116,
+      "hi": 259.8071043072072,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03734684926975224,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV1",
+     "formula": "C-5",
+     "before": {
+      "lo": 4.390888525730193,
+      "hi": 1.6795651865543597,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 4.37747543769264,
+      "hi": 251.5477117756224,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03730102873109236,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "C-5",
+     "before": {
+      "lo": 4.390888525760593,
+      "hi": 1.6795651865700993,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 4.377475437681597,
+      "hi": 251.5477117756224,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03730102873109236,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S8-stress",
+   "plan": "A",
+   "planTitle": "方案 A：负序过流 I-2（带方向）替代 V-2 + 10 kV 消弧线圈并联中电阻",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 13,
+   "elapsedS": 283.7,
+   "windowHard": [
+    17,
+    0
+   ],
+   "otherHard": [
+    58,
+    58
+   ],
+   "accepted": [
+    "I2-PV1",
+    "I2-PV2",
+    "I2-ESS1",
+    "I2-LF1",
+    "I2-FX1",
+    "I2-LF2",
+    "I2-FX2",
+    "NOV2-ESS2",
+    "NOV2-BC10",
+    "COIL-R",
+    "CT-BC10"
+   ],
+   "rejected": [
+    {
+     "measure": "I2-ESS2",
+     "reason": "引入新的越限：protection.window|ESS2|I-2",
+     "introduced": [
+      "protection.window|ESS2|I-2"
+     ]
+    },
+    {
+     "measure": "I2-BC10",
+     "reason": "引入新的越限：protection.window|BC10|I-2",
+     "introduced": [
+      "protection.window|BC10|I-2"
+     ]
+    }
+   ],
+   "skipped": [
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2"
+   ],
+   "residualByKind": {
+    "loading": 4,
+    "n1.loading": 54
+   },
+   "windows": [
+    {
+     "relay": "BC10",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0373654408805448,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "BUS_L1",
+     "formula": "BUS-1",
+     "before": {
+      "lo": 400.0,
+      "hi": 261.89784383954304,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 200.0,
+      "hi": 261.897843839515,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "BUS_L2",
+     "formula": "BUS-1",
+     "before": {
+      "lo": 400.0,
+      "hi": 261.89784383954304,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 200.0,
+      "hi": 261.897843839515,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 72.97500000000001,
+      "hi": 201.52111438053748,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.037358994042796065,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036553750296562514,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.7070334175003694,
+      "hi": 1.0443967068194426,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.7064305957656143,
+      "hi": 6.943275686112112,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 201.18519158317937,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.039705857891092856,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.707033417478534,
+      "hi": 1.044396706817733,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.7064305957705326,
+      "hi": 6.943275686115103,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 201.18519158317898,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.039705857891092995,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.129550271729606,
+      "hi": 1.3799763505138964,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.128445102385142,
+      "hi": 7.006317061564693,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 201.14241545991558,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03734684926975224,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.129550271615459,
+      "hi": 1.379976350508881,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.128445102382683,
+      "hi": 7.006317061558718,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 60.0,
+      "hi": 201.1424154599168,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03734684926975224,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV1",
+     "formula": "C-5",
+     "before": {
+      "lo": 4.390888525730193,
+      "hi": 1.6795651865543597,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 4.389337927439099,
+      "hi": 7.067392525186531,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 82.90500000000002,
+      "hi": 201.1882352764018,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03730102873109236,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "C-5",
+     "before": {
+      "lo": 4.390888525760593,
+      "hi": 1.6795651865700993,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 4.389337927431869,
+      "hi": 7.067392525186658,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "I-2",
+     "before": null,
+     "after": {
+      "lo": 82.90500000000002,
+      "hi": 201.1882352764018,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03730102873109236,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  },
+  {
+   "case": "S8-stress",
+   "plan": "B",
+   "planTitle": "方案 B：停用无解的 V-2（V-1 + 差动覆盖）+ 10 kV 小电阻接地",
+   "status": "INFEASIBLE",
+   "requiresDesignChange": true,
+   "fastProtectionTrials": 11,
+   "elapsedS": 261.2,
+   "windowHard": [
+    17,
+    0
+   ],
+   "otherHard": [
+    58,
+    58
+   ],
+   "accepted": [
+    "NOV2-PV1",
+    "NOV2-PV2",
+    "NOV2-ESS1",
+    "NOV2-ESS2",
+    "NOV2-LF1",
+    "NOV2-FX1",
+    "NOV2-LF2",
+    "NOV2-FX2",
+    "NOV2-BC10",
+    "LOW-R",
+    "CT-BC10"
+   ],
+   "rejected": [],
+   "skipped": [],
+   "residualByKind": {
+    "loading": 4,
+    "n1.loading": 54
+   },
+   "windows": [
+    {
+     "relay": "BC10",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.0373654408805448,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "BUS_L1",
+     "formula": "BUS-1",
+     "before": {
+      "lo": 400.0,
+      "hi": 261.89784383954304,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 200.0,
+      "hi": 261.89784383954304,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "BUS_L2",
+     "formula": "BUS-1",
+     "before": {
+      "lo": 400.0,
+      "hi": 261.89784383954304,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 200.0,
+      "hi": 261.89784383954304,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "ESS1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.037358994042796065,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "ESS2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.036553750296562514,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX1",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.7070334175003694,
+      "hi": 1.0443967068194426,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.7017927449348127,
+      "hi": 255.59526393416422,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.039705857891092856,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "FX2",
+     "formula": "F-5",
+     "before": {
+      "lo": 1.707033417478534,
+      "hi": 1.044396706817733,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 1.701792744929281,
+      "hi": 255.59526393416266,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "FX2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.039705857891092995,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-3",
+     "before": null,
+     "after": {
+      "lo": 4.815222981461904,
+      "hi": 197.4596630986019,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "GS10_1",
+     "formula": "GS-4",
+     "before": {
+      "lo": 0.44999999999999996,
+      "hi": 1.9919632979741173,
+      "status": "ok"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF1",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.129550271729606,
+      "hi": 1.3799763505138964,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.119904045706191,
+      "hi": 259.80710430720694,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03734684926975224,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "LF2",
+     "formula": "F-5",
+     "before": {
+      "lo": 3.129550271615459,
+      "hi": 1.379976350508881,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 3.1199040457063116,
+      "hi": 259.8071043072072,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "LF2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03734684926975224,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV1",
+     "formula": "C-5",
+     "before": {
+      "lo": 4.390888525730193,
+      "hi": 1.6795651865543597,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 4.37747543769264,
+      "hi": 251.5477117756224,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV1",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03730102873109236,
+      "status": "infeasible"
+     },
+     "after": null
+    },
+    {
+     "relay": "PV2",
+     "formula": "C-5",
+     "before": {
+      "lo": 4.390888525760593,
+      "hi": 1.6795651865700993,
+      "status": "infeasible"
+     },
+     "after": {
+      "lo": 4.377475437681597,
+      "hi": 251.5477117756224,
+      "status": "ok"
+     }
+    },
+    {
+     "relay": "PV2",
+     "formula": "V-2",
+     "before": {
+      "lo": 0.06,
+      "hi": 0.03730102873109236,
+      "status": "infeasible"
+     },
+     "after": null
+    }
+   ]
+  }
+ ]
+}

@@ -18,16 +18,23 @@ sc.peak                 hard      最大峰值电流 i_p 超过额定峰值耐�
 sc.thermal              hard      热等效短路电流 I_th 超过短时耐受允许值（binding 给出 thermalKA 时）
 sc.margin               margin    上面三项超过各自允许值的 marginWarnPct（默认 90%）
 protection.sensitivity  hard      保护灵敏系数低于门槛
+protection.window       hard      不对称故障的整定窗口无解或不能确认（binding shortCircuit.faultStudy，wf/faults.py）
 pipeline                hard      流水线不变量不成立，或算例在该措施下跑不通
 =====================  ========  =====================================================
 
 措施：``{id, tier, title, targets, changes}``。``tier`` 1 控制、2 运行方式、3 一次设备；``targets`` 是该措施
-针对的越限类别前缀，当前没有对应越限时跳过；``changes`` 是对算例文件的参数修改：
+针对的越限类别前缀（如 ``protection.window``），也可以是越限键的前缀（【v9】如 ``protection.window|ESS2|V-2``，
+只针对某一项），当前没有对应越限时跳过；``changes`` 是对算例文件的参数修改：
 
 * ``{"file": "binding"|"case"|"dispatch", "path": "a.b[k=v].c", "value": ...}``，或用 ``"append": ...`` 往列表末尾加一项
 * ``{"file": "network", "table": "trafo", "names": [...] 或 "pattern": 正则, "set": {列: 值}}``
 * ``{"file": "network", "replaceWith": "算例目录内的另一个网络文件"}``：增减元件这类改接线的措施，换用预先生成的网络；
   不论措施顺序，替换总是先于按表改参数
+
+【v9】措施表可按方案分组：``remedy.plans`` = {方案号: {title, measures}}，命令行 ``--plan`` 选一个方案
+（不给时用 ``remedy.measures``）。只改保护的措施（全部修改都在 binding ``shortCircuit.faultStudy`` 下）不影响潮流、
+N-1 与对称短路：这类试用沿用基线的流水线产物（41-network.sc-cases.json、50-network.report.json），只重算不对称故障
+（``fault_study_assess``），其余越限照搬基线；含其他修改的措施仍跑完整流水线。
 
 采纳规则：试用后越限项数减少（先比 hard 数，再比 margin 数），且没有引入新的 hard 越限，才采纳；否则否决并恢复。
 只让越限量略有下降、没有消除任何一项的措施不采纳，避免为顺带的微小改善采纳代价高的措施。每项措施只试一次，措施表有限，所以闭环必然终止。
@@ -122,7 +129,22 @@ def collect(out_dir: Path) -> list[dict]:
         if p.get("status") == "insufficient":
             v.append({"kind": "protection.sensitivity", "severity": "hard", "key": f"protection.sensitivity|{p['id']}",
                       "value": p["worstKSen"], "limit": p["kSenMin"], "excess": _excess(p["worstKSen"], p["kSenMin"])})
+    v += window_violations(rep.get("protectionAsym") or [])
     return v
+
+
+def window_violations(windows: list[dict]) -> list[dict]:
+    """不对称故障的整定窗口：无解或不能确认的记 hard（下限超过上限的相对量为越限量，不能确认记 1）。"""
+    out = []
+    for w in windows:
+        if w.get("status") not in ("infeasible", "unknown"):
+            continue
+        lo, hi = w.get("lo"), w.get("hi")
+        ex = _excess(lo, hi) if (w["status"] == "infeasible" and lo is not None and hi is not None) else 1.0
+        out.append({"kind": "protection.window", "severity": "hard", "key": f"protection.window|{w['relay']}|{w['formula']}",
+                    "value": lo, "limit": hi, "detail": f"{w.get('bay', w['relay'])} {w['formula']} {w.get('function', '')}：{w['status']}",
+                    "excess": ex})
+    return out
 
 
 def score(v: list[dict]) -> tuple[int, int, float]:
@@ -254,13 +276,66 @@ def pipeline_assess(repos_dir: Path) -> Callable[[Path, Path], list[dict]]:
     return assess
 
 
+PROTECTION_SCOPE = "shortCircuit.faultStudy"
+
+
+def protection_only(measures: list[dict]) -> bool:
+    """措施的全部修改都在 binding shortCircuit.faultStudy 下（只影响不对称故障的保护复核）。"""
+    return all(ch["file"] == "binding" and ch.get("path", "").split("[")[0].startswith(PROTECTION_SCOPE)
+               for m in measures for ch in m["changes"])
+
+
+def fault_study_assess(base_run: Path) -> Callable[[Path, Path], list[dict]]:
+    """只改保护的措施：基线流水线的断面状态 + 措施后的绑定，重算不对称故障（wf/faults.run）；其余越限照搬基线。"""
+    base_run = Path(base_run)
+
+    def assess(case_dir: Path, out_dir: Path) -> list[dict]:
+        from . import binding as BD
+        from . import faults
+
+        out_dir.mkdir(parents=True, exist_ok=True)
+        others = [x for x in collect(base_run) if x["kind"] != "protection.window"]
+        try:
+            case = read_json(case_dir / "case.json")
+            b = BD.load(case_dir / case["binding"])
+            cases = read_json(base_run / "41-network.sc-cases.json")["cases"]
+            rep = read_json(base_run / "50-network.report.json")
+            sc_out = [{k: r.get(k) for k in ("signature", "mode", "hours", "energizedBuses")} for r in rep["sc"]]
+            asym = faults.run(b, cases, sc_out) or []
+        except (ValueError, KeyError, OSError) as ex:
+            return others + [{"kind": "pipeline", "severity": "hard", "key": "pipeline|faultStudy", "detail": str(ex)[:500],
+                              "excess": 1.0}]
+        write_json(out_dir / "protection-asym.json", {"note": "只重算不对称故障（其余产物沿用基线）", "baseRun": str(base_run),
+                                                      "protectionAsym": asym,
+                                                      "sections": [{k: r.get(k) for k in ("signature", "mode", "faultStudy")}
+                                                                   for r in sc_out]})
+        return others + window_violations(asym)
+    return assess
+
+
 # ---------------------------------------------------------------- 闭环
-def run(case_dir: Path, out_dir: Path, assess: Callable[[Path, Path], list[dict]], *, log=print) -> dict:
+def _targeted(current: list[dict], m: dict) -> bool:
+    """当前越限里有措施针对的：targets 的每一项与越限类别或越限键做前缀匹配。"""
+    labels = {x["kind"] for x in current} | {x.get("key", "") for x in current}
+    return any(lab.startswith(t) for lab in labels for t in m["targets"])
+
+
+def measures_of(cfg: dict, plan: str | None) -> list[dict]:
+    if plan is None:
+        return list(cfg.get("measures", []))
+    plans = cfg.get("plans") or {}
+    if plan not in plans:
+        raise ValueError(f"remedy.plans 里没有方案 {plan!r}（有 {sorted(plans)}）")
+    return list(plans[plan]["measures"])
+
+
+def run(case_dir: Path, out_dir: Path, assess: Callable[[Path, Path], list[dict]], *, log=print, plan: str | None = None,
+        fast_protection: bool = True) -> dict:
     t0 = time.time()
     case_dir, out_dir = Path(case_dir).resolve(), Path(out_dir).resolve()
     case = read_json(case_dir / "case.json")
     cfg = case.get("remedy") or {}
-    measures = sorted(cfg.get("measures", []), key=lambda m: m["tier"])   # 稳定排序：同一层内保持给定顺序
+    measures = sorted(measures_of(cfg, plan), key=lambda m: m["tier"])   # 稳定排序：同一层内保持给定顺序
     ids = [m["id"] for m in measures]
     if len(set(ids)) != len(ids):
         raise ValueError("remedy.measures 的 id 重复")
@@ -268,11 +343,19 @@ def run(case_dir: Path, out_dir: Path, assess: Callable[[Path, Path], list[dict]
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
 
+    fast: dict = {}
+
     def trial(tag: str, chosen: list[dict]) -> list[dict]:
         materialize(case_dir, out_dir / tag / "case", chosen)
+        if chosen and fast.get("assess") and protection_only(chosen):
+            fast["used"] = fast.get("used", 0) + 1
+            return fast["assess"](out_dir / tag / "case", out_dir / tag / "run")
         return assess(out_dir / tag / "case", out_dir / tag / "run")
 
     current = trial("00-baseline", [])
+    base_run = out_dir / "00-baseline" / "run"
+    if fast_protection and (base_run / "41-network.sc-cases.json").is_file() and (base_run / "50-network.report.json").is_file():
+        fast["assess"] = fault_study_assess(base_run)
     baseline = _summary(current)
     log(f"基线：{baseline}")
     accepted: list[dict] = []
@@ -285,8 +368,7 @@ def run(case_dir: Path, out_dir: Path, assess: Callable[[Path, Path], list[dict]
         for m in list(pending):
             if not current:
                 break
-            kinds = {x["kind"] for x in current}
-            if not any(k.startswith(t) for k in kinds for t in m["targets"]):
+            if not _targeted(current, m):
                 continue                      # 眼下没有它针对的越限，留到后面再看
             pending.remove(m)
             n += 1
@@ -318,13 +400,14 @@ def run(case_dir: Path, out_dir: Path, assess: Callable[[Path, Path], list[dict]
                 progress = True
     for m in pending:
         steps.append({"measure": m["id"], "tier": m["tier"], "tierName": TIERS.get(m["tier"]), "title": m.get("title"),
-                      "decision": "skipped", "reason": "没有它针对的越限" if not current or not any(
-                          x["kind"].startswith(t) for x in current for t in m["targets"]) else "闭环已终止"})
+                      "decision": "skipped", "reason": "没有它针对的越限" if not _targeted(current, m) else "闭环已终止"})
     s = score(current)
     status = "FEASIBLE" if not current else ("FEASIBLE_WITH_MARGIN" if s[0] == 0 else "INFEASIBLE")
     materialize(case_dir, out_dir / "final-case", accepted)
     report = {
         "schema": "remedy-report.v1", "caseId": case["id"], "status": status,
+        **({"plan": plan, "planTitle": (cfg.get("plans") or {}).get(plan, {}).get("title")} if plan else {}),
+        "fastProtectionTrials": fast.get("used", 0),
         "requiresDesignChange": any(m["tier"] >= 3 for m in accepted),
         "baseline": baseline, "final": _summary(current),
         "acceptedMeasures": [{"id": m["id"], "tier": m["tier"], "title": m.get("title"), "changes": m["changes"]} for m in accepted],

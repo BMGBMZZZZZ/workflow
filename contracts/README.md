@@ -147,3 +147,36 @@ fsm-mg 的场景与结果格式由 fsm-mg 自己定义（见该仓库 `docs/`）
 - findings 新增 `PROTECTION_WINDOW_INFEASIBLE`（warning，每个无解窗口一条，给出最紧断面的依据；有满足要求的负序组合能使其有解时注明该组合）。
 
 `network-binding.v1` 的 schema 增加 `shortCircuit.faultStudy`，`network-report.v1` 的 schema 增加 `sc[].faultStudy` 与 `protectionAsym`，都只增不改；不给 `faultStudy` 时报告与 v0.11 相同。
+
+## v0.13 新增
+
+处置方案的复核与闭环（tr4 REPORT v9）。都是可选字段或枚举扩充，不写时报告与 v0.12 相同。
+
+| 契约 | 新增 |
+|---|---|
+| `network-binding.v1` | `shortCircuit.faultStudy` 增加处置方案用的字段。`relays[].functions` 增加 `I-2`（负序过流）。`relays[].branch` 可写 `switch:<id>`（闭合的母线—母线开关；求解时换成短支路取电流）。`relays[]` 新增 `iLmaxA`（最大负荷电流 A，有 I-2 时必给）、`vtBuses`（另取的 PT 母线，电压判据与安装处 PT 取或）、`directional`（带方向元件的功能，目前只接受 `I-2`）、`activeWithGrounds`（功能 → 接地点 id 表，定值区随接地方式切换）。`grounding[]` 新增 `params`（该接地点的固定参数，覆盖全部样本：`ngr` 为 `rOhm`、`x0Ohm`，`coil` 为 `detuning`、`damping`；给出后样本可不写该接地点）、`withGround`（不参与每片恰投一处的选择，随另一接地点同投同退）。`factors` 增加 `kRel46`、`kSen46`、`i2UnbFrac`、`i2MinCtFrac`（只在有 I-2 时用） |
+| `network-report.v1` | `sc[].faultStudy.windows[]`、`windowsByNegative`、`protectionAsym[]`（含 `byNegative`）的 `formula` 增加 `I-2`，`status` 增加 `inactive`。`sc[].faultStudy.relays.<id>` 新增 `part`（零序网络分片号，不经变压器相连的母线同号）；有 I-2 的保护在 `quantities` 里多两个量：`i2EndMinA`（区末两相、两相接地时流过本保护的 I2 最小）、`i2RevMaxA`（区外故障时流过本保护的 I2 最大） |
+| `case.v1` | `remedy.plans`：方案 id → `{title, note, measures}`，`measures` 的格式同 `remedy.measures` |
+| `remedy-report.v1` | 越限类别新增 `protection.window`。`--plan` 时新增 `plan`、`planTitle`；新增 `fastProtectionTrials`（走保护快速路径的试用次数）。schema 原本不约束这些字段，不用改 |
+
+I-2 的窗口公式（tr4 没有此功能，公式和系数都是 workflow 的假设，须由整定人员确认）：
+
+| 功能 | 下限 L | 上限 U |
+|---|---|---|
+| I-2 负序过流 | max(k_rel46 × i2UnbFrac × I_L.max，i2MinCtFrac × CT 一次额定，k_rel46 × 区外故障流过本保护的 I2 最大)；带方向时不计第三项 | 区末两相短路（含两相接地）流过本保护的 I2 最小 / k_sen46 |
+
+口径：
+
+- **母联开关上的电流型功能**（I-2、F-5、C-5、L35-7）：perunit 把闭合的母线开关并成一个节点，读不出开关电流。只在有这类保护的断面，把该开关换成 1e5 p.u. 导纳（100 MVA 基准，纯电导，三序相同）的短支路，同 tr4 `mgflow/sc.py` 对母联的处理。其余窗口的变化在 1e-5 量级。
+- **`vtBuses`（PT 取或）**：V-1 的残压取各 PT 最低线电压的最小值（任一 PT 低于定值即动作）；V-2 的负序电压、F-6 的 3U0 取各 PT 的最大值。不带电的 PT 不计。GS-4 只用安装处母线。
+- **`directional`**：下限不计反方向（区外）故障流过本保护的量。零序过流仍按 tr4 的口径躲区外故障时的本线电容电流，不设方向。
+- **`activeWithGrounds`**：投入的接地点不在表中时，该断面的这项功能记 `inactive`（`lo`、`hi` 为 null），不参与各断面合并；各断面都退出时，合并窗口也记 `inactive`。
+- **GS-3 下限**只取同一零序网络分片（`part`）内有解的零序过流下限。tr4 取全部；tr4 方案只有 35 kV 小电阻接地，两种取法结果相同。10 kV 也改小电阻接地后必须分片。
+- **过渡电阻**：`wf.faults.study_section(..., r_fault_ohm=…, faults=…)` 给各故障相加过渡电阻、只算其中几类故障。这是扫描工具的运行参数，不进绑定，流水线始终按金属性故障计算。
+
+处置闭环（`wf/remedy.py`）：
+
+- **`protection.window` 越限**：合并窗口 `status` 为 `infeasible` 或 `unknown` 时记 hard，键为 `protection.window|<保护>|<功能>`。越限量取 (L − U)/U；`unknown` 记 1。
+- **`targets` 前缀匹配**：既可以匹配越限类别，也可以匹配越限键，例如 `protection.window|ESS2|V-2`。这样一个措施可以只针对某个保护的某项功能。
+- **`--plan <id>`**：用 `remedy.plans` 中该方案的措施表；不给时用 `remedy.measures`。默认输出目录为 `out/<case>-remedy-<id>`。
+- **保护快速路径**：措施的全部修改都在 binding 的 `shortCircuit.faultStudy` 下时，不影响潮流、N-1 和对称短路。这类试用沿用基线的断面状态（流水线新写出的内部文件 `41-network.sc-cases.json`，无契约）和 `50-network.report.json`，只重算不对称故障，其余越限照搬基线。结果写在试用目录的 `run/protection-asym.json`。含其他修改的措施仍跑完整流水线；`--full-pipeline` 可让每次试用都跑完整流水线。

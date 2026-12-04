@@ -32,14 +32,18 @@ def main(argv: list[str] | None = None) -> int:
     rm = sub.add_parser("remedy", help="越限处置闭环：按 控制 → 运行方式 → 一次设备 逐项试用 case.json 的 remedy.measures")
     rm.add_argument("--case", required=True, type=Path)
     rm.add_argument("--repos-dir", type=Path, default=Path(os.environ.get("WF_REPOS_DIR", "repos")))
-    rm.add_argument("--out", type=Path, help="输出目录（默认 out/<case id>-remedy）")
+    rm.add_argument("--out", type=Path, help="输出目录（默认 out/<case id>-remedy[-<方案>]）")
+    rm.add_argument("--plan", default=None, help="用 case.json remedy.plans 里的某个方案（不给时用 remedy.measures）")
+    rm.add_argument("--full-pipeline", action="store_true",
+                    help="只改保护的措施也跑完整流水线（缺省只重算不对称故障，其余产物沿用基线）")
     a = ap.parse_args(argv)
     if a.cmd == "remedy":
         from . import remedy
 
-        out = a.out or Path("out") / f"{a.case.name}-remedy"
+        out = a.out or Path("out") / (f"{a.case.name}-remedy" + (f"-{a.plan}" if a.plan else ""))
         try:
-            rep = remedy.run(a.case, out, remedy.pipeline_assess(a.repos_dir.resolve()))
+            rep = remedy.run(a.case, out, remedy.pipeline_assess(a.repos_dir.resolve()), plan=a.plan,
+                             fast_protection=not a.full_pipeline)
         except ValueError as ex:
             print(f"error: {ex}", file=sys.stderr)
             return 1

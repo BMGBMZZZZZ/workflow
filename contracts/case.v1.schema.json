@@ -228,6 +228,27 @@
               }
             }
           }
+        },
+        "plans": {
+          "type": "object",
+          "description": "【v9】整改方案：方案 id → 措施集；wf remedy --plan <id> 时只在该方案的措施中寻优（措施格式同 measures）。全部措施只改 binding 的 shortCircuit.faultStudy 时，试算走保护快速路径（只重算不对称故障复核）",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "measures"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "measures": {
+                "$ref": "#/properties/remedy/properties/measures"
+              }
+            }
+          }
         }
       }
     }

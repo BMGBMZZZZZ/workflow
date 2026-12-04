@@ -551,7 +551,7 @@
         },
         "faultStudy": {
           "type": "object",
-          "description": "【v0.12】不对称故障的保护复核（wf/faults.py，求解器 perunit.fault_study）：对每个短路断面、每个样本、每类故障（三相、两相、两相接地、单相接地）在全部带电母线上各设一次故障，求保护安装处的量，按 factors 给整定窗口 [L, U]。给出时网络报告的短路断面增加 faultStudy、顶层增加 protectionAsym",
+          "description": "【v0.12】不对称故障的保护复核（wf/faults.py，求解器 perunit.fault_study）：对每个短路断面、每个样本、每类故障（三相、两相、两相接地、单相接地）在全部带电母线上各设一次故障，求保护安装处的量，按 factors 给整定窗口 [L, U]。给出时网络报告的短路断面增加 faultStudy、顶层增加 protectionAsym。【v0.13】I-2 负序过流、CT 支路为闭合母联开关（求解时换成纯电导联络线）、PT 取或（vtBuses）、带方向元件（directional）、随接地方式启用（activeWithGrounds）、接地点固定参数（params）与随投（withGround）、过渡电阻（运行参数 r_fault_ohm，不入绑定）",
           "required": [
             "grounding",
             "relays",
@@ -567,7 +567,7 @@
             },
             "grounding": {
               "type": "array",
-              "description": "候选接地点；每个电气相连片（不经变压器）每种接地方式恰投一处，方式的 groundingPoints 优先，其次按本表顺序",
+              "description": "候选接地点；每个电气相连片（不经变压器）每种接地方式恰投一处，方式的 groundingPoints 优先，其次按本表顺序；带 withGround 的不参与选择，随所跟的接地点同投同退",
               "items": {
                 "type": "object",
                 "required": [
@@ -588,6 +588,31 @@
                       "coil"
                     ],
                     "description": "ngr：接地变 + 中性点电阻（小电阻接地）；coil：消弧线圈（按所在片对地电容调谐）"
+                  },
+                  "params": {
+                    "type": "object",
+                    "description": "【v0.13】该接地点的固定参数（ngr：rOhm、x0Ohm；coil：detuning、damping），给出时覆盖全部样本的同名参数，样本可不再给本接地点",
+                    "properties": {
+                      "rOhm": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "x0Ohm": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "detuning": {
+                        "type": "number"
+                      },
+                      "damping": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    }
+                  },
+                  "withGround": {
+                    "type": "string",
+                    "description": "【v0.13】随投：不参与每片恰投一处的选择，所随接地点（另一 id）投入时同时投入（例：消弧线圈并联中电阻，故障时短时投入）"
                   }
                 }
               }
@@ -637,7 +662,7 @@
                       "null"
                     ],
                     "pattern": "^(line:[^:]+:(from|to)|trafo:[^:]+:(hv|lv)|switch:[^:]+)$",
-                    "description": "CT 所在支路与侧；null 为母线类保护（接地变）"
+                    "description": "CT 所在支路与侧；null 为母线类保护（接地变）；switch: 闭合母联开关，求解时换成纯电导联络线（y = 1e5 p.u.，100 MVA 基准，各序相同）取电流"
                   },
                   "functions": {
                     "type": "array",
@@ -645,6 +670,7 @@
                       "enum": [
                         "V-1",
                         "V-2",
+                        "I-2",
                         "F-5",
                         "C-5",
                         "L35-7",
@@ -658,6 +684,38 @@
                   "ground": {
                     "type": "string",
                     "description": "接地变保护：对应的接地点 id"
+                  },
+                  "iLmaxA": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "【v0.13】最大负荷电流 A（I-2 的正常不平衡项 = i2UnbFrac × iLmaxA）；有 I-2 时必给"
+                  },
+                  "vtBuses": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "【v0.13】另取的 PT 母线：电压类判据对安装处与这些 PT 取或（V-1 取各 PT 最低线电压的最小，V-2、F-6 取最大）；不带电的 PT 不计"
+                  },
+                  "directional": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "I-2"
+                      ]
+                    },
+                    "description": "【v0.13】本保护带方向元件的功能（目前只有 I-2）：下限不计区外（反方向）故障流过本保护的量"
+                  },
+                  "activeWithGrounds": {
+                    "type": "object",
+                    "description": "【v0.13】功能 → 接地点 id 表：只在投入了其中之一的断面启用（定值区随接地方式切换），否则该断面记 inactive，不进入合并",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 1
+                    }
                   }
                 }
               }
@@ -706,7 +764,8 @@
                   "number",
                   "string"
                 ]
-              }
+              },
+              "description": "整定系数；I-2 另需 kRel46、kSen46、i2UnbFrac、i2MinCtFrac（【v0.13】）"
             },
             "samples": {
               "type": "array",

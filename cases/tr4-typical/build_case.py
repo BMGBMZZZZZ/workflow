@@ -58,6 +58,13 @@
        电动机计入所在段 F 点负荷内，loading_percent = 0（潮流不取功率，功率由 F 点负荷元件承担），只进 IEC 60909-0
        最大方式短路（perunit、pandapower 都只在最大方式计电动机）；绑定 elements.motors 按所属负荷组（LOAD_F1、LOAD_F2）
        投退：F 点切除时该段电动机退出。
+    4. 【v9】纯离网方案的 case.json 写整改方案 remedy.plans（A、B，wf/remedy.py --plan），参数取保护处置扫描
+       cases/tr4-typical/remedy/summary.json（remedy_scan.py；没有该文件时不写方案）：
+       A：V-2 逐个换带方向的负序过流 I-2，I-2 无解处停用 V-2 由 V-1 覆盖；10 kV 消弧线圈并联中电阻（故障时短时投入）；
+       B：V-2 无解处停用 V-2，由 V-1 与差动覆盖；10 kV 改小电阻接地；
+       两方案共用：主变高压侧低电压元件并取低压侧 PT、35 kV 联络线零序过流按接地点投退（两回联络线汇于同一母线时）、
+       母差下限超上限时把最大 CT 改小一档（多变比 CT 抽头，按扫描给出的上限除以 1.2 取标准变比）。
+       全部措施只改 binding shortCircuit.faultStudy，remedy 走保护快速路径。
 适用范围：tr4 两段镜像模板的并网方案（S1、S3、S5、S7），全年并网或全年孤网；【v4】纯离网方案（S2、S4、S6、S8），
 全年孤网。不含柴发（base.json diesel.enabled=false）。纯离网方案按“差动 + 电压型”配保护，tr4 没有线路过流Ⅲ段定值，
 workflow 的过流灵敏度校核对它们不适用（只比较短路电流）。
@@ -459,6 +466,11 @@ def build_binding(cfg: dict, m, modes: dict, sid: str, prot: list[dict], groups:
 # 配保护（protection.philosophy = diff_voltage），线路、主变、母联配低电压和负序过压后备；接地故障按零序量
 ASYM_LINE_CLS = {"35 kV 联络线路": "L35", "10 kV 馈线": "F", "光伏集电线路": "C", "储能集电线路": "C", "母联分段": "B"}
 ZERO_OC = {"L35": "L35-7", "F": "F-5", "C": "C-5"}
+I2_UNB_FRAC = 0.10      # 【v9】正常不平衡负序电流 / I_L.max（假设）
+I2_MIN_CT_FRAC = 0.10   # 【v9】装置负序电流最小整定 / CT 一次额定（假设）
+REMEDY_SUMMARY = Path(__file__).resolve().parent / "remedy" / "summary.json"   # 【v9】remedy_scan.py 的输出
+CT_SERIES_A = (100, 150, 200, 300, 400, 600, 800, 1000, 1200, 1250, 1500, 1600, 2000, 2500, 3000, 4000)  # 常用一次额定
+CT_DOWN_MARGIN = 1.2    # 【v9】母差 CT 改小：取不大于（扫描给出的最大允许 CT / 1.2）的标准变比（裕度为假设）
 
 
 def _converter_model(s: dict, th: dict, cfg: dict, sources: list[dict]) -> dict | None:
@@ -511,8 +523,24 @@ def fault_samples(SC, cfg: dict, m, groups: list[dict]) -> list[dict]:
     return out
 
 
-def fault_relays(SC, m, cfg: dict) -> list[dict]:
-    """tr4 sc.relay_points 的保护安装处，按 windows_for_mode 给出本轮复核的不对称故障功能。"""
+def ilmax_by_branch(src: Path, sid: str) -> dict[str, float]:
+    """tr4 results/<方案>/03_ilmax.csv：各支路最大负荷电流（含 N-1 转移，``i_lmax_incl_n1_a``），各方式取最大。"""
+    f = src / "results" / sid / "03_ilmax.csv"
+    out: dict[str, float] = {}
+    if not f.exists():
+        return out
+    with open(f, encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            v = r.get("i_lmax_incl_n1_a")
+            if v not in (None, ""):
+                out[r["branch"]] = max(out.get(r["branch"], 0.0), float(v))
+    return out
+
+
+def fault_relays(SC, m, cfg: dict, ilmax: dict[str, float] | None = None) -> list[dict]:
+    """tr4 sc.relay_points 的保护安装处，按 windows_for_mode 给出本轮复核的不对称故障功能。
+
+    【v9】有量测支路的保护另写 ``iLmaxA``（tr4 03_ilmax.csv，负序过流 I-2 的正常不平衡下限用）。"""
     dv = cfg["protection"].get("philosophy") == "diff_voltage"
     lines = {b["id"] for b in m.branches if b["kind"] == "line"}
     trafos = {b["id"] for b in m.branches if b["kind"] == "trafo"}
@@ -534,6 +562,8 @@ def fault_relays(SC, m, cfg: dict) -> list[dict]:
                 rec["branch"] = f"switch:{bid}"
             else:
                 raise SystemExit(f"保护 {r['id']} 的量测支路 {bid} 不在网络中")
+            if ilmax and bid in ilmax:
+                rec["iLmaxA"] = ilmax[bid]
         pre = ASYM_LINE_CLS.get(r["cls"])
         if pre:
             rec["functions"] = (["V-1", "V-2"] if dv else []) + ([ZERO_OC[pre]] if pre in ZERO_OC else []) + (
@@ -547,7 +577,7 @@ def fault_relays(SC, m, cfg: dict) -> list[dict]:
     return out
 
 
-def fault_study_spec(cfg: dict, m, groups: list[dict]) -> dict:
+def fault_study_spec(cfg: dict, m, groups: list[dict], src: Path | None = None, sid: str | None = None) -> dict:
     """binding shortCircuit.faultStudy：不对称故障的保护复核（wf/faults.py）。
 
     求解器 perunit.fault_study（各电源在自身内电势后，变流器按控制与限流，含负序、零序网络、对地电容与消弧线圈），
@@ -555,7 +585,7 @@ def fault_study_spec(cfg: dict, m, groups: list[dict]) -> dict:
     from mgflow import sc as SC  # noqa: E402  （tr4_modules 已把 tr4 目录放进 sys.path）
 
     P = cfg["protection"]
-    relays = fault_relays(SC, m, cfg)
+    relays = fault_relays(SC, m, cfg, ilmax_by_branch(src, sid) if src is not None and sid else None)
     bus_diff = []
     if P.get("philosophy") == "diff_voltage":
         for b in m.buses:
@@ -577,12 +607,142 @@ def fault_study_spec(cfg: dict, m, groups: list[dict]) -> dict:
                     "u0BlockPu": P["u0_59n_pu"], "kSen59N": 1.5, "kSen87": P["k_sen_87"],
                     "diffPickupCtFrac": P["diff_pickup_ct_frac"], "kSen27": P["k_sen_27"],
                     "uMinOperatePu": P["u_min_operate_pu"], "kRel27": P["k_rel_27"], "kRelGs3": 1.1, "kSenGs3": 2.0,
+                    # 【v9】负序过流 I-2（V-2 的替代，tr4 无此功能）：系数是 workflow 的假设
+                    "kRel46": P["k_rel_0"], "kSen46": P["k_sen_47"], "i2UnbFrac": I2_UNB_FRAC, "i2MinCtFrac": I2_MIN_CT_FRAC,
+                    "basisI2": f"负序过流 I-2 是 v9 处置方案（V-2 的替代），tr4 无此功能：可靠系数取零序过流的 {P['k_rel_0']:g}、"
+                               f"灵敏系数取负序过压的 {P['k_sen_47']:g}；正常不平衡负序电流取 {I2_UNB_FRAC:g}×I_L.max（假设，"
+                               f"GB/T 15543-2008 只限电压不平衡，负荷电流不平衡度无统一限值，须按实测确认）；装置负序电流最小整定取 "
+                               f"{I2_MIN_CT_FRAC:g}×CT 一次额定（假设，常见装置 0.05～0.1 I_n，未核对）。均待整定人员确认。",
                     "basis": f"tr4 schemes/base.json protection 与 mgflow/protection.py（F-6、GS-4 的 1.5，GS-3 的 1.1、2 为"
                              f"代码内常数）：{P['basis']}"
                              "【注】引文“0.2×CT 一次额定与 1.5×电容电流的大者”是 tr4 纵联差动（F-7、L35-1、C-6）的取法，"
                              "workflow 不复核纵联差动；母线差动 BUS-1 按 tr4 mgflow/protection.py 只取 0.2×母线上最大 CT 一次额定。"},
         "samples": fault_samples(SC, cfg, m, groups),
         "negativeSweep": negative_sweep(cfg, m),
+    }
+
+
+def remedy_plans(fs: dict | None, net, summary: dict | None, scheme: str) -> dict | None:
+    """【v9】case.json remedy.plans：纯离网方案保护整定无解项的两个整改方案（wf/remedy.py --plan A|B）。
+
+    输入：fs 绑定 shortCircuit.faultStudy；net 网络（取接地点母线电压）；summary 保护处置扫描
+    （remedy/summary.json：design 给中电阻、小电阻参数，cases[<方案>-base].bus1 给母差允许的最大 CT）。
+    输出：{"A": {title, note, measures}, "B": {...}}；措施的 targets 写到越限键（protection.window|保护|功能），
+    没有对应越限时闭环跳过。全部修改都在 shortCircuit.faultStudy 下（保护快速路径）。
+    假设：I-2 的系数见 factors.basisI2；中电阻、小电阻的接地变零序电抗与扫描相同；CT 改小只看母差下限，
+    不复核 CT 准确限值系数（多变比 CT 低抽头的拐点电压按匝数比例下降，须厂家确认）。"""
+    if fs is None or summary is None:
+        return None
+    des = summary["design"]
+    res = summary["cases"].get(f"{scheme}-base") or {}
+    W, P = "protection.window", "shortCircuit.faultStudy"
+    relays = fs["relays"]
+    rel = {r["id"]: r for r in relays}
+
+    def path(rid: str, field: str) -> str:
+        return f"{P}.relays[id={rid}].{field}"
+
+    def kv(bus: str) -> float:
+        return float(net.bus.vn_kv[net.bus.name == bus].iloc[0])
+
+    # 两方案共用（控制类）：主变高压侧低电压元件并取低压侧 PT；联络线零序过流按接地点投退
+    common = [{"id": f"LVPT-{r['id']}", "tier": 1,
+               "title": f"{r['id']} 低电压元件 V-1 并取低压侧 {r['end']} 母线 PT（“或”逻辑，二次接线）",
+               "targets": [f"{W}|{r['id']}|V-1"],
+               "changes": [{"file": "binding", "path": path(r["id"], "vtBuses"), "value": [r["end"]]}]}
+              for r in relays if r["cls"] == "主变压器" and "V-1" in r["functions"] and r.get("end")]
+    ends: dict[str, int] = {}
+    for r in relays:
+        if "L35-7" in r["functions"]:
+            ends[r.get("end")] = ends.get(r.get("end"), 0) + 1
+    ngr_at = {g["bus"]: g["id"] for g in fs["grounding"] if g["kind"] == "ngr"}
+    for r in relays:
+        if "L35-7" in r["functions"] and ends.get(r.get("end"), 0) > 1 and r["bus"] in ngr_at:
+            g = ngr_at[r["bus"]]
+            common.append({"id": f"GATE-{r['id']}", "tier": 1,
+                           "title": f"{r['id']} 零序过流 L35-7 按接地点投退：本侧 {g} 投入才投（两回联络线汇于 {r['end']}，"
+                                    f"接地点在另一侧时零序电流经环路反向流过本线；定值区随接地点切换）",
+                           "targets": [f"{W}|{r['id']}|L35-7"],
+                           "changes": [{"file": "binding", "path": path(r["id"], "activeWithGrounds"), "value": {"L35-7": [g]}}]})
+    # 母差下限 0.2 × 最大 CT 超过上限：最大 CT 改小（一次设备：多变比 CT 抽头，须设计确认）
+    ct_new: dict[str, tuple[float, list[str]]] = {}
+    for b in res.get("bus1") or []:
+        if b.get("status") != "infeasible" or not b.get("maxCtA"):
+            continue
+        cap = b["maxCtA"] / CT_DOWN_MARGIN
+        for rid, ct in (b.get("cts") or {}).items():
+            if ct > cap:
+                std = max((c for c in CT_SERIES_A if c <= cap), default=None)
+                if std is None or std < float(rel[rid].get("iLmaxA") or 0.0):
+                    print(f"[remedy] {rid}：母差要求 CT ≤ {cap:.0f} A，低于最大负荷电流或标准变比，不生成 CT 措施")
+                    continue
+                prev = ct_new.get(rid)
+                ct_new[rid] = (min(std, prev[0]) if prev else std, (prev[1] if prev else []) + [f"BUS_{b['bus']}"])
+    ct_meas = [{"id": f"CT-{rid}", "tier": 3,
+                "title": f"{rid} CT 一次额定 {rel[rid]['ctA']:g} → {std:g} A（多变比 CT 低抽头），母差下限 0.2 × 最大 CT 降到上限以内",
+                "targets": [f"{W}|{x}|BUS-1" for x in buses],
+                "changes": [{"file": "binding", "path": path(rid, "ctA"), "value": std}]}
+               for rid, (std, buses) in ct_new.items()]
+    # 10 kV 谐振接地片的零序窗口
+    coils = [g for g in fs["grounding"] if g["kind"] == "coil" and kv(g["bus"]) < 20]
+    zero10 = [f"{W}|{r['id']}|{f}" for r in relays for f in r["functions"]
+              if f in ("F-5", "C-5", "F-6", "GS-4") and kv(r["bus"]) < 20]
+    v2 = [r for r in relays if "V-2" in r["functions"]]
+
+    plan_a = [dict(m) for m in common]
+    for r in v2:
+        if r.get("iLmaxA") is None:
+            continue
+        plan_a.append({"id": f"I2-{r['id']}", "tier": 1,
+                       "title": f"{r['id']} 负序过压 V-2 换带方向的负序过流 I-2",
+                       "targets": [f"{W}|{r['id']}|V-2"],
+                       "changes": [{"file": "binding", "path": path(r["id"], "functions"),
+                                    "value": [f if f != "V-2" else "I-2" for f in r["functions"]]},
+                                   {"file": "binding", "path": path(r["id"], "directional"), "value": ["I-2"]}]})
+    for r in v2:        # I-2 无解（被否决）的保护：退回停用 V-2；I-2 已采纳的，V-2 越限已消除，闭环跳过
+        plan_a.append({"id": f"NOV2-{r['id']}", "tier": 1,
+                       "title": f"{r['id']} 停用 V-2，由 V-1 与差动覆盖（I-2 无解时的退路）",
+                       "targets": [f"{W}|{r['id']}|V-2"],
+                       "changes": [{"file": "binding", "path": path(r["id"], "functions"),
+                                    "value": [f for f in r["functions"] if f != "V-2"]}]})
+    ir = (des.get("coilR") or {}).get("iRA")
+    if coils and ir:
+        plan_a.append({"id": "COIL-R", "tier": 3,
+                       "title": f"10 kV 消弧线圈并联中电阻，单相接地后短时投入（I_R = {ir:g} A，R = {des['coilR']['rOhm']:.0f} Ω）",
+                       "targets": zero10,
+                       "changes": [{"file": "binding", "path": f"{P}.grounding",
+                                    "append": {"id": f"{g['id']}R", "bus": g["bus"], "kind": "ngr", "withGround": g["id"],
+                                               "params": {"rOhm": 1000.0 * kv(g["bus"]) / math.sqrt(3.0) / ir,
+                                                          "x0Ohm": des["coilR"]["x0Ohm"]}}} for g in coils]})
+    plan_a += [dict(m) for m in ct_meas]
+
+    plan_b = [dict(m) for m in common]
+    for r in v2:        # 只在 V-2 无解的保护上停用（有解的保留，闭环跳过）
+        plan_b.append({"id": f"NOV2-{r['id']}", "tier": 1, "title": f"{r['id']} 停用 V-2，两相故障由 V-1（低电压）与差动覆盖",
+                       "targets": [f"{W}|{r['id']}|V-2"],
+                       "changes": [{"file": "binding", "path": path(r["id"], "functions"),
+                                    "value": [f for f in r["functions"] if f != "V-2"]}]})
+    lowr = des.get("lowR") or {}
+    if coils and lowr.get("iNA"):
+        ch = []
+        for g in coils:
+            ch += [{"file": "binding", "path": f"{P}.grounding[id={g['id']}].kind", "value": "ngr"},
+                   {"file": "binding", "path": f"{P}.grounding[id={g['id']}].params",
+                    "value": {"rOhm": 1000.0 * kv(g["bus"]) / math.sqrt(3.0) / lowr["iNA"], "x0Ohm": lowr["x0Ohm"]}}]
+            ch += [{"file": "binding", "path": path(r["id"], "functions"), "value": ["GS-3"]}
+                   for r in relays if r.get("ground") == g["id"]]
+        plan_b.append({"id": "LOW-R", "tier": 3,
+                       "title": f"10 kV 消弧线圈改小电阻接地（I_N = {lowr['iNA']:g} A），接地变保护改中性点零序过流 GS-3",
+                       "targets": zero10, "changes": ch})
+    plan_b += [dict(m) for m in ct_meas]
+    src = "cases/tr4-typical/remedy/summary.json（remedy_scan.py）"
+    return {
+        "A": {"title": "方案 A：负序过流 I-2（带方向）替代 V-2 + 10 kV 消弧线圈并联中电阻",
+              "note": f"I-2 系数为假设（binding factors.basisI2）；中电阻电流取 {src} design.coilR；"
+                      "I-2 无解的保护退回停用 V-2（由 V-1 覆盖）", "measures": plan_a},
+        "B": {"title": "方案 B：停用无解的 V-2（V-1 + 差动覆盖）+ 10 kV 小电阻接地",
+              "note": f"小电阻中性点电流取 {src} design.lowR；煤矿井下供电的接地方式另有规定，改小电阻接地须先确认适用性",
+              "measures": plan_b},
     }
 
 
@@ -837,17 +997,22 @@ def main(argv=None) -> int:
     transfer = transfer_check(cfg, m, modes, groups, scen)
     motors = motor_specs(m, cfg)
     clearing = clearing_times(src, a.scheme, m, a.t_break)
-    fs = None if grid else fault_study_spec(cfg, m, groups)
+    fs = None if grid else fault_study_spec(cfg, m, groups, src, a.scheme)
     binding = build_binding(cfg, m, modes, a.scheme, prot, groups, transfer, motors, clearing, fs)
     dispatch = build_dispatch(cfg, a.scheme, a.scenario, mods, groups, a.regime)
     kss = float(M.val(cfg["motor"]["kss"]))
     case = build_case(cfg, a.scheme, a.scenario, kss, a.regime)
+    summary = json.loads(REMEDY_SUMMARY.read_text(encoding="utf-8")) if (fs is not None and REMEDY_SUMMARY.is_file()) else None
+    plans = remedy_plans(fs, net, summary, a.scheme)
+    if plans:
+        case["remedy"] = {"plans": plans}
     for name, obj in (("binding.json", binding), ("dispatch-case.json", dispatch), ("case.json", case)):
         (out / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     inputs = [src / "schemes" / "base.json", src / "schemes" / f"{a.scheme}.json",
               src / "profiles" / "tr4_shapes_8760.csv"]
-    if (src / "results" / a.scheme / "07_settings.csv").exists():
-        inputs.append(src / "results" / a.scheme / "07_settings.csv")
+    for f in ("07_settings.csv", "03_ilmax.csv"):
+        if (src / "results" / a.scheme / f).exists():
+            inputs.append(src / "results" / a.scheme / f)
     for f in ("model.py", "energy.py", "modes.py", "sc.py", "protection.py"):
         inputs.append(src / "mgflow" / f)
     prov = {
@@ -861,6 +1026,8 @@ def main(argv=None) -> int:
         "motors": motors,
         "clearingTimes": clearing,
         "tBreakS": a.t_break,
+        **({"remedySummary": {"path": str(REMEDY_SUMMARY.relative_to(Path(__file__).resolve().parents[2])),
+                              "sha256": sha256(REMEDY_SUMMARY)}} if plans else {}),
     }
     (out / "provenance.json").write_text(json.dumps(prov, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"out": str(out), "buses": len(net.bus), "switches": list(net.switch.name),
