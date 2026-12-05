@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       fsm_mg_ref:
-        description: "fsm-mg 提交或分支（留空用 pipeline.json 固定值）"
+        description: "fsm-mg 提交或分支（留空用 pipeline.json 固定值；Node 版在 legacy/node-v1.8，不要填 main）"
         required: false
         default: ""
       my_project_ref:

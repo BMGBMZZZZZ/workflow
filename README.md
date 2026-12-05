@@ -45,6 +45,8 @@ flowchart LR
 
 完整提交号、阶段定义和外部命令模板见 [`pipeline.json`](pipeline.json)。
 
+> fsm-mg 的 `main` 将改为 Python 重写版（Step 1 双层状态机，接口与本流水线不兼容）。本流水线继续固定在 Node 版提交 `ec11035`，该提交保留在 fsm-mg 的 `legacy/node-v1.8` 分支上；手动覆盖 fsm-mg 版本时不要填 `main`。
+
 ## 快速开始
 
 需要 git、Python 3.13、Node ≥ 22。用 perunit 求解还需要 Rust（由 my-project 的 `rust-toolchain.toml` 锁定为 1.97.0）。

@@ -6,6 +6,8 @@
       "url": "https://github.com/BMGBMZZZZZ/fsm-mg",
       "ref": "ec1103549e53df90163948e99252653fcd244a31",
       "role": "单岛状态机 TR4 V1.8：事件回放、能量账本、潮流/短路断面索引（modeIndex）、网络校核回传",
+      "branch": "legacy/node-v1.8",
+      "note": "fsm-mg 的 main 将改为 Python 重写版（Step 1 双层状态机），接口不兼容；本流水线固定在 legacy/node-v1.8 分支上的这一提交，手动覆盖时不要填 main",
       "requires": ["node>=22"]
     },
     "my-project": {
